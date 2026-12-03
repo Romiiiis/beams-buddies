@@ -11,8 +11,18 @@ export async function POST(request: Request) {
   const body = await request.json().catch(() => ({}))
   const provider = body.provider as Provider
   if (provider !== 'google' && provider !== 'microsoft') return json({ error: 'bad_request', message: 'Choose Google or Microsoft.' }, 400)
-  if (!adminDb() || !emailCryptoConfigured() || !providerConfigured(provider)) {
-    return json({ error: 'not_configured', message: `${provider === 'google' ? 'Gmail' : 'Outlook'} is not set up for Jobyra yet.` }, 503)
+  // Say which setting is missing or wrong (names only, never values) so it is quick to fix
+  const missing: string[] = []
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) missing.push('SUPABASE_SERVICE_ROLE_KEY')
+  if (!process.env.EMAIL_TOKEN_KEY) missing.push('EMAIL_TOKEN_KEY')
+  else if (!emailCryptoConfigured()) missing.push('EMAIL_TOKEN_KEY (not a valid 32-byte base64 key)')
+  const idName = provider === 'google' ? 'GOOGLE_CLIENT_ID' : 'MICROSOFT_CLIENT_ID'
+  const secretName = provider === 'google' ? 'GOOGLE_CLIENT_SECRET' : 'MICROSOFT_CLIENT_SECRET'
+  if (!process.env[idName]) missing.push(idName)
+  if (!process.env[secretName]) missing.push(secretName)
+  if (missing.length || !adminDb() || !providerConfigured(provider)) {
+    const label = provider === 'google' ? 'Gmail' : 'Outlook'
+    return json({ error: 'not_configured', missing, message: missing.length ? `${label} is not set up yet. Missing or invalid in Vercel: ${missing.join(', ')}.` : `${label} is not set up for Jobyra yet.` }, 503)
   }
   return json({ url: authUrl(provider, signState({ u: who.userId, b: who.businessId, p: provider })) })
 }
