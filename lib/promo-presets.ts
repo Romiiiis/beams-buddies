@@ -138,7 +138,7 @@ export function buildPromo(i: PromoInputs, brand = 'our team'): PromoCampaign {
     subject: i.system === 'any' ? 'A cooler home starts with a summer tune-up' : `Keep your ${noun} running at its best`,
     badge: 'SUMMER SPECIAL',
     offerLine: `Your summer ${noun} tune-up`,
-    headline: 'Stay cool and comfortable this summer.',
+    headline: 'Stay cool and\ncomfortable\nthis summer.',
     intro: `Keep your home or business cool, efficient and reliable with a professional ${noun} tune-up from ${brand}.`,
     buttonText: 'BOOK YOUR SERVICE',
     whyHeading: `Why service your ${noun} this summer?`,

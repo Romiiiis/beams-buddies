@@ -23,12 +23,12 @@ const CONFIRM_TAG: React.CSSProperties = { color: TEXT, fontWeight: 900 }
 
 // The words a person can change after the email has filled itself in
 // The words a person can change after the email has filled itself in. List fields are one item per line.
-type Edits = Partial<Record<'subject' | 'badge' | 'offerLine' | 'headline' | 'intro' | 'buttonText' | 'whyHeading' | 'whyIntro' | 'includedHeading' | 'includedIntro' | 'footerTagline' | 'benefitsText' | 'includedText' | 'trustText', string>>
+type Edits = Partial<Record<'subject' | 'badge' | 'offerLine' | 'headline' | 'intro' | 'buttonText' | 'whyHeading' | 'whyIntro' | 'includedHeading' | 'includedIntro' | 'footerTagline' | 'benefitsText' | 'includedText' | 'trustText' | 'brandColor' | 'navyColor', string>>
 const EDIT_FIELDS: { key: keyof Edits; label: string; long?: boolean; hint?: string }[] = [
   { key: 'subject', label: 'Subject line' },
   { key: 'badge', label: 'Offer label' },
   { key: 'offerLine', label: 'Offer description' },
-  { key: 'headline', label: 'Main heading' },
+  { key: 'headline', label: 'Main heading', long: true, hint: 'Press enter to start a new line' },
   { key: 'intro', label: 'Opening message', long: true },
   { key: 'buttonText', label: 'Button' },
   { key: 'whyHeading', label: 'Benefits heading' },
@@ -109,6 +109,8 @@ export default function PromotionsPage() {
     for (const k of ['subject', 'badge', 'offerLine', 'headline', 'intro', 'buttonText', 'whyHeading', 'whyIntro', 'includedHeading', 'includedIntro', 'footerTagline'] as const) {
       if (e[k]) out[k] = e[k] as string
     }
+    if (e.brandColor && /^#[0-9a-f]{6}$/i.test(e.brandColor)) out.brandColor = e.brandColor
+    if (e.navyColor && /^#[0-9a-f]{6}$/i.test(e.navyColor)) out.navyColor = e.navyColor
     const lines = (t: string) => t.split('\n').map(x => x.trim()).filter(Boolean)
     if (e.includedText !== undefined) out.included = lines(e.includedText).slice(0, 6)
     if (e.benefitsText !== undefined) out.benefits = lines(e.benefitsText).slice(0, 3).map((l, i) => { const [t, ...r] = l.split('|'); return { icon: auto.benefits[i]?.icon || 'check', title: t.trim(), text: r.join('|').trim() } })
@@ -259,6 +261,14 @@ export default function PromotionsPage() {
                 </button>
                 {showEdit && (
                   <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+                    <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
+                      {([['brandColor', 'Brand colour', '#0085C4'], ['navyColor', 'Text colour', '#081429']] as const).map(([k, label, def]) => (
+                        <div key={k}>
+                          <label style={LABEL} htmlFor={`edit-${k}`}>{label}</label>
+                          <input id={`edit-${k}`} type="color" value={content[k] || def} onChange={e => setEdit(k, e.target.value)} style={{ width: 64, height: 42, padding: 4, border: `1px solid ${LINE}`, borderRadius: 12, background: WHITE, cursor: 'pointer' }} />
+                        </div>
+                      ))}
+                    </div>
                     {EDIT_FIELDS.map(f => {
                       const value = f.key === 'benefitsText' ? content.benefits.map(b => `${b.title} | ${b.text}`).join('\n')
                         : f.key === 'includedText' ? content.included.join('\n')
