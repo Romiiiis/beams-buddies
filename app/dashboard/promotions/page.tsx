@@ -16,7 +16,10 @@ import { BTN, ConfirmDialog, FIELD, FIELD_TEXTAREA, LABEL, LINE, TEXT, TEXT2, TE
 const BG = '#FAFAFA'
 const STORE = 'jobyra-promotions-v1'
 const linkBtn: React.CSSProperties = { border: 'none', background: 'none', padding: 0, color: '#1F857C', fontWeight: 700, cursor: 'pointer', fontFamily: FONT, fontSize: 12 }
-const CONFIRM_FIELD: React.CSSProperties = { borderColor: '#F59E0B', background: '#FFFBEB' }
+const CONFIRM_FIELD: React.CSSProperties = { borderColor: TEXT }
+const DATE_FIELD: React.CSSProperties = { ...FIELD, minWidth: 0, maxWidth: '100%', display: 'block', boxSizing: 'border-box' }
+const WARN = '#DC2626'
+const CONFIRM_TAG: React.CSSProperties = { color: TEXT, fontWeight: 900 }
 
 // The words a person can change after the email has filled itself in
 type Edits = Partial<Pick<PromoEmailContent, 'subject' | 'headline' | 'intro' | 'offerDetails' | 'primaryButtonText' | 'closingHeadline' | 'closing'>>
@@ -187,7 +190,7 @@ export default function PromotionsPage() {
                 <div style={cardHead}>1. Promotion type</div>
                 <div style={{ padding: 16 }}>
                   <label style={LABEL} htmlFor="promo-kind">What is this promotion for?</label>
-                  <Select id="promo-kind" value={inputs.kind} onChange={e => set('kind', e.target.value as PromoKind)}>
+                  <Select id="promo-kind" style={{ width: '100%', height: 42 }} value={inputs.kind} onChange={e => set('kind', e.target.value as PromoKind)}>
                     {PROMO_KINDS.map(k => <option key={k.id} value={k.id}>{k.label}</option>)}
                   </Select>
                   <div style={{ marginTop: 8, fontSize: 12, color: TEXT3 }}>{kindInfo.blurb}</div>
@@ -196,25 +199,25 @@ export default function PromotionsPage() {
 
               <div style={card}>
                 <div style={cardHead}>2. Confirm the details</div>
-                <div style={{ padding: 16, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                  <div style={{ gridColumn: '1 / -1', fontSize: 12, color: TEXT3, lineHeight: 1.5 }}>
-                    Everything in the email is already written for a {kindInfo.label.toLowerCase()} promotion. Only the two boxes marked <b style={{ color: '#92400E' }}>Confirm</b> need your answer. The rest is optional.
+                <div style={{ padding: 16, display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 14 }}>
+                  <div style={{ fontSize: 12, color: TEXT3, lineHeight: 1.5 }}>
+                    Everything in the email is already written for a {kindInfo.label.toLowerCase()} promotion. Only the two boxes marked <b style={{ color: TEXT }}>Confirm</b> need your answer. The rest is optional.
                   </div>
-                  <div style={{ gridColumn: '1 / -1' }}>
-                    <label style={LABEL} htmlFor="promo-offer">Discount or offer <span style={{ color: '#92400E' }}>{need.offer ? '· Confirm' : ''}</span></label>
+                  <div>
+                    <label style={LABEL} htmlFor="promo-offer">Discount or offer <span style={CONFIRM_TAG}>{need.offer ? '· Confirm' : ''}</span></label>
                     <input id="promo-offer" style={{ ...FIELD, ...(need.offer ? CONFIRM_FIELD : {}) }} value={inputs.offer} placeholder={kindInfo.offerHint} maxLength={60} onChange={e => set('offer', e.target.value)} />
                   </div>
                   <div>
                     <label style={LABEL} htmlFor="promo-start">Starts (optional)</label>
-                    <input id="promo-start" type="date" style={FIELD} value={inputs.start} max={inputs.deadline || undefined} onChange={e => set('start', e.target.value)} />
+                    <input id="promo-start" type="date" style={DATE_FIELD} value={inputs.start} max={inputs.deadline || undefined} onChange={e => set('start', e.target.value)} />
                   </div>
                   <div>
-                    <label style={LABEL} htmlFor="promo-deadline">Ends <span style={{ color: '#92400E' }}>{need.deadline ? '· Confirm' : ''}</span></label>
-                    <input id="promo-deadline" type="date" style={{ ...FIELD, ...(need.deadline ? CONFIRM_FIELD : {}) }} value={inputs.deadline} min={inputs.start || undefined} onChange={e => set('deadline', e.target.value)} />
+                    <label style={LABEL} htmlFor="promo-deadline">Ends <span style={CONFIRM_TAG}>{need.deadline ? '· Confirm' : ''}</span></label>
+                    <input id="promo-deadline" type="date" style={{ ...DATE_FIELD, ...(need.deadline ? CONFIRM_FIELD : {}) }} value={inputs.deadline} min={inputs.start || undefined} onChange={e => set('deadline', e.target.value)} />
                   </div>
-                  <div style={{ gridColumn: '1 / -1' }}>
+                  <div>
                     <label style={LABEL} htmlFor="promo-system">System (optional)</label>
-                    <Select id="promo-system" value={inputs.system} onChange={e => set('system', e.target.value as PromoSystem)}>
+                    <Select id="promo-system" style={{ width: '100%', height: 42 }} value={inputs.system} onChange={e => set('system', e.target.value as PromoSystem)}>
                       {PROMO_SYSTEMS.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
                     </Select>
                   </div>
@@ -297,7 +300,7 @@ export default function PromotionsPage() {
                   </div>
                   <div style={{ fontSize: 12, color: TEXT3, lineHeight: 1.5 }}>Every email includes an unsubscribe link. Customers who unsubscribe are never sent promotions again.</div>
 
-                  {unfinished && <div style={{ fontSize: 12, color: '#92400E' }}>Confirm the discount and end date above before sending.</div>}
+                  {unfinished && <div style={{ fontSize: 12, color: WARN }}>Confirm the discount and end date above before sending.</div>}
                   {sendMsg && <div role="status" style={{ fontSize: 13, color: sendMsg.ok ? '#166534' : '#B91C1C' }}>{sendMsg.text}</div>}
 
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -320,7 +323,7 @@ export default function PromotionsPage() {
                 <div style={{ maxWidth: 640, margin: '0 auto 10px', fontSize: 12, color: TEXT3 }}>
                   Subject: <b style={{ color: TEXT2 }}>{content.subject}</b>
                 </div>
-                {unfinished && <div style={{ maxWidth: 640, margin: '0 auto 10px', fontSize: 12, color: '#92400E' }}>The offer or date still shows a [placeholder]. Fill both in before sending.</div>}
+                {unfinished && <div style={{ maxWidth: 640, margin: '0 auto 10px', fontSize: 12, color: WARN }}>The offer or date still shows a [placeholder]. Fill both in before sending.</div>}
                 <div style={{ width: '100%', maxWidth: 640, margin: '0 auto', overflow: 'hidden', background: WHITE, border: `1px solid ${LINE}` }}>
                   <iframe title="Promotion preview" srcDoc={doc} sandbox="" scrolling="yes" style={{ width: '100%', height: isMobile ? 650 : 780, border: 'none', display: 'block', background: WHITE }} />
                 </div>
