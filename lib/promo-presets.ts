@@ -23,14 +23,24 @@ export const PROMO_SYSTEMS: { id: PromoSystem; label: string; noun: string }[] =
 export type PromoInputs = {
   kind: PromoKind
   system: PromoSystem
-  offer: string // e.g. "$50 OFF"
+  offerType: 'percent' | 'dollar' | 'custom'
+  offerAmount: string // just the number, e.g. "10"
+  offer: string // used only when offerType is custom, e.g. "FREE QUOTE"
   start: string // optional first day, as YYYY-MM-DD from the date picker
   deadline: string // last day, as YYYY-MM-DD from the date picker
   area: string // e.g. "Sydney and Wollongong"
   times: string // optional, e.g. "Mon to Fri, 7am to 5pm"
 }
 
-export const DEFAULT_PROMO_INPUTS: PromoInputs = { kind: 'service', system: 'any', offer: '', start: '', deadline: '', area: '', times: '' }
+export const DEFAULT_PROMO_INPUTS: PromoInputs = { kind: 'service', system: 'any', offerType: 'dollar', offerAmount: '', offer: '', start: '', deadline: '', area: '', times: '' }
+
+/** The offer as it reads in the email: "10% OFF", "$10 OFF", or the person's own words. Empty until something is entered. */
+export function offerText(i: Pick<PromoInputs, 'offerType' | 'offerAmount' | 'offer'>) {
+  if (i.offerType === 'custom') return i.offer.trim().toUpperCase()
+  const n = i.offerAmount.replace(/[^\d.]/g, '').replace(/^0+(?=\d)/, '')
+  if (!n || Number.isNaN(Number(n)) || Number(n) <= 0) return ''
+  return i.offerType === 'percent' ? `${n}% OFF` : `$${n} OFF`
+}
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
@@ -45,7 +55,7 @@ export function buildPromo(i: PromoInputs, brand = 'our team'): PromoCampaign {
   const sys = PROMO_SYSTEMS.find(s => s.id === i.system) || PROMO_SYSTEMS[0]
   const noun = sys.noun
   const long = noun === 'AC' ? 'air conditioner' : noun
-  const offer = i.offer.trim() || '[X% OFF]'
+  const offer = offerText(i) || (i.offerType === 'percent' ? '[X% OFF]' : i.offerType === 'dollar' ? '[$X OFF]' : '[OFFER]')
   const end = niceDateYear(i.deadline)
   const begin = niceDateYear(i.start)
   const endsBase = end ? (begin ? `Offer runs ${begin} to ${end}.` : `Offer ends ${end}.`) : 'Offer ends [DATE].'
@@ -155,4 +165,4 @@ export function buildPromo(i: PromoInputs, brand = 'our team'): PromoCampaign {
 }
 
 /** The two details a person must confirm before anything is sent. Everything else is filled in for them. */
-export const promoNeedsConfirm = (i: PromoInputs) => ({ offer: !i.offer.trim(), deadline: !niceDate(i.deadline) })
+export const promoNeedsConfirm = (i: PromoInputs) => ({ offer: !offerText(i), deadline: !niceDate(i.deadline) })

@@ -10,7 +10,7 @@ import { HeaderToolbar } from '@/components/HeaderToolbar'
 import { Select } from '@/components/Select'
 import { senderFrom } from '@/lib/automation-email'
 import { renderPromoCampaign, hasCampaignPlaceholder, type PromoCampaign } from '@/lib/promo-campaign'
-import { buildPromo, promoNeedsConfirm, DEFAULT_PROMO_INPUTS, PROMO_KINDS, PROMO_SYSTEMS, type PromoInputs, type PromoKind, type PromoSystem } from '@/lib/promo-presets'
+import { buildPromo, offerText, promoNeedsConfirm, DEFAULT_PROMO_INPUTS, PROMO_KINDS, PROMO_SYSTEMS, type PromoInputs, type PromoKind, type PromoSystem } from '@/lib/promo-presets'
 import { BTN, ConfirmDialog, FIELD, FIELD_TEXTAREA, LABEL, LINE, TEXT, TEXT2, TEXT3, TEAL, TEAL_LIGHT, WHITE, FONT, useIsPhone } from '@/components/forms'
 
 const BG = '#FAFAFA'
@@ -225,8 +225,31 @@ export default function PromotionsPage() {
                     Everything in the email is already written for a {kindInfo.label.toLowerCase()} promotion. Only the two boxes marked <b style={{ color: TEXT }}>Confirm</b> need your answer. The rest is optional.
                   </div>
                   <div>
-                    <label style={LABEL} htmlFor="promo-offer">Discount or offer <span style={CONFIRM_TAG}>{need.offer ? '· Confirm' : ''}</span></label>
-                    <input id="promo-offer" style={{ ...FIELD, ...(need.offer ? CONFIRM_FIELD : {}) }} value={inputs.offer} placeholder={kindInfo.offerHint} maxLength={60} onChange={e => set('offer', e.target.value)} />
+                    <label style={LABEL} htmlFor="promo-offer-type">Discount type <span style={CONFIRM_TAG}>{need.offer ? '· Confirm' : ''}</span></label>
+                    <Select id="promo-offer-type" style={{ width: '100%', height: 42 }} value={inputs.offerType} onChange={e => set('offerType', e.target.value as PromoInputs['offerType'])}>
+                      <option value="percent">Percentage off (10% OFF)</option>
+                      <option value="dollar">Dollar amount off ($10 OFF)</option>
+                      <option value="custom">Something else (type it)</option>
+                    </Select>
+                  </div>
+                  <div>
+                    {inputs.offerType === 'custom' ? (
+                      <>
+                        <label style={LABEL} htmlFor="promo-offer">Offer wording</label>
+                        <input id="promo-offer" style={{ ...FIELD, ...(need.offer ? CONFIRM_FIELD : {}) }} value={inputs.offer} placeholder={kindInfo.offerHint} maxLength={40} onChange={e => set('offer', e.target.value)} />
+                      </>
+                    ) : (
+                      <>
+                        <label style={LABEL} htmlFor="promo-amount">{inputs.offerType === 'percent' ? 'Percentage' : 'Dollar amount'}</label>
+                        <div style={{ position: 'relative' }}>
+                          {inputs.offerType === 'dollar' && <span style={{ position: 'absolute', left: 14, top: 0, height: 42, display: 'flex', alignItems: 'center', fontSize: 14, color: TEXT3 }}>$</span>}
+                          <input id="promo-amount" inputMode="decimal" style={{ ...FIELD, ...(need.offer ? CONFIRM_FIELD : {}), paddingLeft: inputs.offerType === 'dollar' ? 28 : 14, paddingRight: inputs.offerType === 'percent' ? 32 : 14 }} value={inputs.offerAmount} placeholder="10" maxLength={6}
+                            onChange={e => { const v = e.target.value.replace(/[^\d.]/g, ''); set('offerAmount', inputs.offerType === 'percent' && Number(v) > 100 ? '100' : v) }} />
+                          {inputs.offerType === 'percent' && <span style={{ position: 'absolute', right: 14, top: 0, height: 42, display: 'flex', alignItems: 'center', fontSize: 14, color: TEXT3 }}>%</span>}
+                        </div>
+                        <div style={{ marginTop: 6, fontSize: 12, color: TEXT3 }}>Shows in the email as <b style={{ color: TEXT }}>{offerText(inputs) || (inputs.offerType === 'percent' ? '10% OFF' : '$10 OFF')}</b></div>
+                      </>
+                    )}
                   </div>
                   <div>
                     <label style={LABEL} htmlFor="promo-start">Starts (optional)</label>
