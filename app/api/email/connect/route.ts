@@ -1,5 +1,5 @@
 import { adminDb, EMAIL_TESTER, json, whoIs } from '@/lib/email/accounts'
-import { emailCryptoConfigured, keyBytes, signState } from '@/lib/email/crypto'
+import { emailCryptoConfigured, rawKeyLength, signState } from '@/lib/email/crypto'
 import { authUrl, providerConfigured, type Provider } from '@/lib/email/providers'
 
 // Starts "connect my mailbox": returns the Google or Microsoft sign-in link for the signed-in person's business.
@@ -15,7 +15,7 @@ export async function POST(request: Request) {
   const missing: string[] = []
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) missing.push('SUPABASE_SERVICE_ROLE_KEY')
   if (!process.env.EMAIL_TOKEN_KEY) missing.push('EMAIL_TOKEN_KEY')
-  else if (!emailCryptoConfigured()) missing.push(`EMAIL_TOKEN_KEY (it decodes to ${keyBytes().length} bytes, it must be exactly 32)`)
+  else if (!emailCryptoConfigured()) missing.push(`EMAIL_TOKEN_KEY (it is ${rawKeyLength()} characters; it needs at least 32 and must not be another secret)`)
   const idName = provider === 'google' ? 'GOOGLE_CLIENT_ID' : 'MICROSOFT_CLIENT_ID'
   const secretName = provider === 'google' ? 'GOOGLE_CLIENT_SECRET' : 'MICROSOFT_CLIENT_SECRET'
   if (!process.env[idName]) missing.push(idName)

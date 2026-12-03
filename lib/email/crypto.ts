@@ -1,19 +1,30 @@
 // Server-side only. Encrypts mailbox tokens before they are stored (AES-256-GCM) and signs the short-lived "state"
 // value that travels through the Google / Microsoft sign-in, so the callback can trust who started it.
-import { createCipheriv, createDecipheriv, createHmac, randomBytes, timingSafeEqual } from 'crypto'
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from 'crypto'
 
-/** The key bytes from EMAIL_TOKEN_KEY. Tolerates stray spaces, a trailing newline or quotes from copy and paste. */
+/** EMAIL_TOKEN_KEY as pasted: trimmed, without quotes. Any long random string works. */
+function rawKey(): string {
+  return (process.env.EMAIL_TOKEN_KEY || '').trim().replace(/^["']|["']$/g, '').trim()
+}
+
+/** Length of the pasted value, for the setup message (never the value itself). */
+export const rawKeyLength = () => rawKey().length
+
+const reusedSecrets = () => [process.env.GOOGLE_CLIENT_SECRET, process.env.MICROSOFT_CLIENT_SECRET, process.env.SUPABASE_SERVICE_ROLE_KEY, process.env.RESEND_API_KEY].filter(Boolean).map(v => String(v).trim())
+
+/**
+ * The 32-byte encryption key: a SHA-256 of the pasted string, so a long random string of any shape works (base64, hex,
+ * a few characters of paste noise). It must be at least 32 characters and must not be another secret pasted by mistake.
+ */
 export function keyBytes(): Buffer {
-  const raw = (process.env.EMAIL_TOKEN_KEY || '').trim().replace(/^["']|["']$/g, '').trim()
-  const b64 = Buffer.from(raw, 'base64')
-  if (b64.length === 32) return b64
-  if (/^[0-9a-f]{64}$/i.test(raw)) return Buffer.from(raw, 'hex')
-  return b64
+  const raw = rawKey()
+  if (raw.length < 32 || reusedSecrets().includes(raw)) return Buffer.alloc(0)
+  return createHash('sha256').update(raw, 'utf8').digest()
 }
 
 function key(): Buffer {
   const buf = keyBytes()
-  if (buf.length !== 32) throw new Error('EMAIL_TOKEN_KEY must be 32 bytes, base64 encoded')
+  if (buf.length !== 32) throw new Error('EMAIL_TOKEN_KEY must be a long random string (at least 32 characters)')
   return buf
 }
 
