@@ -105,6 +105,7 @@ export function parseGmailMessage(m: any, myEmail: string): InMessage | null {
   const headers: Record<string, string> = {}
   for (const h of m?.payload?.headers || []) headers[String(h.name).toLowerCase()] = String(h.value)
   if (!m?.id || !headers.from) return null
+  if ((m.labelIds || []).includes('TRASH')) return null
   const from = parseAddress(headers.from)
   const body = gmailBody(m.payload)
   const text = clean(body.text || htmlToText(body.html), 60000)
@@ -148,7 +149,8 @@ export async function fetchCustomerMessages(p: Provider, access: string, myEmail
   const auth = { Authorization: `Bearer ${access}` }
 
   if (p === 'google') {
-    const q = new URLSearchParams({ q: `(from:${addr} OR to:${addr}) newer_than:120d`, maxResults: '25' })
+    // includeSpamTrash: replies that Gmail files under Spam still show up here (deleted mail is skipped below)
+    const q = new URLSearchParams({ q: `(from:${addr} OR to:${addr}) newer_than:120d`, maxResults: '25', includeSpamTrash: 'true' })
     const list = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages?${q}`, { headers: auth })
     if (!list.ok) throw new Error(`gmail_list_${list.status}`)
     const ids: string[] = ((await list.json()).messages || []).map((m: any) => m.id)

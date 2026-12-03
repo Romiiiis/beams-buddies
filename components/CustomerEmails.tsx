@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import { hasOwnText, quotedReply } from '@/lib/email/quote'
 import { BTN, FIELD, FIELD_TEXTAREA, FONT, LABEL, LINE, RED, TEXT, TEXT2, TEXT3, WHITE } from '@/components/forms'
 
 // The "Emails" card on a customer's page: the conversation with this customer from the business's connected
@@ -142,11 +143,11 @@ export function CustomerEmails({ customer, isMobile }: { customer: Customer; isM
             </div>
             <div>
               <label style={LABEL} htmlFor="em-body">Message</label>
-              <textarea id="em-body" style={{ ...FIELD_TEXTAREA, minHeight: 130 }} value={composer.body} maxLength={20000} onChange={e => setComposer({ ...composer, body: e.target.value })} />
+              <textarea id="em-body" style={{ ...FIELD_TEXTAREA, minHeight: 130 }} onFocus={e => { if (composer.replyTo && e.currentTarget.selectionStart === composer.body.length) e.currentTarget.setSelectionRange(0, 0) }} value={composer.body} maxLength={20000} onChange={e => setComposer({ ...composer, body: e.target.value })} />
             </div>
             {sendError && <div style={{ fontSize: 13, color: RED }}>{sendError}</div>}
             <div style={{ display: 'flex', gap: 8 }}>
-              <button type="button" onClick={send} disabled={sending || !composer.subject.trim() || !composer.body.trim()} style={{ ...BTN.primary, ...((sending || !composer.subject.trim() || !composer.body.trim()) ? BTN.disabled : {}) }}>{sending ? 'Sending...' : 'Send'}</button>
+              <button type="button" onClick={send} disabled={sending || !composer.subject.trim() || !hasOwnText(composer.body)} style={{ ...BTN.primary, ...((sending || !composer.subject.trim() || !hasOwnText(composer.body)) ? BTN.disabled : {}) }}>{sending ? 'Sending...' : 'Send'}</button>
               <button type="button" onClick={() => setComposer(null)} disabled={sending} style={BTN.secondary}>Cancel</button>
             </div>
           </div>
@@ -184,7 +185,7 @@ export function CustomerEmails({ customer, isMobile }: { customer: Customer; isM
                     </div>
                   ))}
                   <div style={{ padding: '10px 14px', borderTop: `1px solid ${LINE}` }}>
-                    <button type="button" onClick={() => { setSendError(''); setSentNote(''); setComposer({ replyTo: last.id, subject: /^re:/i.test(subject) ? subject : `Re: ${subject}`, body: '' }) }} style={{ ...BTN.secondary, height: 34, fontSize: 13 }}>Reply</button>
+                    <button type="button" onClick={() => { setSendError(''); setSentNote(''); setComposer({ replyTo: last.id, subject: /^re:/i.test(subject) ? subject : `Re: ${subject}`, body: quotedReply(last) }) }} style={{ ...BTN.secondary, height: 34, fontSize: 13 }}>Reply</button>
                   </div>
                 </div>
               )}

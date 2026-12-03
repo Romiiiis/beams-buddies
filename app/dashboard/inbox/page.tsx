@@ -7,6 +7,7 @@ import { Sidebar } from '@/components/Sidebar'
 import { PageSkeleton } from '@/components/Skeleton'
 import { HeaderToolbar } from '@/components/HeaderToolbar'
 import { AppIcon } from '@/components/AppIcon'
+import { hasOwnText, quotedReply } from '@/lib/email/quote'
 import { BTN, FIELD, FIELD_TEXTAREA, FONT, LABEL, LINE, RED, TEXT, TEXT2, TEXT3, WHITE, useIsPhone } from '@/components/forms'
 
 // Inbox (test feature, one account only): the latest emails with your saved customers, newest first, from the Gmail or
@@ -82,6 +83,13 @@ export default function InboxPage() {
     })()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // Look for new mail by itself every 90 seconds while this page is open and on screen
+  useEffect(() => {
+    if (loading || accounts === 0) return
+    const t = setInterval(() => { if (document.visibilityState === 'visible' && !checking) checkAll() }, 90000)
+    return () => clearInterval(t)
+  }, [loading, accounts, checking, checkAll])
 
   const nameOf = (id: string) => { const c = customers[id]; return c ? [c.first_name, c.last_name].filter(Boolean).join(' ') || c.email || 'Customer' : 'Customer' }
 
@@ -183,17 +191,17 @@ export default function InboxPage() {
                           </div>
                           <div>
                             <label style={LABEL} htmlFor="ib-body">Message</label>
-                            <textarea id="ib-body" style={{ ...FIELD_TEXTAREA, minHeight: 120 }} value={composer.body} maxLength={20000} onChange={e => setComposer({ ...composer, body: e.target.value })} />
+                            <textarea id="ib-body" style={{ ...FIELD_TEXTAREA, minHeight: 120 }} onFocus={e => { if (e.currentTarget.selectionStart === composer.body.length) e.currentTarget.setSelectionRange(0, 0) }} value={composer.body} maxLength={20000} onChange={e => setComposer({ ...composer, body: e.target.value })} />
                           </div>
                           {sendError && <div style={{ fontSize: 13, color: RED }}>{sendError}</div>}
                           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                            <button type="button" onClick={send} disabled={sending || !composer.body.trim()} style={{ ...BTN.primary, ...((sending || !composer.body.trim()) ? BTN.disabled : {}) }}>{sending ? 'Sending...' : 'Send'}</button>
+                            <button type="button" onClick={send} disabled={sending || !hasOwnText(composer.body)} style={{ ...BTN.primary, ...((sending || !hasOwnText(composer.body)) ? BTN.disabled : {}) }}>{sending ? 'Sending...' : 'Send'}</button>
                             <button type="button" onClick={() => setComposer(null)} disabled={sending} style={BTN.secondary}>Cancel</button>
                           </div>
                         </div>
                       ) : (
                         <div style={{ padding: '10px 16px', borderTop: `1px solid ${LINE}`, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                          <button type="button" onClick={() => { setSendError(''); setComposer({ customerId: t.customerId, replyTo: last.id, subject: /^re:/i.test(subject) ? subject : `Re: ${subject}`, body: '' }) }} style={{ ...BTN.secondary, height: 34, fontSize: 13 }}>Reply</button>
+                          <button type="button" onClick={() => { setSendError(''); setComposer({ customerId: t.customerId, replyTo: last.id, subject: /^re:/i.test(subject) ? subject : `Re: ${subject}`, body: quotedReply(last) }) }} style={{ ...BTN.secondary, height: 34, fontSize: 13 }}>Reply</button>
                           <button type="button" onClick={() => router.push(`/dashboard/customers/${t.customerId}`)} style={{ ...BTN.secondary, height: 34, fontSize: 13 }}>Open customer</button>
                         </div>
                       )}
