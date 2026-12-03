@@ -2,14 +2,22 @@
 // value that travels through the Google / Microsoft sign-in, so the callback can trust who started it.
 import { createCipheriv, createDecipheriv, createHmac, randomBytes, timingSafeEqual } from 'crypto'
 
+/** The key bytes from EMAIL_TOKEN_KEY. Tolerates stray spaces, a trailing newline or quotes from copy and paste. */
+export function keyBytes(): Buffer {
+  const raw = (process.env.EMAIL_TOKEN_KEY || '').trim().replace(/^["']|["']$/g, '').trim()
+  const b64 = Buffer.from(raw, 'base64')
+  if (b64.length === 32) return b64
+  if (/^[0-9a-f]{64}$/i.test(raw)) return Buffer.from(raw, 'hex')
+  return b64
+}
+
 function key(): Buffer {
-  const raw = process.env.EMAIL_TOKEN_KEY || ''
-  const buf = Buffer.from(raw, 'base64')
+  const buf = keyBytes()
   if (buf.length !== 32) throw new Error('EMAIL_TOKEN_KEY must be 32 bytes, base64 encoded')
   return buf
 }
 
-export const emailCryptoConfigured = () => Buffer.from(process.env.EMAIL_TOKEN_KEY || '', 'base64').length === 32
+export const emailCryptoConfigured = () => keyBytes().length === 32
 
 export function encryptToken(plain: string): string {
   const iv = randomBytes(12)
