@@ -13,6 +13,16 @@ type Customer = { id: string; first_name?: string | null; last_name?: string | n
 
 const when = (iso: string) => new Date(iso).toLocaleString('en-AU', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })
 
+const SAMPLE = (name: string): Msg[] => {
+  const d = (days: number, h: number) => new Date(Date.now() - days * 86400000 + h * 3600000).toISOString()
+  return [
+    { id: 's1', thread_id: 'sample-1', direction: 'in', from_email: 'customer@example.com', from_name: name, subject: 'Quote for a split system', snippet: 'Hi, could you quote me for a split system in the lounge room?', body_text: `Hi,\n\nCould you quote me for a split system in the lounge room? It's about 30 square metres.\n\nThanks,\n${name}`, sent_at: d(3, 0) },
+    { id: 's2', thread_id: 'sample-1', direction: 'out', from_email: 'you@yourbusiness.com', from_name: 'You', subject: 'Re: Quote for a split system', snippet: 'Thanks for getting in touch, we can pop out Thursday to measure up.', body_text: `Hi ${name},\n\nThanks for getting in touch. We can pop out on Thursday to measure up and give you a written quote.\n\nWould morning or afternoon suit?`, sent_at: d(3, 2) },
+    { id: 's3', thread_id: 'sample-1', direction: 'in', from_email: 'customer@example.com', from_name: name, subject: 'Re: Quote for a split system', snippet: 'Morning is perfect, thank you!', body_text: 'Morning is perfect, thank you!', sent_at: d(2, 1) },
+    { id: 's4', thread_id: 'sample-2', direction: 'in', from_email: 'customer@example.com', from_name: name, subject: 'Service reminder', snippet: 'Can I book my yearly service for next month?', body_text: 'Can I book my yearly service for next month?', sent_at: d(12, 0) },
+  ]
+}
+
 export function CustomerEmails({ customer, isMobile }: { customer: Customer; isMobile: boolean }) {
   const [accounts, setAccounts] = useState<number | null>(null)
   const [msgs, setMsgs] = useState<Msg[]>([])
@@ -23,8 +33,14 @@ export function CustomerEmails({ customer, isMobile }: { customer: Customer; isM
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState('')
   const [sentNote, setSentNote] = useState('')
+  const [tester, setTester] = useState(false)
+  const [demo, setDemo] = useState(false)
 
   const email = String(customer.email || '').trim()
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setTester(String(data.session?.user?.email || '').trim().toLowerCase() === 'ramizarib@hotmail.com'))
+  }, [])
 
   const loadMessages = useCallback(async () => {
     const { data } = await supabase.from('email_messages').select('id, thread_id, direction, from_email, from_name, subject, snippet, body_text, sent_at').eq('customer_id', customer.id).order('sent_at', { ascending: false }).limit(200)
@@ -59,17 +75,20 @@ export function CustomerEmails({ customer, isMobile }: { customer: Customer; isM
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [customer.id])
 
+  const shown = useMemo(() => (demo ? SAMPLE(customer.first_name || 'Customer') : msgs), [demo, msgs, customer.first_name])
+
   const threads = useMemo(() => {
     const map = new Map<string, Msg[]>()
-    for (const m of msgs) {
+    for (const m of shown) {
       const k = m.thread_id || m.id
       map.set(k, [...(map.get(k) || []), m])
     }
     return Array.from(map.entries()).map(([id, list]) => ({ id, list: list.sort((a, b) => (a.sent_at < b.sent_at ? -1 : 1)) })).sort((a, b) => (a.list[a.list.length - 1].sent_at < b.list[b.list.length - 1].sent_at ? 1 : -1))
-  }, [msgs])
+  }, [shown])
 
   async function send() {
     if (!composer) return
+    if (demo) { setComposer(null); setSentNote('Preview only. Nothing was sent.'); return }
     setSending(true); setSendError(''); setSentNote('')
     const r = await authed('/api/email/send', { customer_id: customer.id, subject: composer.subject, body: composer.body, reply_to: composer.replyTo })
     setSending(false)
@@ -78,28 +97,39 @@ export function CustomerEmails({ customer, isMobile }: { customer: Customer; isM
     await loadMessages()
   }
 
+  if (!tester) return null
+
   const head: React.CSSProperties = { padding: '13px 18px', borderBottom: `1px solid ${LINE}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }
 
   return (
     <div style={{ background: WHITE, border: `1px solid ${LINE}`, borderRadius: 16, overflow: 'hidden', fontFamily: FONT }}>
       <div style={head}>
-        <span style={{ fontSize: 13, fontWeight: 800, color: TEXT }}>Emails</span>
-        {accounts !== null && accounts > 0 && email && (
+        <span style={{ fontSize: 13, fontWeight: 800, color: TEXT }}>Emails <span style={{ fontSize: 11, fontWeight: 700, color: TEXT3, marginLeft: 6 }}>TEST</span></span>
+        {(demo || (accounts !== null && accounts > 0 && email)) && (
           <span style={{ display: 'flex', gap: 8 }}>
-            <button type="button" onClick={refresh} disabled={syncing} style={{ ...BTN.secondary, height: 32, padding: '0 12px', fontSize: 12 }}>{syncing ? 'Checking...' : 'Check for new'}</button>
+            {!demo && <button type="button" onClick={refresh} disabled={syncing} style={{ ...BTN.secondary, height: 32, padding: '0 12px', fontSize: 12 }}>{syncing ? 'Checking...' : 'Check for new'}</button>}
             <button type="button" onClick={() => { setSendError(''); setSentNote(''); setComposer({ replyTo: null, subject: '', body: '' }) }} style={{ ...BTN.primary, height: 32, padding: '0 12px', fontSize: 12 }}>New email</button>
           </span>
         )}
       </div>
 
       <div style={{ padding: isMobile ? 14 : '14px 18px', display: 'grid', gap: 12 }}>
-        {accounts === 0 && (
+        {demo && (
+          <div style={{ fontSize: 13, color: TEXT2, lineHeight: 1.6, display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
+            <span><b>Sample emails</b> to show how this will look. They are not real.</span>
+            <button type="button" onClick={() => { setDemo(false); setComposer(null) }} style={{ border: 'none', background: 'none', padding: 0, color: TEXT, fontWeight: 800, cursor: 'pointer', fontFamily: FONT, fontSize: 13, textDecoration: 'underline' }}>Hide sample</button>
+          </div>
+        )}
+        {!demo && accounts === 0 && (
+          <button type="button" onClick={() => { setDemo(true); setOpen('sample-1') }} style={{ ...BTN.secondary, height: 34, fontSize: 13, justifySelf: 'start' }}>Show sample emails</button>
+        )}
+        {!demo && accounts === 0 && (
           <div style={{ fontSize: 13, color: TEXT3, lineHeight: 1.6 }}>
             Connect your Gmail or Outlook to see and send emails with {customer.first_name || 'this customer'} here.{' '}
             <a href="/dashboard/settings#email-section" style={{ color: TEXT, fontWeight: 800 }}>Connect in Settings</a>
           </div>
         )}
-        {accounts !== null && accounts > 0 && !email && <div style={{ fontSize: 13, color: TEXT3 }}>Add an email address for this customer to see their emails.</div>}
+        {!demo && accounts !== null && accounts > 0 && !email && <div style={{ fontSize: 13, color: TEXT3 }}>Add an email address for this customer to see their emails.</div>}
         {problem && <div style={{ fontSize: 13, color: RED }}>{problem}</div>}
         {sentNote && <div role="status" style={{ fontSize: 13, color: TEXT2, fontWeight: 700 }}>{sentNote}</div>}
 
@@ -122,7 +152,7 @@ export function CustomerEmails({ customer, isMobile }: { customer: Customer; isM
           </div>
         )}
 
-        {accounts !== null && accounts > 0 && email && !syncing && threads.length === 0 && !problem && (
+        {!demo && accounts !== null && accounts > 0 && email && !syncing && threads.length === 0 && !problem && (
           <div style={{ fontSize: 13, color: TEXT3 }}>No emails with this customer in the last 120 days.</div>
         )}
 

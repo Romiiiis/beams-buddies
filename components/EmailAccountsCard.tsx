@@ -16,6 +16,7 @@ export function EmailAccountsCard({ isMobile }: { isMobile: boolean }) {
   const [busy, setBusy] = useState('')
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null)
   const [removing, setRemoving] = useState<Account | null>(null)
+  const [tester, setTester] = useState(false)
 
   const load = useCallback(async () => {
     const { data } = await supabase.from('email_accounts').select('id, provider, email, status, last_synced_at').order('created_at')
@@ -24,6 +25,7 @@ export function EmailAccountsCard({ isMobile }: { isMobile: boolean }) {
   }, [])
 
   useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setTester(String(data.session?.user?.email || '').trim().toLowerCase() === 'ramizarib@hotmail.com'))
     load()
     const r = new URLSearchParams(window.location.search).get('email')
     if (r === 'connected') setNote({ ok: true, text: 'Mailbox connected.' })
@@ -52,12 +54,13 @@ export function EmailAccountsCard({ isMobile }: { isMobile: boolean }) {
     if (r.ok) { setNote({ ok: true, text: 'Disconnected.' }); load() } else setNote({ ok: false, text: r.data.message || 'Could not disconnect.' })
   }
 
+  if (!tester) return null
   const pad = isMobile ? '16px' : '16px 20px'
   return (
     <div id="email-section" style={{ background: WHITE, border: `1px solid ${LINE}`, borderRadius: 16, overflow: 'hidden', fontFamily: FONT }}>
       <div style={{ padding: isMobile ? '16px' : '18px 20px', borderBottom: `1px solid ${LINE}` }}>
         <div style={{ fontSize: 17, fontWeight: 900, color: TEXT, letterSpacing: '-0.035em' }}>Email</div>
-        <div style={{ marginTop: 4, fontSize: 13, color: TEXT3, lineHeight: 1.5 }}>Connect your Gmail or Outlook to read and send customer emails from their page in Jobyra. Only emails to or from your saved customers are kept.</div>
+        <div style={{ marginTop: 4, fontSize: 13, color: TEXT3, lineHeight: 1.5 }}>Test feature. Connect your Gmail or Outlook to read and send customer emails from their page in Jobyra. Only emails to or from your saved customers are kept.</div>
       </div>
       <div style={{ padding: pad, display: 'grid', gap: 12 }}>
         {loading ? <div style={{ fontSize: 13, color: TEXT3 }}>Loading...</div> : accounts.length === 0 ? (

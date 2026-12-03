@@ -13,8 +13,10 @@ export function adminDb() {
 }
 export type Db = NonNullable<ReturnType<typeof adminDb>>
 
-/** The signed-in person behind a request, and the business they belong to. */
-export async function whoIs(request: Request): Promise<{ userId: string; businessId: string } | null> {
+/** The signed-in person behind a request, and the business they belong to. Email is a test feature: only the test account passes. */
+export const EMAIL_TESTER = 'ramizarib@hotmail.com'
+
+export async function whoIs(request: Request): Promise<{ userId: string; businessId: string; email: string } | null> {
   const token = request.headers.get('authorization')?.replace(/^Bearer\s+/i, '')
   if (!token) return null
   const anon = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL ?? '', process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '', {
@@ -24,7 +26,7 @@ export async function whoIs(request: Request): Promise<{ userId: string; busines
   const { data, error } = await anon.auth.getUser(token)
   if (error || !data.user) return null
   const { data: row } = await anon.from('users').select('business_id').eq('id', data.user.id).single()
-  return row?.business_id ? { userId: data.user.id, businessId: row.business_id as string } : null
+  return row?.business_id ? { userId: data.user.id, businessId: row.business_id as string, email: String(data.user.email || '').trim().toLowerCase() } : null
 }
 
 export type Account = { id: string; business_id: string; provider: Provider; email: string }

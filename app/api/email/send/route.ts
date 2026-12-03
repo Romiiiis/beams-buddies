@@ -1,4 +1,4 @@
-import { accessTokenFor, adminDb, json, syncCustomer, whoIs, type Account } from '@/lib/email/accounts'
+import { accessTokenFor, adminDb, EMAIL_TESTER, json, syncCustomer, whoIs, type Account } from '@/lib/email/accounts'
 import { sendMail } from '@/lib/email/providers'
 
 // Sends an email to a saved customer from the business's own connected mailbox. It can only ever write to the
@@ -11,6 +11,7 @@ export const maxDuration = 30
 export async function POST(request: Request) {
   const who = await whoIs(request)
   if (!who) return json({ error: 'unauthorized', message: 'Please sign in again.' }, 401)
+  if (who.email !== EMAIL_TESTER) return json({ error: 'forbidden', message: 'Email is not switched on for this account yet.' }, 403)
   const db = adminDb()
   if (!db) return json({ error: 'not_configured', message: 'Email is not set up yet.' }, 503)
   const b = await request.json().catch(() => ({}))

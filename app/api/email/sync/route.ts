@@ -1,4 +1,4 @@
-import { adminDb, json, syncCustomer, whoIs } from '@/lib/email/accounts'
+import { adminDb, EMAIL_TESTER, json, syncCustomer, whoIs } from '@/lib/email/accounts'
 
 // Refreshes one customer's emails from the business's connected mailboxes.
 
@@ -8,6 +8,7 @@ export const maxDuration = 30
 export async function POST(request: Request) {
   const who = await whoIs(request)
   if (!who) return json({ error: 'unauthorized', message: 'Please sign in again.' }, 401)
+  if (who.email !== EMAIL_TESTER) return json({ error: 'forbidden', message: 'Email is not switched on for this account yet.' }, 403)
   const db = adminDb()
   if (!db) return json({ error: 'not_configured', message: 'Email is not set up yet.' }, 503)
   const { customer_id } = await request.json().catch(() => ({}))
