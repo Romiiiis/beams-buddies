@@ -270,22 +270,26 @@ export default function MarketingPage() {
   }
 
   // The panel for one automation: its on/off switch, when it sends, then a Preview / Wording switch
-  function renderDetail(a: Automation) {
+  function renderDetail(a: Automation, compact = false) {
     const nl = nextLine(a)
     const customWording = !!(copySaved[a.id]?.subject || copySaved[a.id]?.intro || copySaved[a.id]?.closing)
     const tabBtn = (active: boolean): React.CSSProperties => ({ flex: 1, height: 36, border: 'none', borderRadius: 10, background: active ? WHITE : 'transparent', color: active ? TEXT : TEXT3, fontFamily: FONT, fontSize: 13, fontWeight: 800, cursor: 'pointer', boxShadow: active ? '0 0 0 1px #E8EDF2' : 'none' })
     return (
       <div style={{ display: 'grid', gap: 14 }}>
-        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 14 }}>
-          <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: 17, fontWeight: 900, color: TEXT, letterSpacing: '-0.035em' }}>{a.name}</div>
-            <div style={{ fontSize: 13, color: TEXT3, marginTop: 3, lineHeight: 1.5 }}>{a.blurb}</div>
+        {compact ? (
+          <div style={{ fontSize: 13, color: TEXT3, lineHeight: 1.5 }}>{a.blurb}</div>
+        ) : (
+          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 14 }}>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: 17, fontWeight: 900, color: TEXT, letterSpacing: '-0.035em' }}>{a.name}</div>
+              <div style={{ fontSize: 13, color: TEXT3, marginTop: 3, lineHeight: 1.5 }}>{a.blurb}</div>
+            </div>
+            <div style={{ display: 'grid', justifyItems: 'center', gap: 4 }}>
+              <Switch on={!!enabled[a.id]} label={`${a.name} automation`} onChange={() => toggle(a.id)} />
+              <span style={{ fontSize: 11, fontWeight: 800, color: enabled[a.id] ? TEAL_DARK : TEXT3 }}>{enabled[a.id] ? 'ON' : 'OFF'}</span>
+            </div>
           </div>
-          <div style={{ display: 'grid', justifyItems: 'center', gap: 4 }}>
-            <Switch on={!!enabled[a.id]} label={`${a.name} automation`} onChange={() => toggle(a.id)} />
-            <span style={{ fontSize: 11, fontWeight: 800, color: enabled[a.id] ? TEAL_DARK : TEXT3 }}>{enabled[a.id] ? 'ON' : 'OFF'}</span>
-          </div>
-        </div>
+        )}
 
         <div style={{ border: `1px solid ${BORDER}`, borderRadius: 12, background: WHITE, overflow: 'hidden' }}>
           <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, padding: '11px 14px', fontSize: 13, color: TEXT2 }}>
@@ -411,7 +415,7 @@ export default function MarketingPage() {
                         </svg>
                       )}
                     </div>
-                    {isMobile && mobileOpen === a.id && <div style={{ padding: '4px 14px 18px', background: '#F7FCFB' }}>{renderDetail(a)}</div>}
+                    {isMobile && mobileOpen === a.id && <div style={{ padding: '2px 14px 18px', background: '#F7FCFB' }}>{renderDetail(a, true)}</div>}
                   </div>
                 )
               })}
