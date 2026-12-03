@@ -16,6 +16,8 @@ export type InMessage = {
   snippet: string
   text: string
   sentAt: Date
+  spam: boolean
+  rfcId: string
 }
 
 const GOOGLE_SCOPES = 'openid email https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/gmail.send'
@@ -120,10 +122,12 @@ export function parseGmailMessage(m: any, myEmail: string): InMessage | null {
     snippet: clean(String(m.snippet || text).replace(/\s+/g, ' ').trim(), 400),
     text,
     sentAt: new Date(Number(m.internalDate) || Date.parse(headers.date || '') || Date.now()),
+    spam: (m.labelIds || []).includes('SPAM'),
+    rfcId: clean(headers['message-id'] || '', 998),
   }
 }
 
-export function parseGraphMessage(m: any, myEmail: string): InMessage | null {
+export function parseGraphMessage(m: any, myEmail: string, junkFolderId = ''): InMessage | null {
   if (!m?.id || m.isDraft) return null
   const from = String(m.from?.emailAddress?.address || '').toLowerCase()
   const bodyIsHtml = String(m.body?.contentType || '').toLowerCase() === 'html'
@@ -139,6 +143,8 @@ export function parseGraphMessage(m: any, myEmail: string): InMessage | null {
     snippet: clean(String(m.bodyPreview || text).replace(/\s+/g, ' ').trim(), 400),
     text,
     sentAt: new Date(m.sentDateTime || m.receivedDateTime || Date.now()),
+    spam: !!junkFolderId && m.parentFolderId === junkFolderId,
+    rfcId: clean(String(m.internetMessageId || ''), 998),
   }
 }
 
@@ -164,13 +170,15 @@ export async function fetchCustomerMessages(p: Provider, access: string, myEmail
   const q = new URLSearchParams({
     $search: `"participants:${addr}"`,
     $top: '25',
-    $select: 'id,conversationId,subject,bodyPreview,body,from,toRecipients,sentDateTime,receivedDateTime,isDraft',
+    $select: 'id,conversationId,subject,bodyPreview,body,from,toRecipients,sentDateTime,receivedDateTime,isDraft,parentFolderId,internetMessageId',
   })
+  const junk = await fetch('https://graph.microsoft.com/v1.0/me/mailFolders/junkemail?$select=id', { headers: auth }).then(r => (r.ok ? r.json() : null)).catch(() => null)
+  const junkId = String(junk?.id || '')
   const res = await fetch(`https://graph.microsoft.com/v1.0/me/messages?${q}`, { headers: { ...auth, Prefer: 'outlook.body-content-type="text"' } })
   if (!res.ok) throw new Error(`graph_list_${res.status}`)
   const cutoff = Date.now() - 120 * 86400000
   return ((await res.json()).value || [])
-    .map((m: any) => parseGraphMessage(m, myEmail))
+    .map((m: any) => parseGraphMessage(m, myEmail, junkId))
     .filter((m: InMessage | null): m is InMessage => !!m && m.sentAt.getTime() >= cutoff)
 }
 

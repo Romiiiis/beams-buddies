@@ -31,9 +31,9 @@ export async function POST(request: Request) {
   if (!account) return json({ error: 'no_account', message: 'Connect a Gmail or Outlook account first (Settings, Email).' }, 400)
 
   // Replying: use the original message's thread and id so it stays in the same conversation
-  let reply: { thread_id: string | null; provider_message_id: string } | null = null
+  let reply: { thread_id: string | null; provider_message_id: string; rfc_message_id: string | null } | null = null
   if (typeof b.reply_to === 'string' && UUID.test(b.reply_to)) {
-    const { data } = await db.from('email_messages').select('thread_id, provider_message_id').eq('id', b.reply_to).eq('business_id', who.businessId).eq('customer_id', b.customer_id).eq('account_id', account.id).maybeSingle()
+    const { data } = await db.from('email_messages').select('thread_id, provider_message_id, rfc_message_id').eq('id', b.reply_to).eq('business_id', who.businessId).eq('customer_id', b.customer_id).eq('account_id', account.id).maybeSingle()
     reply = (data as any) || null
   }
 
@@ -41,7 +41,7 @@ export async function POST(request: Request) {
     const access = await accessTokenFor(db, account)
     await sendMail(account.provider, {
       access, from: account.email, to, subject, text,
-      replyToMessageId: reply?.provider_message_id, threadId: reply?.thread_id || undefined,
+      replyToMessageId: reply?.provider_message_id, replyToRfcId: reply?.rfc_message_id || undefined, threadId: reply?.thread_id || undefined,
     })
   } catch {
     return json({ error: 'send_failed', message: 'The email could not be sent. If this keeps happening, reconnect the account in Settings.' }, 502)

@@ -16,9 +16,10 @@ import { BTN, FIELD, FIELD_TEXTAREA, FONT, LABEL, LINE, RED, TEXT, TEXT2, TEXT3,
 
 const BG = '#FAFAFA'
 
-type Msg = { id: string; customer_id: string; thread_id: string | null; direction: 'in' | 'out'; from_email: string; from_name: string; subject: string; snippet: string; body_text: string; sent_at: string }
+type Msg = { id: string; customer_id: string; thread_id: string | null; direction: 'in' | 'out'; from_email: string; from_name: string; subject: string; snippet: string; body_text: string; sent_at: string; is_spam?: boolean }
 type Cust = { id: string; first_name: string | null; last_name: string | null; email: string | null }
 
+const SPAM_TAG: React.CSSProperties = { display: 'inline-block', marginRight: 8, padding: '1px 6px', borderRadius: 6, background: '#FEF2F2', color: '#DC2626', fontSize: 10, fontWeight: 800, letterSpacing: '0.06em' }
 const when = (iso: string) => {
   const d = new Date(iso)
   const today = new Date()
@@ -49,7 +50,7 @@ export default function InboxPage() {
   }, [])
 
   const load = useCallback(async () => {
-    const { data } = await supabase.from('email_messages').select('id, customer_id, thread_id, direction, from_email, from_name, subject, snippet, body_text, sent_at').order('sent_at', { ascending: false }).limit(500)
+    const { data } = await supabase.from('email_messages').select('id, customer_id, thread_id, direction, from_email, from_name, subject, snippet, body_text, sent_at, is_spam').order('sent_at', { ascending: false }).limit(500)
     const rows = (data || []) as Msg[]
     setMsgs(rows)
     const ids = Array.from(new Set(rows.map(r => r.customer_id)))
@@ -164,7 +165,7 @@ export default function InboxPage() {
                       <span style={{ fontSize: 14, fontWeight: 900, color: TEXT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{nameOf(t.customerId)}</span>
                       <span style={{ fontSize: 12, color: TEXT3, whiteSpace: 'nowrap' }}>{when(last.sent_at)}</span>
                     </span>
-                    <span style={{ fontSize: 13, fontWeight: 700, color: TEXT2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{subject}</span>
+                    <span style={{ fontSize: 13, fontWeight: 700, color: TEXT2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.list.some(m => m.is_spam) && <span style={SPAM_TAG}>SPAM</span>}{subject}</span>
                     <span style={{ fontSize: 12, color: TEXT3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {last.direction === 'out' ? 'You: ' : ''}{last.snippet}{t.list.length > 1 ? ` · ${t.list.length} messages` : ''}
                     </span>

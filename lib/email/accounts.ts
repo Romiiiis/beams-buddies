@@ -66,9 +66,10 @@ export async function syncCustomer(db: Db, businessId: string, customer: { id: s
           msgs.map(m => ({
             business_id: businessId, account_id: account.id, customer_id: customer.id, provider_message_id: m.id, thread_id: m.threadId,
             direction: m.direction, from_email: m.fromEmail, from_name: m.fromName, to_emails: m.to, subject: m.subject,
-            snippet: m.snippet, body_text: m.text, sent_at: m.sentAt.toISOString(),
+            snippet: m.snippet, body_text: m.text, sent_at: m.sentAt.toISOString(), is_spam: m.spam, rfc_message_id: m.rfcId || null,
           })),
-          { onConflict: 'account_id,provider_message_id', ignoreDuplicates: true },
+          // Update rather than skip, so a message that moves in or out of Spam is shown correctly
+          { onConflict: 'account_id,provider_message_id' },
         )
       }
       await db.from('email_accounts').update({ last_synced_at: new Date().toISOString() }).eq('id', account.id)

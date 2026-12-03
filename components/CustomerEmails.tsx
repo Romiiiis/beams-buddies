@@ -9,9 +9,10 @@ import { BTN, FIELD, FIELD_TEXTAREA, FONT, LABEL, LINE, RED, TEXT, TEXT2, TEXT3,
 // Gmail or Outlook, newest first, with a reply box. Messages are plain text. Everything is read through the
 // server, which only ever looks at mail to or from this one customer's saved address.
 
-type Msg = { id: string; thread_id: string | null; direction: 'in' | 'out'; from_email: string; from_name: string; subject: string; snippet: string; body_text: string; sent_at: string }
+type Msg = { id: string; thread_id: string | null; direction: 'in' | 'out'; from_email: string; from_name: string; subject: string; snippet: string; body_text: string; sent_at: string; is_spam?: boolean }
 type Customer = { id: string; first_name?: string | null; last_name?: string | null; email?: string | null }
 
+const SPAM_TAG: React.CSSProperties = { display: 'inline-block', marginRight: 8, padding: '1px 6px', borderRadius: 6, background: '#FEF2F2', color: '#DC2626', fontSize: 10, fontWeight: 800, letterSpacing: '0.06em' }
 const when = (iso: string) => new Date(iso).toLocaleString('en-AU', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })
 
 const SAMPLE = (name: string): Msg[] => {
@@ -44,7 +45,7 @@ export function CustomerEmails({ customer, isMobile }: { customer: Customer; isM
   }, [])
 
   const loadMessages = useCallback(async () => {
-    const { data } = await supabase.from('email_messages').select('id, thread_id, direction, from_email, from_name, subject, snippet, body_text, sent_at').eq('customer_id', customer.id).order('sent_at', { ascending: false }).limit(200)
+    const { data } = await supabase.from('email_messages').select('id, thread_id, direction, from_email, from_name, subject, snippet, body_text, sent_at, is_spam').eq('customer_id', customer.id).order('sent_at', { ascending: false }).limit(200)
     setMsgs((data || []) as Msg[])
   }, [customer.id])
 
@@ -166,7 +167,7 @@ export function CustomerEmails({ customer, isMobile }: { customer: Customer; isM
               <button type="button" onClick={() => setOpen(isOpen ? null : t.id)} aria-expanded={isOpen}
                 style={{ width: '100%', textAlign: 'left', padding: '12px 14px', background: WHITE, border: 'none', cursor: 'pointer', fontFamily: FONT, display: 'grid', gap: 3 }}>
                 <span style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
-                  <span style={{ fontSize: 14, fontWeight: 800, color: TEXT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{subject}</span>
+                  <span style={{ fontSize: 14, fontWeight: 800, color: TEXT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.list.some(m => m.is_spam) && <span style={SPAM_TAG}>SPAM</span>}{subject}</span>
                   <span style={{ fontSize: 12, color: TEXT3, whiteSpace: 'nowrap' }}>{when(last.sent_at)}</span>
                 </span>
                 <span style={{ fontSize: 12, color: TEXT3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
