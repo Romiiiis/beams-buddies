@@ -8,6 +8,7 @@ import { Sidebar } from '@/components/Sidebar'
 import { PageSkeleton } from '@/components/Skeleton'
 import { HeaderToolbar } from '@/components/HeaderToolbar'
 import { Select } from '@/components/Select'
+import { AppIcon } from '@/components/AppIcon'
 import { senderFrom } from '@/lib/automation-email'
 import { renderPromoCampaign, hasCampaignPlaceholder, type PromoCampaign } from '@/lib/promo-campaign'
 import { buildPromo, offerText, promoNeedsConfirm, DEFAULT_PROMO_INPUTS, PROMO_KINDS, PROMO_SYSTEMS, type PromoInputs, type PromoKind, type PromoSystem } from '@/lib/promo-presets'
@@ -193,15 +194,15 @@ export default function PromotionsPage() {
   }
 
   const card: React.CSSProperties = { background: WHITE, border: `1px solid ${LINE}`, borderRadius: 14, overflow: 'hidden' }
-  const cardHead: React.CSSProperties = { padding: '14px 18px', borderBottom: `1px solid ${LINE}`, fontSize: 14, fontWeight: 800, color: TEXT, letterSpacing: '-0.01em' }
+  const cardHead: React.CSSProperties = { padding: '16px 18px', borderBottom: `1px solid ${LINE}`, fontSize: 17, fontWeight: 900, color: TEXT, letterSpacing: '-0.035em' }
 
   return (
     <div style={{ display: 'flex', fontFamily: FONT, background: BG, minHeight: '100vh' }}>
       <Sidebar active="/dashboard/marketing" />
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', background: BG }}>
-        <div style={{ borderBottom: `1px solid ${LINE}`, padding: isMobile ? '14px 14px 12px' : '16px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
+        <div style={{ background: BG, borderBottom: `1px solid ${LINE}`, padding: isMobile ? '14px 14px 12px' : '16px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
           <h1 style={{ fontSize: isMobile ? 20 : 22, fontWeight: 900, color: TEXT, letterSpacing: '-0.04em', margin: 0 }}>Promotions</h1>
-          <HeaderToolbar isMobile={isMobile} items={[{ label: 'Marketing', onClick: () => router.push('/dashboard/marketing') }]} />
+          <HeaderToolbar isMobile={isMobile} items={[{ label: 'Marketing', icon: <AppIcon name="message" size={15} />, onClick: () => router.push('/dashboard/marketing') }]} />
         </div>
 
         <div className="page-content" style={{ flex: 1, overflowY: 'auto', padding: isMobile ? 12 : '20px 24px', paddingBottom: isMobile ? 'calc(80px + env(safe-area-inset-bottom))' : 48 }}>
