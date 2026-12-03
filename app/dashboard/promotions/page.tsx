@@ -10,11 +10,13 @@ import { HeaderToolbar } from '@/components/HeaderToolbar'
 import { Select } from '@/components/Select'
 import { senderFrom } from '@/lib/automation-email'
 import { renderPromoEmail, hasPromoOfferPlaceholder, type PromoEmailContent } from '@/lib/promo-email'
-import { buildPromo, DEFAULT_PROMO_INPUTS, PROMO_KINDS, PROMO_SYSTEMS, type PromoInputs, type PromoKind, type PromoSystem } from '@/lib/promo-presets'
-import { BTN, FIELD, FIELD_TEXTAREA, LABEL, LINE, TEXT, TEXT2, TEXT3, TEAL, TEAL_LIGHT, WHITE, FONT, useIsPhone } from '@/components/forms'
+import { buildPromo, promoNeedsConfirm, DEFAULT_PROMO_INPUTS, PROMO_KINDS, PROMO_SYSTEMS, type PromoInputs, type PromoKind, type PromoSystem } from '@/lib/promo-presets'
+import { BTN, ConfirmDialog, FIELD, FIELD_TEXTAREA, LABEL, LINE, TEXT, TEXT2, TEXT3, TEAL, TEAL_LIGHT, WHITE, FONT, useIsPhone } from '@/components/forms'
 
 const BG = '#FAFAFA'
 const STORE = 'jobyra-promotions-v1'
+const linkBtn: React.CSSProperties = { border: 'none', background: 'none', padding: 0, color: '#1F857C', fontWeight: 700, cursor: 'pointer', fontFamily: FONT, fontSize: 12 }
+const CONFIRM_FIELD: React.CSSProperties = { borderColor: '#F59E0B', background: '#FFFBEB' }
 
 // The words a person can change after the email has filled itself in
 type Edits = Partial<Pick<PromoEmailContent, 'subject' | 'headline' | 'intro' | 'offerDetails' | 'primaryButtonText' | 'closingHeadline' | 'closing'>>
@@ -39,6 +41,14 @@ export default function PromotionsPage() {
   const [edits, setEdits] = useState<Record<string, Edits>>({})
   const [showEdit, setShowEdit] = useState(false)
   const [copied, setCopied] = useState('')
+  const [customers, setCustomers] = useState<{ id: string; name: string; email: string; unsub: boolean }[]>([])
+  const [audience, setAudience] = useState<'all' | 'selected'>('all')
+  const [picked, setPicked] = useState<Set<string>>(new Set())
+  const [search, setSearch] = useState('')
+  const [counts, setCounts] = useState<{ eligible: number; skipped: { noEmail: number; unsubscribed: number; duplicate: number }; over_limit: boolean; limit: number } | null>(null)
+  const [sendMsg, setSendMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const [busy, setBusy] = useState<'' | 'test' | 'send'>('')
+  const [confirming, setConfirming] = useState(false)
 
   useEffect(() => {
     async function load() {
@@ -50,6 +60,12 @@ export default function PromotionsPage() {
       if (u?.business_id) {
         const { data: b } = await supabase.from('businesses').select('name, phone, email, logo_url').eq('id', u.business_id).single()
         setBusiness(b)
+      }
+      if (u?.business_id) {
+        let res: any = await supabase.from('customers').select('id, first_name, last_name, email, marketing_unsubscribed_at').eq('business_id', u.business_id).order('first_name').limit(5000)
+        // Before the unsubscribe update is applied the column does not exist; the list still loads
+        if (res.error) res = await supabase.from('customers').select('id, first_name, last_name, email').eq('business_id', u.business_id).order('first_name').limit(5000)
+        setCustomers((res.data || []).map((c: any) => ({ id: c.id, name: [c.first_name, c.last_name].filter(Boolean).join(' ') || 'No name', email: String(c.email || '').trim(), unsub: !!c.marketing_unsubscribed_at })))
       }
       try {
         const raw = window.localStorage.getItem(STORE)
@@ -76,6 +92,8 @@ export default function PromotionsPage() {
   const content: PromoEmailContent = useMemo(() => ({ ...auto, ...Object.fromEntries(Object.entries(kindEdits).filter(([, v]) => v !== undefined && v !== '')) }), [auto, kindEdits])
   const doc = useMemo(() => renderPromoEmail(content, sender, ''), [content, sender])
   const unfinished = hasPromoOfferPlaceholder(content)
+  const need = promoNeedsConfirm(inputs)
+  const kindInfo = PROMO_KINDS.find(k => k.id === inputs.kind) || PROMO_KINDS[0]
 
   const set = <K extends keyof PromoInputs>(k: K, v: PromoInputs[K]) => setInputs(p => ({ ...p, [k]: v }))
   const setEdit = (k: keyof Edits, v: string) => setEdits(p => ({ ...p, [inputs.kind]: { ...p[inputs.kind], [k]: v } }))
@@ -88,6 +106,55 @@ export default function PromotionsPage() {
       setCopied(what); setTimeout(() => setCopied(''), 1800)
     } catch { /* clipboard blocked */ }
   }
+
+  const pickedIds = useMemo(() => Array.from(picked), [picked])
+  const audienceKey = audience === 'all' ? 'all' : pickedIds.join(',')
+  const hasEmail = (c: { email: string }) => /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(c.email)
+  const shown = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    return customers.filter(c => !q || c.name.toLowerCase().includes(q) || c.email.toLowerCase().includes(q)).slice(0, 200)
+  }, [customers, search])
+
+  async function call(body: Record<string, unknown>) {
+    const { data: { session } } = await supabase.auth.getSession()
+    if (!session) { router.push('/login'); return null }
+    const res = await fetch('/api/promotions/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + session.access_token },
+      body: JSON.stringify({ ...body, kind: inputs.kind, promo_content: content, audience: audience === 'all' ? { type: 'all' } : { type: 'selected', ids: pickedIds } }),
+    })
+    return { ok: res.ok, data: await res.json().catch(() => ({})) as any }
+  }
+
+  // Keep the "who will get this" count fresh as the choice changes
+  useEffect(() => {
+    if (loading || (audience === 'selected' && picked.size === 0)) { setCounts(null); return }
+    let stale = false
+    const t = setTimeout(async () => {
+      const r = await call({ mode: 'count' })
+      if (!stale && r?.ok) setCounts(r.data)
+      if (!stale && r && !r.ok) setCounts(null)
+    }, 300)
+    return () => { stale = true; clearTimeout(t) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, audienceKey])
+
+  async function sendTest() {
+    setBusy('test'); setSendMsg(null)
+    const r = await call({ mode: 'test' })
+    setBusy('')
+    if (r) setSendMsg({ ok: r.ok, text: r.ok ? `Test sent to ${r.data.to}.` : r.data.message || 'The test could not be sent.' })
+  }
+
+  async function sendAll() {
+    if (!counts) return
+    setBusy('send'); setSendMsg(null)
+    const r = await call({ mode: 'send', expected: counts.eligible })
+    setBusy(''); setConfirming(false)
+    if (r) setSendMsg({ ok: r.ok, text: r.ok ? `Sent to ${r.data.sent} ${r.data.sent === 1 ? 'customer' : 'customers'}.` : r.data.message || 'Could not send.' })
+  }
+
+  const canSend = !unfinished && !!counts && counts.eligible > 0 && !counts.over_limit
 
   if (loading) {
     return (
@@ -130,28 +197,32 @@ export default function PromotionsPage() {
               </div>
 
               <div style={card}>
-                <div style={cardHead}>2. Fill in the details</div>
+                <div style={cardHead}>2. Confirm the details</div>
                 <div style={{ padding: 16, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                  <div style={{ gridColumn: '1 / -1', fontSize: 12, color: TEXT3, lineHeight: 1.5 }}>
+                    Everything in the email is already written for a {kindInfo.label.toLowerCase()} promotion. Only the two boxes marked <b style={{ color: '#92400E' }}>Confirm</b> need your answer. The rest is optional.
+                  </div>
+                  <div>
+                    <label style={LABEL} htmlFor="promo-offer">Discount or offer <span style={{ color: '#92400E' }}>{need.offer ? '· Confirm' : ''}</span></label>
+                    <input id="promo-offer" style={{ ...FIELD, ...(need.offer ? CONFIRM_FIELD : {}) }} value={inputs.offer} placeholder={kindInfo.offerHint} maxLength={60} onChange={e => set('offer', e.target.value)} />
+                  </div>
+                  <div>
+                    <label style={LABEL} htmlFor="promo-deadline">Offer ends <span style={{ color: '#92400E' }}>{need.deadline ? '· Confirm' : ''}</span></label>
+                    <input id="promo-deadline" style={{ ...FIELD, ...(need.deadline ? CONFIRM_FIELD : {}) }} value={inputs.deadline} placeholder="30 November" maxLength={40} onChange={e => set('deadline', e.target.value)} />
+                  </div>
                   <div style={{ gridColumn: '1 / -1' }}>
-                    <label style={LABEL} htmlFor="promo-system">System</label>
+                    <label style={LABEL} htmlFor="promo-system">System (optional)</label>
                     <Select id="promo-system" value={inputs.system} onChange={e => set('system', e.target.value as PromoSystem)}>
                       {PROMO_SYSTEMS.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
                     </Select>
                   </div>
                   <div>
-                    <label style={LABEL} htmlFor="promo-offer">Offer</label>
-                    <input id="promo-offer" style={FIELD} value={inputs.offer} placeholder="15% OFF" maxLength={60} onChange={e => set('offer', e.target.value)} />
-                  </div>
-                  <div>
-                    <label style={LABEL} htmlFor="promo-deadline">Ends</label>
-                    <input id="promo-deadline" style={FIELD} value={inputs.deadline} placeholder="30 November" maxLength={40} onChange={e => set('deadline', e.target.value)} />
-                  </div>
-                  <div style={{ gridColumn: '1 / -1' }}>
-                    <label style={LABEL} htmlFor="promo-area">Areas you serve</label>
+                    <label style={LABEL} htmlFor="promo-area">Areas you serve (optional)</label>
                     <input id="promo-area" style={FIELD} value={inputs.area} placeholder="Sydney and Wollongong" maxLength={80} onChange={e => set('area', e.target.value)} />
                   </div>
-                  <div style={{ gridColumn: '1 / -1', fontSize: 12, color: TEXT3, lineHeight: 1.5 }}>
-                    The heading, subject, images and wording change as you go. Leave the offer empty to keep a bracketed placeholder.
+                  <div>
+                    <label style={LABEL} htmlFor="promo-times">Times available (optional)</label>
+                    <input id="promo-times" style={FIELD} value={inputs.times} placeholder={kindInfo.timesHint} maxLength={80} onChange={e => set('times', e.target.value)} />
                   </div>
                 </div>
               </div>
@@ -176,6 +247,63 @@ export default function PromotionsPage() {
                   </div>
                 )}
               </div>
+
+              <div style={card}>
+                <div style={cardHead}>4. Send to customers</div>
+                <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    {(['all', 'selected'] as const).map(a => (
+                      <button key={a} type="button" aria-pressed={audience === a} onClick={() => setAudience(a)}
+                        style={{ ...BTN.secondary, flex: 1, borderColor: audience === a ? TEAL : undefined, background: audience === a ? TEAL_LIGHT : WHITE }}>
+                        {a === 'all' ? 'All customers' : 'Choose customers'}
+                      </button>
+                    ))}
+                  </div>
+
+                  {audience === 'selected' && (
+                    <div>
+                      <input style={FIELD} value={search} placeholder="Search by name or email" onChange={e => setSearch(e.target.value)} aria-label="Search customers" />
+                      <div style={{ display: 'flex', gap: 12, margin: '8px 2px', fontSize: 12 }}>
+                        <button type="button" style={linkBtn} onClick={() => setPicked(p => { const n = new Set(p); shown.filter(c => hasEmail(c) && !c.unsub).forEach(c => n.add(c.id)); return n })}>Select shown</button>
+                        <button type="button" style={linkBtn} onClick={() => setPicked(new Set())}>Clear</button>
+                        <span style={{ marginLeft: 'auto', color: TEXT3 }}>{picked.size} selected</span>
+                      </div>
+                      <div style={{ maxHeight: 280, overflowY: 'auto', border: `1px solid ${LINE}`, borderRadius: 12 }}>
+                        {shown.length === 0 && <div style={{ padding: 14, fontSize: 13, color: TEXT3 }}>No customers match.</div>}
+                        {shown.map(c => {
+                          const blocked = !hasEmail(c) || c.unsub
+                          return (
+                            <label key={c.id} style={{ display: 'flex', gap: 10, alignItems: 'center', padding: '10px 12px', borderTop: `1px solid ${LINE}`, opacity: blocked ? 0.5 : 1, cursor: blocked ? 'not-allowed' : 'pointer' }}>
+                              <input type="checkbox" disabled={blocked} checked={picked.has(c.id)} onChange={() => setPicked(p => { const n = new Set(p); if (n.has(c.id)) n.delete(c.id); else n.add(c.id); return n })} />
+                              <span style={{ minWidth: 0 }}>
+                                <span style={{ display: 'block', fontSize: 14, fontWeight: 700, color: TEXT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.name}</span>
+                                <span style={{ display: 'block', fontSize: 12, color: TEXT3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.unsub ? 'Unsubscribed' : c.email || 'No email saved'}</span>
+                              </span>
+                            </label>
+                          )
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  <div style={{ fontSize: 13, color: TEXT2, lineHeight: 1.6 }}>
+                    {audience === 'selected' && picked.size === 0 ? 'Choose who should get this.'
+                      : !counts ? 'Counting...'
+                      : <>This will go to <b>{counts.eligible}</b> {counts.eligible === 1 ? 'customer' : 'customers'}.
+                        {(counts.skipped.noEmail + counts.skipped.unsubscribed + counts.skipped.duplicate) > 0 && <span style={{ color: TEXT3 }}> Skipped: {counts.skipped.noEmail} with no email, {counts.skipped.unsubscribed} unsubscribed{counts.skipped.duplicate ? `, ${counts.skipped.duplicate} duplicate emails` : ''}.</span>}
+                        {counts.over_limit && <span style={{ color: '#B91C1C' }}> That is over the limit of {counts.limit} at a time. Choose customers instead.</span>}</>}
+                  </div>
+                  <div style={{ fontSize: 12, color: TEXT3, lineHeight: 1.5 }}>Every email includes an unsubscribe link. Customers who unsubscribe are never sent promotions again.</div>
+
+                  {unfinished && <div style={{ fontSize: 12, color: '#92400E' }}>Confirm the discount and end date above before sending.</div>}
+                  {sendMsg && <div role="status" style={{ fontSize: 13, color: sendMsg.ok ? '#166534' : '#B91C1C' }}>{sendMsg.text}</div>}
+
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    <button type="button" disabled={!!busy || unfinished} onClick={sendTest} style={{ ...BTN.secondary, ...((busy || unfinished) ? BTN.disabled : {}) }}>{busy === 'test' ? 'Sending...' : 'Send me a test'}</button>
+                    <button type="button" disabled={!canSend || !!busy} onClick={() => setConfirming(true)} style={{ ...BTN.primary, ...((!canSend || busy) ? BTN.disabled : {}) }}>Send to {counts ? counts.eligible : '...'}</button>
+                  </div>
+                </div>
+              </div>
             </div>
 
             <div style={{ ...card, position: isMobile ? 'static' : 'sticky', top: 0 }}>
@@ -199,6 +327,11 @@ export default function PromotionsPage() {
           </div>
         </div>
       </div>
+      {confirming && counts && (
+        <ConfirmDialog title="Send this promotion?" tone="primary" confirmLabel={`Send to ${counts.eligible}`} busyLabel="Sending..." busy={busy === 'send'}
+          message={<>This will email <b>{counts.eligible}</b> {counts.eligible === 1 ? 'customer' : 'customers'} with the subject "{content.subject}". It cannot be undone.</>}
+          onConfirm={sendAll} onCancel={() => setConfirming(false)} />
+      )}
     </div>
   )
 }

@@ -3,11 +3,11 @@ import { SAMPLE_PROMO_EMAIL, type PromoEmailContent } from '@/lib/promo-email'
 /** The kinds of promotion a business can send. Each one starts from its own wording and imagery. */
 export type PromoKind = 'service' | 'installation' | 'quote' | 'repair'
 
-export const PROMO_KINDS: { id: PromoKind; label: string; blurb: string }[] = [
-  { id: 'service', label: 'Service', blurb: 'Seasonal tune-up or yearly service' },
-  { id: 'installation', label: 'Installation', blurb: 'New split, ducted or multi-head system' },
-  { id: 'quote', label: 'Free quote', blurb: 'Invite people to ask for a price' },
-  { id: 'repair', label: 'Repair', blurb: 'Fast help when a system stops working' },
+export const PROMO_KINDS: { id: PromoKind; label: string; blurb: string; offerHint: string; timesHint: string }[] = [
+  { id: 'service', label: 'Service', blurb: 'Seasonal tune-up or yearly service', offerHint: '15% OFF', timesHint: 'Mon to Fri, 7am to 5pm' },
+  { id: 'installation', label: 'Installation', blurb: 'New split, ducted or multi-head system', offerHint: '$300 OFF', timesHint: 'Installs booked from next week' },
+  { id: 'quote', label: 'Free quote', blurb: 'Invite people to ask for a price', offerHint: 'FREE ON-SITE QUOTE', timesHint: 'Visits Mon to Sat' },
+  { id: 'repair', label: 'Repair', blurb: 'Fast help when a system stops working', offerHint: '$50 OFF REPAIRS', timesHint: 'Same-day call-outs, 7am to 5pm' },
 ]
 
 export type PromoSystem = 'any' | 'split' | 'ducted' | 'multi'
@@ -26,9 +26,10 @@ export type PromoInputs = {
   offer: string // e.g. "15% OFF" or "$100 OFF"
   deadline: string // e.g. "30 November"
   area: string // e.g. "Sydney and Wollongong"
+  times: string // optional, e.g. "Mon to Fri, 7am to 5pm"
 }
 
-export const DEFAULT_PROMO_INPUTS: PromoInputs = { kind: 'service', system: 'any', offer: '', deadline: '', area: '' }
+export const DEFAULT_PROMO_INPUTS: PromoInputs = { kind: 'service', system: 'any', offer: '', deadline: '', area: '', times: '' }
 
 const upper = (s: string) => s.toUpperCase()
 
@@ -40,7 +41,7 @@ const IMAGES = {
 }
 
 /** Builds the whole email from the type and the few things the person fills in. */
-export function buildPromo(i: PromoInputs): PromoEmailContent {
+function buildBase(i: PromoInputs): PromoEmailContent {
   const sys = PROMO_SYSTEMS.find(s => s.id === i.system) || PROMO_SYSTEMS[0]
   const noun = sys.noun
   const offer = i.offer.trim() || '[X% OFF]'
@@ -127,3 +128,12 @@ export function buildPromo(i: PromoInputs): PromoEmailContent {
     ],
   }
 }
+
+export function buildPromo(i: PromoInputs): PromoEmailContent {
+  const c = buildBase(i)
+  const times = i.times.trim()
+  return times ? { ...c, closing: `${c.closing} We are available ${times}.` } : c
+}
+
+/** The two details a person must confirm before anything is sent. Everything else is filled in for them. */
+export const promoNeedsConfirm = (i: PromoInputs) => ({ offer: !i.offer.trim(), deadline: !i.deadline.trim() })
