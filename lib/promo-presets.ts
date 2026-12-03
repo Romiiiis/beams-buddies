@@ -6,7 +6,7 @@ export type PromoKind = 'service' | 'installation' | 'quote' | 'repair'
 export const PROMO_KINDS: { id: PromoKind; label: string; blurb: string; offerHint: string; timesHint: string }[] = [
   { id: 'service', label: 'Service', blurb: 'Seasonal tune-up or yearly service', offerHint: '$50 OFF', timesHint: 'Mon to Fri, 7am to 5pm' },
   { id: 'installation', label: 'Installation', blurb: 'New split, ducted or multi-head system', offerHint: '$300 OFF', timesHint: 'Installs booked from next week' },
-  { id: 'quote', label: 'Free quote', blurb: 'Invite people to ask for a price', offerHint: 'FREE QUOTE', timesHint: 'Visits Mon to Sat' },
+  { id: 'quote', label: 'Free quote', blurb: 'Invite people to ask for a price', offerHint: '$50 OFF', timesHint: 'Visits Mon to Sat' },
   { id: 'repair', label: 'Repair', blurb: 'Fast help when a system stops working', offerHint: '$50 OFF', timesHint: 'Same-day call-outs, 7am to 5pm' },
 ]
 
@@ -23,20 +23,18 @@ export const PROMO_SYSTEMS: { id: PromoSystem; label: string; noun: string }[] =
 export type PromoInputs = {
   kind: PromoKind
   system: PromoSystem
-  offerType: 'percent' | 'dollar' | 'custom'
+  offerType: 'percent' | 'dollar'
   offerAmount: string // just the number, e.g. "10"
-  offer: string // used only when offerType is custom, e.g. "FREE QUOTE"
   start: string // optional first day, as YYYY-MM-DD from the date picker
   deadline: string // last day, as YYYY-MM-DD from the date picker
   area: string // e.g. "Sydney and Wollongong"
   times: string // optional, e.g. "Mon to Fri, 7am to 5pm"
 }
 
-export const DEFAULT_PROMO_INPUTS: PromoInputs = { kind: 'service', system: 'any', offerType: 'dollar', offerAmount: '', offer: '', start: '', deadline: '', area: '', times: '' }
+export const DEFAULT_PROMO_INPUTS: PromoInputs = { kind: 'service', system: 'any', offerType: 'dollar', offerAmount: '', start: '', deadline: '', area: '', times: '' }
 
 /** The offer as it reads in the email: "10% OFF", "$10 OFF", or the person's own words. Empty until something is entered. */
-export function offerText(i: Pick<PromoInputs, 'offerType' | 'offerAmount' | 'offer'>) {
-  if (i.offerType === 'custom') return i.offer.trim().toUpperCase()
+export function offerText(i: Pick<PromoInputs, 'offerType' | 'offerAmount'>) {
   const n = i.offerAmount.replace(/[^\d.]/g, '').replace(/^0+(?=\d)/, '')
   if (!n || Number.isNaN(Number(n)) || Number(n) <= 0) return ''
   return i.offerType === 'percent' ? `${n}% OFF` : `$${n} OFF`
@@ -55,7 +53,7 @@ export function buildPromo(i: PromoInputs, brand = 'our team'): PromoCampaign {
   const sys = PROMO_SYSTEMS.find(s => s.id === i.system) || PROMO_SYSTEMS[0]
   const noun = sys.noun
   const long = noun === 'AC' ? 'air conditioner' : noun
-  const offer = offerText(i) || (i.offerType === 'percent' ? '[X% OFF]' : i.offerType === 'dollar' ? '[$X OFF]' : '[OFFER]')
+  const offer = offerText(i) || (i.offerType === 'percent' ? '[X% OFF]' : '[$X OFF]')
   const end = niceDateYear(i.deadline)
   const begin = niceDateYear(i.start)
   const endsBase = end ? (begin ? `Offer runs ${begin} to ${end}.` : `Offer ends ${end}.`) : 'Offer ends [DATE].'

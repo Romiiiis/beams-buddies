@@ -84,7 +84,7 @@ export default function PromotionsPage() {
           const s = JSON.parse(raw) as Saved
           if (s?.inputs) {
             const iso = /^\d{4}-\d{2}-\d{2}$/
-            setInputs({ ...DEFAULT_PROMO_INPUTS, ...s.inputs, start: iso.test(s.inputs.start || '') ? s.inputs.start : '', deadline: iso.test(s.inputs.deadline || '') ? s.inputs.deadline : '' })
+            setInputs({ ...DEFAULT_PROMO_INPUTS, ...s.inputs, offerType: s.inputs.offerType === 'percent' ? 'percent' : 'dollar', start: iso.test(s.inputs.start || '') ? s.inputs.start : '', deadline: iso.test(s.inputs.deadline || '') ? s.inputs.deadline : '' })
           }
           if (s?.edits) setEdits(s.edits)
         }
@@ -229,16 +229,10 @@ export default function PromotionsPage() {
                     <Select id="promo-offer-type" style={{ width: '100%', height: 42 }} value={inputs.offerType} onChange={e => set('offerType', e.target.value as PromoInputs['offerType'])}>
                       <option value="percent">Percentage off (10% OFF)</option>
                       <option value="dollar">Dollar amount off ($10 OFF)</option>
-                      <option value="custom">Something else (type it)</option>
                     </Select>
                   </div>
                   <div>
-                    {inputs.offerType === 'custom' ? (
-                      <>
-                        <label style={LABEL} htmlFor="promo-offer">Offer wording</label>
-                        <input id="promo-offer" style={{ ...FIELD, ...(need.offer ? CONFIRM_FIELD : {}) }} value={inputs.offer} placeholder={kindInfo.offerHint} maxLength={40} onChange={e => set('offer', e.target.value)} />
-                      </>
-                    ) : (
+                    {(
                       <>
                         <label style={LABEL} htmlFor="promo-amount">{inputs.offerType === 'percent' ? 'Percentage' : 'Dollar amount'}</label>
                         <div style={{ position: 'relative' }}>
