@@ -38,7 +38,7 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 export const niceDate = (iso: string) => (ISO.test(iso) ? `${Number(iso.slice(8))} ${MONTHS[Number(iso.slice(5, 7)) - 1]}` : '')
 const niceDateYear = (iso: string) => (ISO.test(iso) ? `${niceDate(iso)} ${iso.slice(0, 4)}` : '')
 
-const HERO = { src: '/promo/hero-living-room.jpg', alt: 'A bright, comfortable living room kept cool by air conditioning' }
+const HERO = { src: '/promo/hero-scene.jpg', alt: 'A bright, comfortable living room kept cool by air conditioning' }
 
 /** Builds the whole email from the type and the few things the person fills in. */
 export function buildPromo(i: PromoInputs, brand = 'our team'): PromoCampaign {
