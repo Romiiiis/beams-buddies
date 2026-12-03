@@ -46,6 +46,7 @@ const navManage = [
 
 // Promotions is account-only for now, like the promotional email feature behind it
 const PROMO_NAV = { label: 'Promotions', href: '/dashboard/promotions' }
+const INBOX_NAV = { label: 'Inbox', href: '/dashboard/inbox' }
 const PROMO_ACCOUNT = 'ramizarib@hotmail.com'
 
 const mobilePrimaryTabs = [
@@ -121,6 +122,7 @@ const icons: Record<string, React.ReactElement> = {
   '/dashboard/schedule': <ScheduleIcon />,
   '/dashboard/marketing': <AppIcon name="message" size={20} />,
   '/dashboard/promotions': <AppIcon name="percent" size={20} />,
+  '/dashboard/inbox': <AppIcon name="mail" size={20} />,
   '/dashboard/calendar': <AppIcon name="clock" size={20} />,
   '/dashboard/qrcodes': <QrCodesIcon />,
   '/dashboard/reports': <ReportsIcon />,
@@ -150,11 +152,11 @@ export function Sidebar({ active }: { active: string }) {
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setShowPromo(String(data.session?.user?.email || '').trim().toLowerCase() === PROMO_ACCOUNT))
   }, [])
-  const manageItems = showPromo ? [...navManage.slice(0, 3), PROMO_NAV, ...navManage.slice(3)] : navManage
+  const manageItems = showPromo ? [...navManage.slice(0, 3), PROMO_NAV, INBOX_NAV, ...navManage.slice(3)] : navManage
 
   // Browser tab and history show which page you are on, e.g. "Invoices · Jobyra"
   useEffect(() => {
-    const all = [...navMain, ...navFinance, ...navManage, PROMO_NAV]
+    const all = [...navMain, ...navFinance, ...navManage, PROMO_NAV, INBOX_NAV]
     const label = all.find(i => i.href === active)?.label
     document.title = label ? `${label} · Jobyra` : 'Jobyra'
   }, [active])
@@ -202,6 +204,7 @@ export function Sidebar({ active }: { active: string }) {
       '/dashboard/schedule',
       '/dashboard/marketing',
       '/dashboard/promotions',
+      '/dashboard/inbox',
       '/dashboard/calendar',
       '/dashboard/qrcodes',
       '/dashboard/reports',

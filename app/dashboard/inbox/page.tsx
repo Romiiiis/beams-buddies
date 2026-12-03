@@ -1,0 +1,210 @@
+'use client'
+
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { supabase } from '@/lib/supabase'
+import { Sidebar } from '@/components/Sidebar'
+import { PageSkeleton } from '@/components/Skeleton'
+import { HeaderToolbar } from '@/components/HeaderToolbar'
+import { AppIcon } from '@/components/AppIcon'
+import { BTN, FIELD, FIELD_TEXTAREA, FONT, LABEL, LINE, RED, TEXT, TEXT2, TEXT3, WHITE, useIsPhone } from '@/components/forms'
+
+// Inbox (test feature, one account only): the latest emails with your saved customers, newest first, from the Gmail or
+// Outlook you connected in Settings. Open a conversation to read it and reply. Only mail to or from saved customers
+// is ever kept. Messages are plain text.
+
+const BG = '#FAFAFA'
+
+type Msg = { id: string; customer_id: string; thread_id: string | null; direction: 'in' | 'out'; from_email: string; from_name: string; subject: string; snippet: string; body_text: string; sent_at: string }
+type Cust = { id: string; first_name: string | null; last_name: string | null; email: string | null }
+
+const when = (iso: string) => {
+  const d = new Date(iso)
+  const today = new Date()
+  const sameDay = d.toDateString() === today.toDateString()
+  return sameDay ? d.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }) : d.toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })
+}
+const whenFull = (iso: string) => new Date(iso).toLocaleString('en-AU', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })
+
+export default function InboxPage() {
+  const router = useRouter()
+  const isMobile = useIsPhone()
+  const [loading, setLoading] = useState(true)
+  const [msgs, setMsgs] = useState<Msg[]>([])
+  const [customers, setCustomers] = useState<Record<string, Cust>>({})
+  const [accounts, setAccounts] = useState(0)
+  const [checking, setChecking] = useState(false)
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null)
+  const [open, setOpen] = useState<string | null>(null)
+  const [composer, setComposer] = useState<{ customerId: string; replyTo: string; subject: string; body: string } | null>(null)
+  const [sending, setSending] = useState(false)
+  const [sendError, setSendError] = useState('')
+  const [search, setSearch] = useState('')
+
+  const authed = useCallback(async (path: string, body: Record<string, unknown>) => {
+    const { data: { session } } = await supabase.auth.getSession()
+    const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (session?.access_token || '') }, body: JSON.stringify(body) })
+    return { ok: res.ok, data: (await res.json().catch(() => ({}))) as any }
+  }, [])
+
+  const load = useCallback(async () => {
+    const { data } = await supabase.from('email_messages').select('id, customer_id, thread_id, direction, from_email, from_name, subject, snippet, body_text, sent_at').order('sent_at', { ascending: false }).limit(500)
+    const rows = (data || []) as Msg[]
+    setMsgs(rows)
+    const ids = Array.from(new Set(rows.map(r => r.customer_id)))
+    if (ids.length) {
+      const { data: cs } = await supabase.from('customers').select('id, first_name, last_name, email').in('id', ids)
+      setCustomers(Object.fromEntries(((cs || []) as Cust[]).map(c => [c.id, c])))
+    }
+  }, [])
+
+  const checkAll = useCallback(async () => {
+    setChecking(true); setNote(null)
+    const r = await authed('/api/email/sync-all', {})
+    if (!r.ok) setNote({ ok: false, text: r.data.message || 'Could not check for new emails.' })
+    else if (r.data.accounts === 0) setNote({ ok: false, text: 'No mailbox is connected. Connect Gmail or Outlook in Settings, under Email.' })
+    else if (r.data.problems?.length) setNote({ ok: false, text: 'Some emails could not be checked. If this keeps happening, reconnect your mailbox in Settings.' })
+    else setNote({ ok: true, text: `Checked ${r.data.checked} ${r.data.checked === 1 ? 'customer' : 'customers'}.` })
+    await load()
+    setChecking(false)
+  }, [authed, load])
+
+  useEffect(() => {
+    ;(async () => {
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session) { router.push('/login'); return }
+      if (String(session.user.email || '').trim().toLowerCase() !== 'ramizarib@hotmail.com') { router.replace('/dashboard'); return }
+      const { count } = await supabase.from('email_accounts').select('id', { count: 'exact', head: true }).eq('status', 'active')
+      setAccounts(count || 0)
+      await load()
+      setLoading(false)
+      if ((count || 0) > 0) checkAll()
+    })()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const nameOf = (id: string) => { const c = customers[id]; return c ? [c.first_name, c.last_name].filter(Boolean).join(' ') || c.email || 'Customer' : 'Customer' }
+
+  const threads = useMemo(() => {
+    const map = new Map<string, Msg[]>()
+    for (const m of msgs) map.set(`${m.customer_id}:${m.thread_id || m.id}`, [...(map.get(`${m.customer_id}:${m.thread_id || m.id}`) || []), m])
+    const q = search.trim().toLowerCase()
+    return Array.from(map.entries())
+      .map(([key, list]) => ({ key, customerId: list[0].customer_id, list: list.sort((a, b) => (a.sent_at < b.sent_at ? -1 : 1)) }))
+      .filter(t => !q || nameOf(t.customerId).toLowerCase().includes(q) || t.list.some(m => m.subject.toLowerCase().includes(q) || m.snippet.toLowerCase().includes(q)))
+      .sort((a, b) => (a.list[a.list.length - 1].sent_at < b.list[b.list.length - 1].sent_at ? 1 : -1))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [msgs, customers, search])
+
+  async function send() {
+    if (!composer) return
+    setSending(true); setSendError('')
+    const r = await authed('/api/email/send', { customer_id: composer.customerId, subject: composer.subject, body: composer.body, reply_to: composer.replyTo })
+    setSending(false)
+    if (!r.ok) { setSendError(r.data.message || 'The email could not be sent.'); return }
+    setComposer(null); setNote({ ok: true, text: `Sent to ${r.data.to}.` })
+    await load()
+  }
+
+  if (loading) {
+    return (
+      <div style={{ display: 'flex', fontFamily: FONT, background: BG, minHeight: '100vh' }}>
+        <Sidebar active="/dashboard/inbox" />
+        <PageSkeleton variant="report" label="Loading inbox" />
+      </div>
+    )
+  }
+
+  return (
+    <div style={{ display: 'flex', fontFamily: FONT, background: BG, minHeight: '100vh' }}>
+      <Sidebar active="/dashboard/inbox" />
+      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', background: BG }}>
+        <div style={{ background: BG, borderBottom: `1px solid ${LINE}`, padding: isMobile ? '14px 14px 12px' : '16px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
+          <h1 style={{ fontSize: isMobile ? 20 : 22, fontWeight: 900, color: TEXT, letterSpacing: '-0.04em', margin: 0 }}>Inbox <span style={{ fontSize: 11, fontWeight: 700, color: TEXT3, marginLeft: 6, letterSpacing: 0 }}>TEST</span></h1>
+          <HeaderToolbar
+            isMobile={isMobile}
+            search={{ value: search, onChange: setSearch, placeholder: 'Search...' }}
+            items={[{ label: checking ? 'Checking...' : 'Check for new', icon: <AppIcon name="repeat" size={15} />, tone: 'primary', onClick: () => { if (!checking) checkAll() } }]}
+          />
+        </div>
+
+        <div className="page-content" style={{ flex: 1, overflowY: 'auto', padding: isMobile ? 12 : '20px 24px', paddingBottom: isMobile ? 'calc(80px + env(safe-area-inset-bottom))' : 48 }}>
+          <div style={{ maxWidth: 820, margin: '0 auto', display: 'grid', gap: 12 }}>
+            {note && <div role="status" style={{ fontSize: 13, color: note.ok ? TEXT2 : RED, fontWeight: note.ok ? 700 : 500 }}>{note.text}</div>}
+
+            {accounts === 0 && (
+              <div style={{ background: WHITE, border: `1px solid ${LINE}`, borderRadius: 14, padding: 18, fontSize: 14, color: TEXT3, lineHeight: 1.6 }}>
+                No mailbox is connected yet. <a href="/dashboard/settings#email-section" style={{ color: TEXT, fontWeight: 800 }}>Connect Gmail or Outlook in Settings</a> to see your customer emails here.
+              </div>
+            )}
+
+            {accounts > 0 && threads.length === 0 && !checking && (
+              <div style={{ background: WHITE, border: `1px solid ${LINE}`, borderRadius: 14, padding: 18, fontSize: 14, color: TEXT3, lineHeight: 1.6 }}>
+                No emails with your saved customers in the last 120 days. Only mail to or from an email address saved on a customer shows here.
+              </div>
+            )}
+
+            {threads.map(t => {
+              const last = t.list[t.list.length - 1]
+              const isOpen = open === t.key
+              const subject = t.list[0].subject || '(no subject)'
+              return (
+                <div key={t.key} style={{ background: WHITE, border: `1px solid ${LINE}`, borderRadius: 14, overflow: 'hidden' }}>
+                  <button type="button" onClick={() => setOpen(isOpen ? null : t.key)} aria-expanded={isOpen}
+                    style={{ width: '100%', textAlign: 'left', padding: '14px 16px', background: WHITE, border: 'none', cursor: 'pointer', fontFamily: FONT, display: 'grid', gap: 3 }}>
+                    <span style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
+                      <span style={{ fontSize: 14, fontWeight: 900, color: TEXT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{nameOf(t.customerId)}</span>
+                      <span style={{ fontSize: 12, color: TEXT3, whiteSpace: 'nowrap' }}>{when(last.sent_at)}</span>
+                    </span>
+                    <span style={{ fontSize: 13, fontWeight: 700, color: TEXT2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{subject}</span>
+                    <span style={{ fontSize: 12, color: TEXT3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {last.direction === 'out' ? 'You: ' : ''}{last.snippet}{t.list.length > 1 ? ` · ${t.list.length} messages` : ''}
+                    </span>
+                  </button>
+
+                  {isOpen && (
+                    <div style={{ borderTop: `1px solid ${LINE}` }}>
+                      {t.list.map(m => (
+                        <div key={m.id} style={{ padding: '12px 16px', borderTop: `1px solid ${LINE}`, background: m.direction === 'out' ? '#F8FAFC' : WHITE }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 12, color: TEXT3 }}>
+                            <b style={{ color: TEXT }}>{m.direction === 'out' ? 'You' : m.from_name || m.from_email}</b>
+                            <span>{whenFull(m.sent_at)}</span>
+                          </div>
+                          <div style={{ marginTop: 6, fontSize: 13, lineHeight: 1.6, color: TEXT2, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{m.body_text || m.snippet}</div>
+                        </div>
+                      ))}
+
+                      {composer && composer.customerId === t.customerId && composer.replyTo === last.id ? (
+                        <div style={{ padding: 14, borderTop: `1px solid ${LINE}`, display: 'grid', gap: 10 }}>
+                          <div style={{ fontSize: 12, color: TEXT3 }}>To: <b style={{ color: TEXT }}>{customers[t.customerId]?.email}</b></div>
+                          <div>
+                            <label style={LABEL} htmlFor="ib-subject">Subject</label>
+                            <input id="ib-subject" style={FIELD} value={composer.subject} maxLength={300} onChange={e => setComposer({ ...composer, subject: e.target.value })} />
+                          </div>
+                          <div>
+                            <label style={LABEL} htmlFor="ib-body">Message</label>
+                            <textarea id="ib-body" style={{ ...FIELD_TEXTAREA, minHeight: 120 }} value={composer.body} maxLength={20000} onChange={e => setComposer({ ...composer, body: e.target.value })} />
+                          </div>
+                          {sendError && <div style={{ fontSize: 13, color: RED }}>{sendError}</div>}
+                          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                            <button type="button" onClick={send} disabled={sending || !composer.body.trim()} style={{ ...BTN.primary, ...((sending || !composer.body.trim()) ? BTN.disabled : {}) }}>{sending ? 'Sending...' : 'Send'}</button>
+                            <button type="button" onClick={() => setComposer(null)} disabled={sending} style={BTN.secondary}>Cancel</button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div style={{ padding: '10px 16px', borderTop: `1px solid ${LINE}`, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                          <button type="button" onClick={() => { setSendError(''); setComposer({ customerId: t.customerId, replyTo: last.id, subject: /^re:/i.test(subject) ? subject : `Re: ${subject}`, body: '' }) }} style={{ ...BTN.secondary, height: 34, fontSize: 13 }}>Reply</button>
+                          <button type="button" onClick={() => router.push(`/dashboard/customers/${t.customerId}`)} style={{ ...BTN.secondary, height: 34, fontSize: 13 }}>Open customer</button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
