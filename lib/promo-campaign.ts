@@ -127,9 +127,13 @@ export function renderPromoCampaign(raw: PromoCampaign, sender: EmailSender, opt
   }
   const brand = sender.name || 'Your local air conditioning team'
   const href = phoneHref(sender)
-  const logo = sender.logoUrl
-    ? `<img src="${esc(sender.logoUrl)}" alt="${esc(brand)}" style="display:block;margin:0 auto;max-width:240px;max-height:84px;width:auto;height:auto;border:0;">`
-    : `<div style="font-family:${FONT};font-size:26px;line-height:30px;font-weight:800;letter-spacing:-.02em;color:${BLUE};text-align:center;">${esc(brand)}</div>`
+  const phoneLink = sender.phone ? `<div style="padding-top:3px;font-size:13px;line-height:18px;font-weight:600;white-space:nowrap;"><a href="${esc(href)}" style="color:${BLUE};text-decoration:none;">${esc(sender.phone)}</a></div>` : ''
+  const headerLeft = sender.logoUrl
+    ? `<img src="${esc(sender.logoUrl)}" alt="${esc(brand)}" class="lg" style="display:block;max-width:190px;max-height:66px;width:auto;height:auto;border:0;">`
+    : `<div style="font-family:${FONT};font-size:20px;line-height:24px;font-weight:800;letter-spacing:-.02em;color:${BLUE};">${esc(brand)}</div>`
+  const headerRight = sender.logoUrl
+    ? `<div style="font-size:15px;line-height:20px;font-weight:800;color:${NAVY};">${esc(brand)}</div>${phoneLink}`
+    : phoneLink
 
   const button = (label: string) => `<table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center" style="width:100%;max-width:310px;"><tr><td align="center" bgcolor="${BLUE}" style="background:${BLUE};border-radius:0;"><a href="${esc(href)}" style="display:block;padding:13px 14px;color:#FFFFFF;font-family:${FONT};font-size:17px;line-height:20px;font-weight:800;text-decoration:none;">${esc(label)} &nbsp;&rarr;</a></td></tr></table>`
   const greyRule = `<div style="border-top:2px solid ${LINE};font-size:0;line-height:0;">&nbsp;</div>`
@@ -167,12 +171,15 @@ export function renderPromoCampaign(raw: PromoCampaign, sender: EmailSender, opt
 
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="x-apple-disable-message-reformatting"><title>${esc(c.subject)}</title>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&amp;display=swap" rel="stylesheet">
-  <style>@media (max-width:480px){.hl{font-size:34px !important;line-height:36px !important}.ov{font-size:38px !important;line-height:42px !important}.bd{font-size:14px !important;letter-spacing:.16em !important}.rh{font-size:21px !important;line-height:27px !important}.scene{padding-bottom:84px !important}.tk{padding-left:8px !important;padding-right:8px !important}}</style></head>
+  <style>@media (max-width:480px){.hl{font-size:34px !important;line-height:36px !important}.ov{font-size:32px !important;line-height:38px !important;white-space:nowrap !important}.bd{font-size:13px !important;letter-spacing:.14em !important}.rh{font-size:21px !important;line-height:27px !important}.scene{padding-bottom:84px !important}.tk{padding-left:8px !important;padding-right:8px !important}.lg{max-width:130px !important;max-height:48px !important}.hr div{font-size:13px !important}}</style></head>
   <body style="margin:0;padding:0;background:#FFFFFF;-webkit-text-size-adjust:100%;">
     <div style="display:none;max-height:0;overflow:hidden;color:#FFFFFF;">${esc(c.preheader)}&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;</div>
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#FFFFFF" style="background:#FFFFFF;border-collapse:collapse;"><tr><td align="center" style="padding:0;">
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#FFFFFF" style="width:100%;max-width:640px;background:#FFFFFF;border-collapse:collapse;">
-        <tr><td align="center" style="padding:22px 20px 16px;">${logo}</td></tr>
+        <tr><td style="padding:0;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr>
+          <td valign="middle" style="padding:18px 8px 18px 28px;">${headerLeft}</td>
+          <td valign="middle" align="right" class="hr" style="padding:18px 28px 18px 8px;font-family:${FONT};">${headerRight}</td></tr></table></td></tr>
+        <tr><td style="padding:0 0 22px;"><div style="border-top:2px solid ${BLUE};font-size:0;line-height:0;">&nbsp;</div></td></tr>
 
         <tr><td style="padding:0 30px;"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="${BLUE}" style="background:${BLUE};border-radius:10px;border-collapse:separate;"><tr>
           ${notch('left')}
