@@ -8,6 +8,7 @@ import { PageSkeleton } from '@/components/Skeleton'
 import { StatStrip } from '@/components/StatStrip'
 import { HeaderToolbar } from '@/components/HeaderToolbar'
 import { ContactDrawer } from '@/components/ContactDrawer'
+import { CustomerEmails } from '@/components/CustomerEmails'
 import { useBusinessData } from '@/lib/business-context'
 import { getIndustry, getEquipmentLabel, formatCapacity } from '@/lib/industry-config'
 import { AppIcon } from '@/components/AppIcon'
@@ -1115,6 +1116,8 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
             </div>
 
             {/* Review activity card */}
+            <CustomerEmails customer={customer} isMobile={isMobile} />
+
             {reviewClicks.length > 0 && (
               <div style={card}>
                 <div

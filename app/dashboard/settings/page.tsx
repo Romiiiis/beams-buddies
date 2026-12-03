@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useEffect, useState } from 'react'
+import { EmailAccountsCard } from '@/components/EmailAccountsCard'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { Sidebar } from '@/components/Sidebar'
@@ -1096,6 +1097,8 @@ export default function SettingsPage() {
                 </div>
               </div>
             </div>
+
+            <EmailAccountsCard isMobile={isMobile} />
 
             <div id="discount-section" style={card}>
               <SectionHeader

@@ -1,0 +1,167 @@
+'use client'
+
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import { supabase } from '@/lib/supabase'
+import { BTN, FIELD, FIELD_TEXTAREA, FONT, LABEL, LINE, RED, TEXT, TEXT2, TEXT3, WHITE } from '@/components/forms'
+
+// The "Emails" card on a customer's page: the conversation with this customer from the business's connected
+// Gmail or Outlook, newest first, with a reply box. Messages are plain text. Everything is read through the
+// server, which only ever looks at mail to or from this one customer's saved address.
+
+type Msg = { id: string; thread_id: string | null; direction: 'in' | 'out'; from_email: string; from_name: string; subject: string; snippet: string; body_text: string; sent_at: string }
+type Customer = { id: string; first_name?: string | null; last_name?: string | null; email?: string | null }
+
+const when = (iso: string) => new Date(iso).toLocaleString('en-AU', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })
+
+export function CustomerEmails({ customer, isMobile }: { customer: Customer; isMobile: boolean }) {
+  const [accounts, setAccounts] = useState<number | null>(null)
+  const [msgs, setMsgs] = useState<Msg[]>([])
+  const [syncing, setSyncing] = useState(false)
+  const [problem, setProblem] = useState('')
+  const [open, setOpen] = useState<string | null>(null)
+  const [composer, setComposer] = useState<{ replyTo: string | null; subject: string; body: string } | null>(null)
+  const [sending, setSending] = useState(false)
+  const [sendError, setSendError] = useState('')
+  const [sentNote, setSentNote] = useState('')
+
+  const email = String(customer.email || '').trim()
+
+  const loadMessages = useCallback(async () => {
+    const { data } = await supabase.from('email_messages').select('id, thread_id, direction, from_email, from_name, subject, snippet, body_text, sent_at').eq('customer_id', customer.id).order('sent_at', { ascending: false }).limit(200)
+    setMsgs((data || []) as Msg[])
+  }, [customer.id])
+
+  const authed = useCallback(async (path: string, body: Record<string, unknown>) => {
+    const { data: { session } } = await supabase.auth.getSession()
+    const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (session?.access_token || '') }, body: JSON.stringify(body) })
+    return { ok: res.ok, data: (await res.json().catch(() => ({}))) as any }
+  }, [])
+
+  const refresh = useCallback(async () => {
+    setSyncing(true); setProblem('')
+    const r = await authed('/api/email/sync', { customer_id: customer.id })
+    if (r.ok === false && r.data?.problems?.length) setProblem('Some emails could not be checked. If this keeps happening, reconnect your mailbox in Settings.')
+    else if (!r.ok && r.data?.message) setProblem(r.data.message)
+    await loadMessages()
+    setSyncing(false)
+  }, [authed, customer.id, loadMessages])
+
+  useEffect(() => {
+    let off = false
+    ;(async () => {
+      const { count } = await supabase.from('email_accounts').select('id', { count: 'exact', head: true }).eq('status', 'active')
+      if (off) return
+      setAccounts(count || 0)
+      await loadMessages()
+      if ((count || 0) > 0 && email) refresh()
+    })()
+    return () => { off = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [customer.id])
+
+  const threads = useMemo(() => {
+    const map = new Map<string, Msg[]>()
+    for (const m of msgs) {
+      const k = m.thread_id || m.id
+      map.set(k, [...(map.get(k) || []), m])
+    }
+    return Array.from(map.entries()).map(([id, list]) => ({ id, list: list.sort((a, b) => (a.sent_at < b.sent_at ? -1 : 1)) })).sort((a, b) => (a.list[a.list.length - 1].sent_at < b.list[b.list.length - 1].sent_at ? 1 : -1))
+  }, [msgs])
+
+  async function send() {
+    if (!composer) return
+    setSending(true); setSendError(''); setSentNote('')
+    const r = await authed('/api/email/send', { customer_id: customer.id, subject: composer.subject, body: composer.body, reply_to: composer.replyTo })
+    setSending(false)
+    if (!r.ok) { setSendError(r.data.message || 'The email could not be sent.'); return }
+    setComposer(null); setSentNote(`Sent to ${r.data.to || email}.`)
+    await loadMessages()
+  }
+
+  const head: React.CSSProperties = { padding: '13px 18px', borderBottom: `1px solid ${LINE}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }
+
+  return (
+    <div style={{ background: WHITE, border: `1px solid ${LINE}`, borderRadius: 16, overflow: 'hidden', fontFamily: FONT }}>
+      <div style={head}>
+        <span style={{ fontSize: 13, fontWeight: 800, color: TEXT }}>Emails</span>
+        {accounts !== null && accounts > 0 && email && (
+          <span style={{ display: 'flex', gap: 8 }}>
+            <button type="button" onClick={refresh} disabled={syncing} style={{ ...BTN.secondary, height: 32, padding: '0 12px', fontSize: 12 }}>{syncing ? 'Checking...' : 'Check for new'}</button>
+            <button type="button" onClick={() => { setSendError(''); setSentNote(''); setComposer({ replyTo: null, subject: '', body: '' }) }} style={{ ...BTN.primary, height: 32, padding: '0 12px', fontSize: 12 }}>New email</button>
+          </span>
+        )}
+      </div>
+
+      <div style={{ padding: isMobile ? 14 : '14px 18px', display: 'grid', gap: 12 }}>
+        {accounts === 0 && (
+          <div style={{ fontSize: 13, color: TEXT3, lineHeight: 1.6 }}>
+            Connect your Gmail or Outlook to see and send emails with {customer.first_name || 'this customer'} here.{' '}
+            <a href="/dashboard/settings#email-section" style={{ color: TEXT, fontWeight: 800 }}>Connect in Settings</a>
+          </div>
+        )}
+        {accounts !== null && accounts > 0 && !email && <div style={{ fontSize: 13, color: TEXT3 }}>Add an email address for this customer to see their emails.</div>}
+        {problem && <div style={{ fontSize: 13, color: RED }}>{problem}</div>}
+        {sentNote && <div role="status" style={{ fontSize: 13, color: TEXT2, fontWeight: 700 }}>{sentNote}</div>}
+
+        {composer && (
+          <div style={{ border: `1px solid ${LINE}`, borderRadius: 12, padding: 14, display: 'grid', gap: 10 }}>
+            <div style={{ fontSize: 12, color: TEXT3 }}>To: <b style={{ color: TEXT }}>{email}</b></div>
+            <div>
+              <label style={LABEL} htmlFor="em-subject">Subject</label>
+              <input id="em-subject" style={FIELD} value={composer.subject} maxLength={300} onChange={e => setComposer({ ...composer, subject: e.target.value })} />
+            </div>
+            <div>
+              <label style={LABEL} htmlFor="em-body">Message</label>
+              <textarea id="em-body" style={{ ...FIELD_TEXTAREA, minHeight: 130 }} value={composer.body} maxLength={20000} onChange={e => setComposer({ ...composer, body: e.target.value })} />
+            </div>
+            {sendError && <div style={{ fontSize: 13, color: RED }}>{sendError}</div>}
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button type="button" onClick={send} disabled={sending || !composer.subject.trim() || !composer.body.trim()} style={{ ...BTN.primary, ...((sending || !composer.subject.trim() || !composer.body.trim()) ? BTN.disabled : {}) }}>{sending ? 'Sending...' : 'Send'}</button>
+              <button type="button" onClick={() => setComposer(null)} disabled={sending} style={BTN.secondary}>Cancel</button>
+            </div>
+          </div>
+        )}
+
+        {accounts !== null && accounts > 0 && email && !syncing && threads.length === 0 && !problem && (
+          <div style={{ fontSize: 13, color: TEXT3 }}>No emails with this customer in the last 120 days.</div>
+        )}
+
+        {threads.map(t => {
+          const last = t.list[t.list.length - 1]
+          const isOpen = open === t.id
+          const subject = (t.list[0].subject || '(no subject)')
+          return (
+            <div key={t.id} style={{ border: `1px solid ${LINE}`, borderRadius: 12, overflow: 'hidden' }}>
+              <button type="button" onClick={() => setOpen(isOpen ? null : t.id)} aria-expanded={isOpen}
+                style={{ width: '100%', textAlign: 'left', padding: '12px 14px', background: WHITE, border: 'none', cursor: 'pointer', fontFamily: FONT, display: 'grid', gap: 3 }}>
+                <span style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
+                  <span style={{ fontSize: 14, fontWeight: 800, color: TEXT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{subject}</span>
+                  <span style={{ fontSize: 12, color: TEXT3, whiteSpace: 'nowrap' }}>{when(last.sent_at)}</span>
+                </span>
+                <span style={{ fontSize: 12, color: TEXT3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {last.direction === 'in' ? `${customer.first_name || 'Customer'}: ` : 'You: '}{last.snippet}{t.list.length > 1 ? ` · ${t.list.length} messages` : ''}
+                </span>
+              </button>
+              {isOpen && (
+                <div style={{ borderTop: `1px solid ${LINE}`, display: 'grid' }}>
+                  {t.list.map(m => (
+                    <div key={m.id} style={{ padding: '12px 14px', borderTop: `1px solid ${LINE}`, background: m.direction === 'out' ? '#F8FAFC' : WHITE }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 12, color: TEXT3 }}>
+                        <b style={{ color: TEXT }}>{m.direction === 'out' ? 'You' : m.from_name || m.from_email}</b>
+                        <span>{when(m.sent_at)}</span>
+                      </div>
+                      <div style={{ marginTop: 6, fontSize: 13, lineHeight: 1.6, color: TEXT2, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{m.body_text || m.snippet}</div>
+                    </div>
+                  ))}
+                  <div style={{ padding: '10px 14px', borderTop: `1px solid ${LINE}` }}>
+                    <button type="button" onClick={() => { setSendError(''); setSentNote(''); setComposer({ replyTo: last.id, subject: /^re:/i.test(subject) ? subject : `Re: ${subject}`, body: '' }) }} style={{ ...BTN.secondary, height: 34, fontSize: 13 }}>Reply</button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
