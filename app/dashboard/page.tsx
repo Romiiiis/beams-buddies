@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useEffect, useMemo, useState } from 'react'
+import { isOverdue as invoiceIsOverdue, owing as invoiceOwing } from '@/lib/report-data'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { getUserRow } from '@/lib/session'
@@ -425,7 +426,7 @@ export default function DashboardPage() {
         setAllInvoices(invoices)
         setInvoiceStats({
           outstanding: invoices.filter(i => i.status === 'sent' || i.status === 'overdue').reduce((s, i) => s + Math.max(0, Number(i.total || 0) - Number(i.amount_paid || 0)), 0),
-          overdueCount: invoices.filter(i => i.status === 'overdue').length,
+          overdueCount: invoices.filter(i => invoiceIsOverdue(i, new Date()) && invoiceOwing(i) > 0).length,
           allInvoices: invoices.filter(i => i.status === 'sent' || i.status === 'overdue').slice(0, 4),
         })
         setLoading(false)
@@ -464,8 +465,6 @@ export default function DashboardPage() {
 
   const revCurr       = useMemo(() => allInvoices.filter(i => i.status === 'paid' && inRange(i.created_at, start30, now)).reduce((s, i) => s + Number(i.total || 0), 0), [allInvoices])
   const revPrev       = useMemo(() => allInvoices.filter(i => i.status === 'paid' && inRange(i.created_at, start60, start30)).reduce((s, i) => s + Number(i.total || 0), 0), [allInvoices])
-  const outCurr       = useMemo(() => allInvoices.filter(i => (i.status === 'sent' || i.status === 'overdue') && inRange(i.created_at, start30, now)).reduce((s, i) => s + Math.max(0, Number(i.total || 0) - Number(i.amount_paid || 0)), 0), [allInvoices])
-  const outPrev       = useMemo(() => allInvoices.filter(i => (i.status === 'sent' || i.status === 'overdue') && inRange(i.created_at, start60, start30)).reduce((s, i) => s + Math.max(0, Number(i.total || 0) - Number(i.amount_paid || 0)), 0), [allInvoices])
   const jobsCurrMonth = useMemo(() => allJobs.filter(j => inRange(j.created_at, startCurrMonth, startNextMonth)).length, [allJobs])
   const jobsPrevMonth = useMemo(() => allJobs.filter(j => inRange(j.created_at, startPrevMonth, startCurrMonth)).length, [allJobs])
 
@@ -557,7 +556,7 @@ export default function DashboardPage() {
 
   // Metric cards (row 2)
   const metricCards = [
-    { label: 'Outstanding',       value: moneyWhole(outCurr),  delta: pctChange(outCurr, outPrev),         up: pctChange(outCurr, outPrev) >= 0,         hasDelta: outPrev > 0,          sub: `${invoiceStats.overdueCount} overdue`,      accent: '#EF4444', onClick: () => router.push('/dashboard/invoices') },
+    { label: 'Outstanding',       value: moneyWhole(invoiceStats.outstanding),  delta: 0,         up: true,         hasDelta: false,          sub: `${invoiceStats.overdueCount} overdue`,      accent: '#EF4444', onClick: () => router.push('/dashboard/invoices') },
     { label: 'Revenue (30d)',      value: moneyWhole(revCurr),  delta: pctChange(revCurr, revPrev),         up: pctChange(revCurr, revPrev) >= 0,         hasDelta: revPrev > 0,          sub: 'vs prev 30 days',                           accent: TEAL,      onClick: () => router.push('/dashboard/reports') },
     { label: 'Jobs This Month',    value: `${jobsCurrMonth}`,                     delta: pctChange(jobsCurrMonth, jobsPrevMonth), up: pctChange(jobsCurrMonth, jobsPrevMonth) >= 0, hasDelta: jobsPrevMonth > 0, sub: 'vs last month',                           accent: '#6366F1', onClick: () => router.push('/dashboard/jobs') },
     { label: 'Invoice Paid Rate',  value: `${convRate}%`,                         delta: currConv - prevConv,                  up: currConv >= prevConv,                     hasDelta: prevWin.length > 0,   sub: `${paidInv} of ${totalInv} invoices`,        accent: '#10B981', onClick: () => router.push('/dashboard/invoices') },
@@ -782,7 +781,7 @@ export default function DashboardPage() {
                   </div>
                 ) : invoiceStats.allInvoices.map((inv, i) => {
                   const name      = `${inv.customers?.first_name || ''} ${inv.customers?.last_name || ''}`.trim() || 'Customer'
-                  const isOverdue = inv.status === 'overdue'
+                  const isOverdue = invoiceIsOverdue(inv, new Date())
                   const amt       = Math.max(0, Number(inv.total || 0) - Number(inv.amount_paid || 0))
                   return (
                     <div key={inv.id || i} onClick={() => router.push('/dashboard/invoices')}

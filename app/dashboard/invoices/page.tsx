@@ -19,6 +19,7 @@ import { useBusinessData } from '@/lib/business-context'
 import { getLineItemPlaceholder } from '@/lib/industry-config'
 import { Select } from '@/components/Select'
 import { money, moneyWhole } from '@/lib/format'
+import { isOverdue as invoiceIsOverdue, owing as invoiceOwing } from '@/lib/report-data'
 import { BTN, BTN_SM, ConfirmDialog, FIELD, FIELD_LINE, LABEL, Modal, Toast } from '@/components/forms'
 import { printElement } from '@/lib/print'
 import { senderFrom } from '@/lib/automation-email'
@@ -401,11 +402,14 @@ export default function InvoicesPage() {
     return customer.includes(term) || number.includes(term) || suburb.includes(term) || notes.includes(term)
   })
 
-  const filtered = filterStatus === 'all' ? searched : searched.filter(inv => inv.status === filterStatus)
+  const matchesTab = (inv: any, tab: string) => (tab === 'all' ? true : tab === 'overdue' ? isLate(inv) : tab === 'sent' ? inv.status === 'sent' && !isLate(inv) : inv.status === tab)
+  const filtered = searched.filter(inv => matchesTab(inv, filterStatus))
 
   const totalRevenue = invoices.filter(i => i.status === 'paid').reduce((s, i) => s + i.total, 0)
   const totalOutstanding = invoices.filter(i => i.status === 'sent' || i.status === 'overdue').reduce((s, i) => s + (i.total - i.amount_paid), 0)
-  const totalOverdue = invoices.filter(i => i.status === 'overdue').length
+  // Overdue means unpaid and past its due date, the same rule the rows and Reports use (nothing flips the saved status)
+  const isLate = (i: any) => invoiceIsOverdue(i, new Date()) && invoiceOwing(i) > 0
+  const totalOverdue = invoices.filter(isLate).length
   const todayStr = new Date().toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 
   const now = new Date()
@@ -425,8 +429,8 @@ export default function InvoicesPage() {
   const prevRevenue = invoices.filter(i => i.status === 'paid' && inRange(i.created_at, startPrev30, startCurrent30)).reduce((s, i) => s + i.total, 0)
   const currentOutstanding = invoices.filter(i => (i.status === 'sent' || i.status === 'overdue') && inRange(i.created_at, startCurrent30, now)).reduce((s, i) => s + (i.total - i.amount_paid), 0)
   const prevOutstanding = invoices.filter(i => (i.status === 'sent' || i.status === 'overdue') && inRange(i.created_at, startPrev30, startCurrent30)).reduce((s, i) => s + (i.total - i.amount_paid), 0)
-  const currentOverdue = invoices.filter(i => i.status === 'overdue' && inRange(i.created_at, startCurrent30, now)).length
-  const prevOverdue = invoices.filter(i => i.status === 'overdue' && inRange(i.created_at, startPrev30, startCurrent30)).length
+  const currentOverdue = invoices.filter(i => isLate(i) && inRange(i.created_at, startCurrent30, now)).length
+  const prevOverdue = invoices.filter(i => isLate(i) && inRange(i.created_at, startPrev30, startCurrent30)).length
 
   const invoicesDelta = pctChange(currentTotalInvoices, prevTotalInvoices)
   const revenueDelta = pctChange(currentRevenue, prevRevenue)
@@ -532,7 +536,7 @@ export default function InvoicesPage() {
 
   const lbl: React.CSSProperties = LABEL
 
-  const countByStatus = (status: string) => status === 'all' ? invoices.length : invoices.filter(i => i.status === status).length
+  const countByStatus = (status: string) => invoices.filter(i => matchesTab(i, status)).length
 
   return (
     <div style={{ display: 'flex', background: BG, minHeight: '100vh', fontFamily: FONT }}>
@@ -618,7 +622,7 @@ export default function InvoicesPage() {
                 width: '110px',
                 mobileLabel: 'Due',
                 render: inv => {
-                  const late = inv.status === 'sent' && inv.due_date && new Date(inv.due_date) < new Date()
+                  const late = inv.status === 'sent' && isLate(inv)
                   return (
                     <div style={{ fontSize: 13, fontWeight: 600, color: late ? RED : TEXT3, whiteSpace: 'nowrap' }}>
                       {inv.due_date ? new Date(inv.due_date).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
@@ -631,7 +635,7 @@ export default function InvoicesPage() {
                 label: 'Status',
                 width: '124px',
                 render: inv => {
-                  const late = inv.status === 'sent' && inv.due_date && new Date(inv.due_date) < new Date()
+                  const late = inv.status === 'sent' && isLate(inv)
                   return (
                     <StatusSelect
                       value={late ? 'overdue' : inv.status}
