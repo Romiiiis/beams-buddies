@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
 import { senderFrom } from '@/lib/automation-email'
-import { hasPromoOfferPlaceholder, renderPromoEmail, renderPromoText, sanitizePromoEmailContent } from '@/lib/promo-email'
+import { hasCampaignPlaceholder, renderPromoCampaign, renderPromoCampaignText, sanitizePromoCampaign } from '@/lib/promo-campaign'
 import { unsubscribeApiUrl, unsubscribeConfigured, unsubscribePageUrl, unsubscribeToken } from '@/lib/unsubscribe-token'
 
 // Sends one promotion to many customers. Three modes:
@@ -81,10 +81,9 @@ export async function POST(request: Request) {
 
   // The email itself
   const { data: business } = await db.from('businesses').select('name, phone, email, logo_url, email_domain, email_domain_verified').eq('id', businessId).single()
-  const supabaseOrigin = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://invalid.invalid').origin
-  const content = sanitizePromoEmailContent(p.promo_content, businessId, supabaseOrigin)
+  const content = sanitizePromoCampaign(p.promo_content)
   if (!content) return json({ error: 'bad_request', message: 'The promotion is not valid. Check the wording and try again.' }, 400)
-  if (hasPromoOfferPlaceholder(content)) return json({ error: 'unfinished_offer', message: 'Replace the bracketed offer amount and date before sending.' }, 400)
+  if (hasCampaignPlaceholder(content)) return json({ error: 'unfinished_offer', message: 'Replace the bracketed offer amount and date before sending.' }, 400)
   const subject = content.subject.replace(/[\r\n]+/g, ' ').trim()
   const sender = senderFrom(business)
 
@@ -99,11 +98,11 @@ export async function POST(request: Request) {
 
   const build = (to: string, customerId: string | null) => {
     const t = customerId ? unsubscribeToken(customerId) : undefined
-    const withLink = { ...content, subject, ...(t ? { preferencesUrl: unsubscribePageUrl(t) } : {}) }
+    const unsubscribeUrl = t ? unsubscribePageUrl(t) : undefined
     return {
       from, to: [to], ...(replyTo ? { reply_to: replyTo } : {}), subject,
-      html: renderPromoEmail(withLink, sender, 'https://jobyra.app', businessId, supabaseOrigin),
-      text: renderPromoText(withLink, sender) + (t ? `\n\nUnsubscribe: ${unsubscribePageUrl(t)}` : ''),
+      html: renderPromoCampaign({ ...content, subject }, sender, { assetOrigin: 'https://jobyra.app', unsubscribeUrl }),
+      text: renderPromoCampaignText({ ...content, subject }, sender, unsubscribeUrl),
       ...(t ? { headers: { 'List-Unsubscribe': `<${unsubscribeApiUrl(t)}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } } : {}),
     }
   }

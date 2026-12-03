@@ -9,7 +9,7 @@ import { PageSkeleton } from '@/components/Skeleton'
 import { HeaderToolbar } from '@/components/HeaderToolbar'
 import { Select } from '@/components/Select'
 import { senderFrom } from '@/lib/automation-email'
-import { renderPromoEmail, hasPromoOfferPlaceholder, type PromoEmailContent } from '@/lib/promo-email'
+import { renderPromoCampaign, hasCampaignPlaceholder, type PromoCampaign } from '@/lib/promo-campaign'
 import { buildPromo, promoNeedsConfirm, DEFAULT_PROMO_INPUTS, PROMO_KINDS, PROMO_SYSTEMS, type PromoInputs, type PromoKind, type PromoSystem } from '@/lib/promo-presets'
 import { BTN, ConfirmDialog, FIELD, FIELD_TEXTAREA, LABEL, LINE, TEXT, TEXT2, TEXT3, TEAL, TEAL_LIGHT, WHITE, FONT, useIsPhone } from '@/components/forms'
 
@@ -22,15 +22,23 @@ const WARN = '#DC2626'
 const CONFIRM_TAG: React.CSSProperties = { color: TEXT, fontWeight: 900 }
 
 // The words a person can change after the email has filled itself in
-type Edits = Partial<Pick<PromoEmailContent, 'subject' | 'headline' | 'intro' | 'offerDetails' | 'primaryButtonText' | 'closingHeadline' | 'closing'>>
-const EDIT_FIELDS: { key: keyof Edits; label: string; long?: boolean }[] = [
+// The words a person can change after the email has filled itself in. List fields are one item per line.
+type Edits = Partial<Record<'subject' | 'badge' | 'offerLine' | 'headline' | 'intro' | 'buttonText' | 'whyHeading' | 'whyIntro' | 'includedHeading' | 'includedIntro' | 'footerTagline' | 'benefitsText' | 'includedText' | 'trustText', string>>
+const EDIT_FIELDS: { key: keyof Edits; label: string; long?: boolean; hint?: string }[] = [
   { key: 'subject', label: 'Subject line' },
+  { key: 'badge', label: 'Offer label' },
+  { key: 'offerLine', label: 'Offer description' },
   { key: 'headline', label: 'Main heading' },
   { key: 'intro', label: 'Opening message', long: true },
-  { key: 'offerDetails', label: 'Offer wording' },
-  { key: 'primaryButtonText', label: 'Button' },
-  { key: 'closingHeadline', label: 'Closing heading' },
-  { key: 'closing', label: 'Closing message', long: true },
+  { key: 'buttonText', label: 'Button' },
+  { key: 'whyHeading', label: 'Benefits heading' },
+  { key: 'whyIntro', label: 'Benefits message', long: true },
+  { key: 'benefitsText', label: 'Three benefits', long: true, hint: 'One per line, as Title | description' },
+  { key: 'includedHeading', label: 'Included heading' },
+  { key: 'includedIntro', label: 'Included message', long: true },
+  { key: 'includedText', label: 'What is included', long: true, hint: 'One item per line' },
+  { key: 'trustText', label: 'Trust badges', long: true, hint: 'One per line' },
+  { key: 'footerTagline', label: 'Footer line' },
 ]
 
 type Saved = { inputs: PromoInputs; edits: Record<string, Edits> }
@@ -94,10 +102,21 @@ export default function PromotionsPage() {
   const sender = useMemo(() => senderFrom(business), [business])
   // Changing an input refills the email; anything the person has typed over stays as they wrote it
   const kindEdits = edits[inputs.kind] || {}
-  const auto = useMemo(() => buildPromo(inputs), [inputs])
-  const content: PromoEmailContent = useMemo(() => ({ ...auto, ...Object.fromEntries(Object.entries(kindEdits).filter(([, v]) => v !== undefined && v !== '')) }), [auto, kindEdits])
-  const doc = useMemo(() => renderPromoEmail(content, sender, ''), [content, sender])
-  const unfinished = hasPromoOfferPlaceholder(content)
+  const auto = useMemo(() => buildPromo(inputs, sender.name || 'our team'), [inputs, sender.name])
+  const content: PromoCampaign = useMemo(() => {
+    const e = kindEdits
+    const out: PromoCampaign = { ...auto }
+    for (const k of ['subject', 'badge', 'offerLine', 'headline', 'intro', 'buttonText', 'whyHeading', 'whyIntro', 'includedHeading', 'includedIntro', 'footerTagline'] as const) {
+      if (e[k]) out[k] = e[k] as string
+    }
+    const lines = (t: string) => t.split('\n').map(x => x.trim()).filter(Boolean)
+    if (e.includedText !== undefined) out.included = lines(e.includedText).slice(0, 6)
+    if (e.benefitsText !== undefined) out.benefits = lines(e.benefitsText).slice(0, 3).map((l, i) => { const [t, ...r] = l.split('|'); return { icon: auto.benefits[i]?.icon || 'check', title: t.trim(), text: r.join('|').trim() } })
+    if (e.trustText !== undefined) out.trust = lines(e.trustText).slice(0, 3).map((l, i) => ({ icon: auto.trust[i]?.icon || 'check', label: l }))
+    return out
+  }, [auto, kindEdits])
+  const doc = useMemo(() => renderPromoCampaign(content, sender, { assetOrigin: '', unsubscribeUrl: '#' }), [content, sender])
+  const unfinished = hasCampaignPlaceholder(content)
   const need = promoNeedsConfirm(inputs)
   const kindInfo = PROMO_KINDS.find(k => k.id === inputs.kind) || PROMO_KINDS[0]
 
@@ -240,14 +259,21 @@ export default function PromotionsPage() {
                 </button>
                 {showEdit && (
                   <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
-                    {EDIT_FIELDS.map(f => (
-                      <div key={f.key}>
-                        <label style={LABEL} htmlFor={`edit-${f.key}`}>{f.label}</label>
-                        {f.long
-                          ? <textarea id={`edit-${f.key}`} style={{ ...FIELD_TEXTAREA, minHeight: 84 }} value={String(content[f.key] ?? '')} onChange={e => setEdit(f.key, e.target.value)} />
-                          : <input id={`edit-${f.key}`} style={FIELD} value={String(content[f.key] ?? '')} onChange={e => setEdit(f.key, e.target.value)} />}
-                      </div>
-                    ))}
+                    {EDIT_FIELDS.map(f => {
+                      const value = f.key === 'benefitsText' ? content.benefits.map(b => `${b.title} | ${b.text}`).join('\n')
+                        : f.key === 'includedText' ? content.included.join('\n')
+                        : f.key === 'trustText' ? content.trust.map(t => t.label).join('\n')
+                        : String(content[f.key as keyof PromoCampaign] ?? '')
+                      return (
+                        <div key={f.key}>
+                          <label style={LABEL} htmlFor={`edit-${f.key}`}>{f.label}</label>
+                          {f.long
+                            ? <textarea id={`edit-${f.key}`} style={{ ...FIELD_TEXTAREA, minHeight: f.hint ? 96 : 84 }} value={value} onChange={e => setEdit(f.key, e.target.value)} />
+                            : <input id={`edit-${f.key}`} style={FIELD} value={value} onChange={e => setEdit(f.key, e.target.value)} />}
+                          {f.hint && <div style={{ marginTop: 4, fontSize: 11, color: TEXT3 }}>{f.hint}</div>}
+                        </div>
+                      )
+                    })}
                     {hasEdits && <button type="button" onClick={resetEdits} style={{ ...BTN.secondary, alignSelf: 'flex-start' }}>Reset to automatic wording</button>}
                   </div>
                 )}

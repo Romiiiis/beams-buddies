@@ -1,19 +1,19 @@
-import { SAMPLE_PROMO_EMAIL, type PromoEmailContent } from '@/lib/promo-email'
+import type { PromoCampaign } from '@/lib/promo-campaign'
 
-/** The kinds of promotion a business can send. Each one starts from its own wording and imagery. */
+/** The kinds of promotion a business can send. Each one starts from its own wording and benefits. */
 export type PromoKind = 'service' | 'installation' | 'quote' | 'repair'
 
 export const PROMO_KINDS: { id: PromoKind; label: string; blurb: string; offerHint: string; timesHint: string }[] = [
-  { id: 'service', label: 'Service', blurb: 'Seasonal tune-up or yearly service', offerHint: '15% OFF', timesHint: 'Mon to Fri, 7am to 5pm' },
+  { id: 'service', label: 'Service', blurb: 'Seasonal tune-up or yearly service', offerHint: '$50 OFF', timesHint: 'Mon to Fri, 7am to 5pm' },
   { id: 'installation', label: 'Installation', blurb: 'New split, ducted or multi-head system', offerHint: '$300 OFF', timesHint: 'Installs booked from next week' },
-  { id: 'quote', label: 'Free quote', blurb: 'Invite people to ask for a price', offerHint: 'FREE ON-SITE QUOTE', timesHint: 'Visits Mon to Sat' },
-  { id: 'repair', label: 'Repair', blurb: 'Fast help when a system stops working', offerHint: '$50 OFF REPAIRS', timesHint: 'Same-day call-outs, 7am to 5pm' },
+  { id: 'quote', label: 'Free quote', blurb: 'Invite people to ask for a price', offerHint: 'FREE QUOTE', timesHint: 'Visits Mon to Sat' },
+  { id: 'repair', label: 'Repair', blurb: 'Fast help when a system stops working', offerHint: '$50 OFF', timesHint: 'Same-day call-outs, 7am to 5pm' },
 ]
 
 export type PromoSystem = 'any' | 'split' | 'ducted' | 'multi'
 
 export const PROMO_SYSTEMS: { id: PromoSystem; label: string; noun: string }[] = [
-  { id: 'any', label: 'Any system', noun: 'air conditioning' },
+  { id: 'any', label: 'Any system', noun: 'AC' },
   { id: 'split', label: 'Split system', noun: 'split system' },
   { id: 'ducted', label: 'Ducted', noun: 'ducted system' },
   { id: 'multi', label: 'Multi-head', noun: 'multi-head system' },
@@ -23,7 +23,7 @@ export const PROMO_SYSTEMS: { id: PromoSystem; label: string; noun: string }[] =
 export type PromoInputs = {
   kind: PromoKind
   system: PromoSystem
-  offer: string // e.g. "15% OFF" or "$100 OFF"
+  offer: string // e.g. "$50 OFF"
   start: string // optional first day, as YYYY-MM-DD from the date picker
   deadline: string // last day, as YYYY-MM-DD from the date picker
   area: string // e.g. "Sydney and Wollongong"
@@ -32,114 +32,126 @@ export type PromoInputs = {
 
 export const DEFAULT_PROMO_INPUTS: PromoInputs = { kind: 'service', system: 'any', offer: '', start: '', deadline: '', area: '', times: '' }
 
-const upper = (s: string) => s.toUpperCase()
 const ISO = /^\d{4}-\d{2}-\d{2}$/
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 /** "2026-12-30" as "30 December". Anything that is not a picked date reads as empty. */
 export const niceDate = (iso: string) => (ISO.test(iso) ? `${Number(iso.slice(8))} ${MONTHS[Number(iso.slice(5, 7)) - 1]}` : '')
+const niceDateYear = (iso: string) => (ISO.test(iso) ? `${niceDate(iso)} ${iso.slice(0, 4)}` : '')
 
-const IMAGES = {
-  hero: { src: '/promo/avalanche-tech-hero.jpg', alt: 'An air conditioning technician at work on an outdoor unit' },
-  detail: { src: '/promo/avalanche-service-detail.jpg', alt: 'A technician checking a wall-mounted air conditioning unit' },
-  living: { src: '/promo/cool-living-room.jpg', alt: 'A cool, comfortable living room' },
-  filter: { src: '/promo/filter-cleaning.jpg', alt: 'A technician cleaning an air conditioner filter' },
-}
+const HERO = { src: '/promo/hero-living-room.jpg', alt: 'A bright, comfortable living room kept cool by air conditioning' }
 
 /** Builds the whole email from the type and the few things the person fills in. */
-function buildBase(i: PromoInputs): PromoEmailContent {
+export function buildPromo(i: PromoInputs, brand = 'our team'): PromoCampaign {
   const sys = PROMO_SYSTEMS.find(s => s.id === i.system) || PROMO_SYSTEMS[0]
   const noun = sys.noun
+  const long = noun === 'AC' ? 'air conditioner' : noun
   const offer = i.offer.trim() || '[X% OFF]'
-  const end = niceDate(i.deadline)
-  const begin = niceDate(i.start)
-  const by = end ? (begin ? `between ${begin} and ${end}` : `by ${end}`) : 'by [DATE]'
-  const where = i.area.trim() ? `Proudly serving ${i.area.trim()}.` : 'Local, professional service you can rely on.'
-  const base = { ...SAMPLE_PROMO_EMAIL }
-  const sec = (idx: number) => ({ ...SAMPLE_PROMO_EMAIL.sections[idx] })
+  const end = niceDateYear(i.deadline)
+  const begin = niceDateYear(i.start)
+  const endsBase = end ? (begin ? `Offer runs ${begin} to ${end}.` : `Offer ends ${end}.`) : 'Offer ends [DATE].'
+  const times = i.times.trim()
+  const endsText = times ? `${endsBase} We are available ${times}.` : endsBase
+  const area = i.area.trim()
+  const footerTagline = area ? `Your local air conditioning experts in ${area}` : 'Your local air conditioning experts'
+
+  const common = {
+    preheader: `${offer}. ${endsBase}`,
+    offerValue: offer,
+    limitedLabel: 'LIMITED-TIME OFFER',
+    heroImage: HERO.src,
+    heroImageAlt: HERO.alt,
+    includedHeading: 'What\u2019s included?',
+    endsText,
+    footerTagline,
+  }
+  const licensed = { icon: 'shield' as const, label: 'Licensed technicians' }
+  const satisfaction = { icon: 'thumbs' as const, label: 'Satisfaction guaranteed' }
 
   if (i.kind === 'installation') {
     return {
-      ...base,
-      subject: i.system === 'any' ? 'Upgrade your comfort with a new air conditioner' : `Thinking about a new ${noun}?`,
-      preheader: `${offer} a new ${noun} ${by}.`,
-      eyebrow: 'NEW INSTALLATION OFFER',
-      headline: i.system === 'any' ? 'READY FOR A NEW A/C?' : upper(`Ready for a new ${noun}?`),
-      intro: `Enjoy cool summers and warm winters with a professionally installed ${noun}. We help you choose the right size and brand, then install it properly.`,
-      offerValue: offer,
-      offerDetails: `on a new ${noun} installation ${by}`,
-      heroImage: IMAGES.living.src, heroImageAlt: IMAGES.living.alt,
-      primaryButtonText: 'GET YOUR INSTALL QUOTE',
-      sections: [
-        { ...sec(0), kicker: 'WHAT YOU GET', headline: 'THE RIGHT SYSTEM, INSTALLED PROPERLY.', body: `We recommend the right size ${noun} for your home, install it neatly, and explain how to get the most from it before we leave.`, image: IMAGES.hero.src, imageAlt: IMAGES.hero.alt, buttonText: 'ASK ABOUT INSTALLATION' },
-        { ...sec(1), kicker: 'LOCAL AND TRUSTED', headline: 'ADVICE YOU CAN TRUST.', body: `${where} Ask us for a no-pressure on-site visit and a clear written price.`, buttonText: 'GET IN TOUCH' },
+      ...common,
+      subject: i.system === 'any' ? 'Upgrade to a new air conditioner' : `Thinking about a new ${noun}?`,
+      badge: 'NEW SYSTEM OFFER',
+      offerLine: `On your new ${long}`,
+      headline: 'Upgrade to cooler, more comfortable living.',
+      intro: `Enjoy cool summers and warm winters with a professionally installed ${long} from ${brand}. We help you choose the right size and brand, then install it properly.`,
+      buttonText: 'GET YOUR INSTALL QUOTE',
+      whyHeading: 'Why upgrade your air conditioner?',
+      whyIntro: 'A modern, correctly sized system keeps your home comfortable all year and costs less to run.',
+      benefits: [
+        { icon: 'snowflake', title: 'Comfort all year', text: 'Cool in summer and warm in winter.' },
+        { icon: 'coins', title: 'Lower energy bills', text: 'Modern systems use far less power.' },
+        { icon: 'home', title: 'Right size for you', text: 'Matched to your home and how you live.' },
       ],
-      closingHeadline: 'LET’S FIND THE RIGHT SYSTEM FOR YOUR HOME.',
-      closing: 'Reply to this email or call our team and we will arrange a time to talk through your options.',
+      includedIntro: 'A complete installation, from advice to the final walkthrough.',
+      included: ['Free on-site measure and advice', 'Professional installation', 'Full system test and walkthrough', 'Neat, tidy finish'],
+      trust: [licensed, { icon: 'wrench', label: 'Quality workmanship' }, satisfaction],
     }
   }
 
   if (i.kind === 'quote') {
     return {
-      ...base,
-      subject: `Get a free quote for your ${noun}`,
-      preheader: `Ask for a clear, no-obligation price ${by}.`,
-      eyebrow: 'FREE QUOTE',
-      headline: 'WANT A CLEAR PRICE?',
-      intro: `Tell us what you have in mind and we will send a straightforward quote for your ${noun}, with no pressure and no surprises.`,
-      offerValue: offer,
-      offerDetails: `when you request a quote ${by}`,
-      heroImage: IMAGES.detail.src, heroImageAlt: IMAGES.detail.alt,
-      primaryButtonText: 'REQUEST A FREE QUOTE',
-      sections: [
-        { ...sec(0), kicker: 'HOW IT WORKS', headline: 'ASK. WE LOOK. YOU DECIDE.', body: 'Reply with a few details about your home, or let us pop out for a quick look. You get a clear written quote and time to decide.', image: undefined, imageAlt: '', buttonText: 'REQUEST A QUOTE' },
-        { ...sec(1), kicker: 'NO OBLIGATION', headline: 'A QUOTE IS ALWAYS FREE.', body: `${where} Ask us anything about brands, sizes and running costs.`, buttonText: 'GET IN TOUCH' },
+      ...common,
+      subject: `Get a free quote for your ${noun === 'AC' ? 'air conditioning' : noun}`,
+      badge: 'FREE QUOTE',
+      offerLine: 'On-site, no obligation',
+      headline: 'Get a clear price for your air conditioning.',
+      intro: `Tell ${brand} what you have in mind and we will send a straightforward quote for your ${noun === 'AC' ? 'air conditioning' : noun}, with no pressure and no surprises.`,
+      buttonText: 'REQUEST A FREE QUOTE',
+      whyHeading: 'How your free quote works',
+      whyIntro: 'Three simple steps, and you stay in control the whole way.',
+      benefits: [
+        { icon: 'clipboard', title: 'Tell us what you need', text: 'A quick call or reply is all it takes.' },
+        { icon: 'home', title: 'We take a look', text: 'A friendly visit to measure up and advise.' },
+        { icon: 'coins', title: 'Clear written price', text: 'Know the cost before you decide.' },
       ],
-      closingHeadline: 'LET’S GET YOU A PRICE.',
-      closing: 'Reply to this email or call our team and we will get your quote started.',
+      includedIntro: 'Everything you need to make a confident decision.',
+      included: ['Friendly on-site visit', 'Advice on the right system and size', 'Clear written quote', 'No pressure, no obligation'],
+      trust: [licensed, { icon: 'people', label: 'Reliable service' }, satisfaction],
     }
   }
 
   if (i.kind === 'repair') {
     return {
-      ...base,
+      ...common,
       subject: 'Air conditioner not working? We can help',
-      preheader: `Fast, friendly repairs. ${offer} ${by}.`,
-      eyebrow: 'REPAIRS AND FAULTS',
-      headline: 'A/C NOT KEEPING UP?',
-      intro: 'If your system is noisy, weak or has stopped working, our technicians can find the fault and explain your options before any work begins.',
-      offerValue: offer,
-      offerDetails: `on repairs when you book ${by}`,
-      heroImage: IMAGES.hero.src, heroImageAlt: IMAGES.hero.alt,
-      primaryButtonText: 'BOOK A REPAIR',
-      sections: [
-        { ...sec(0), kicker: 'WHAT WE DO', headline: 'FIND THE FAULT. FIX IT RIGHT.', body: 'We diagnose the problem, tell you what we found and what it will cost, and only carry out the work once you are happy.', image: IMAGES.detail.src, imageAlt: IMAGES.detail.alt, buttonText: 'BOOK A REPAIR' },
-        { ...sec(1), kicker: 'LOCAL, FAST', headline: 'BACK TO COMFORTABLE.', body: `${where} Call us and we will find the earliest time to help.`, buttonText: 'CALL US' },
+      badge: 'REPAIR SPECIAL',
+      offerLine: `Off your ${noun === 'AC' ? 'A/C' : noun} repair`,
+      headline: 'Fast fixes to get you cool again.',
+      intro: `If your system is noisy, weak or has stopped working, ${brand} will find the fault and explain your options before any work begins.`,
+      buttonText: 'BOOK A REPAIR',
+      whyHeading: 'Why act on A/C problems early?',
+      whyIntro: 'Small faults tend to grow. A quick look now can save a lot of hassle in the heat.',
+      benefits: [
+        { icon: 'wrench', title: 'Find the fault', text: 'We diagnose it properly the first time.' },
+        { icon: 'clock', title: 'Quicker fix', text: 'Get back to a cool, comfortable home.' },
+        { icon: 'coins', title: 'Avoid bigger bills', text: 'Catch problems before they get costly.' },
       ],
-      closingHeadline: 'LET’S GET YOUR A/C WORKING AGAIN.',
-      closing: 'Reply to this email or call our team and we will book a time to look at it.',
+      includedIntro: 'A straightforward repair with no surprises.',
+      included: ['Full fault diagnosis', 'Clear explanation and price before work', 'Repair by licensed technicians', 'Cooling test when finished'],
+      trust: [licensed, { icon: 'clock', label: 'Prompt service' }, satisfaction],
     }
   }
 
-  // Service is the starting design
   return {
-    ...base,
-    subject: i.system === 'any' ? SAMPLE_PROMO_EMAIL.subject : `Keep your ${noun} running at its best`,
-    preheader: `Book your service ${by} and get ${offer}.`,
-    headline: i.system === 'any' ? SAMPLE_PROMO_EMAIL.headline : upper(`Is your ${noun} ready?`),
-    offerValue: offer,
-    offerDetails: `when you book your service ${by}`,
-    primaryButtonText: 'BOOK YOUR SERVICE',
-    sections: [
-      { ...sec(0), buttonText: 'ASK ABOUT A SERVICE' },
-      { ...sec(1), body: `${where} Book with your local team for clear advice and professional care.` },
+    ...common,
+    subject: i.system === 'any' ? 'A cooler home starts with a summer tune-up' : `Keep your ${noun} running at its best`,
+    badge: 'SUMMER SPECIAL',
+    offerLine: `Your summer ${noun} tune-up`,
+    headline: 'Stay cool and comfortable this summer.',
+    intro: `Keep your home or business cool, efficient and reliable with a professional ${noun} tune-up from ${brand}.`,
+    buttonText: 'BOOK YOUR SERVICE',
+    whyHeading: `Why service your ${noun} this summer?`,
+    whyIntro: 'Regular maintenance keeps your system running at its best when you need it most, helping you stay cool, reduce energy costs and avoid unexpected breakdowns during peak summer.',
+    benefits: [
+      { icon: 'snowflake', title: 'Better cooling', text: 'Keep your space comfortable, even on the hottest days.' },
+      { icon: 'coins', title: 'Lower running costs', text: 'A clean, efficient system uses less energy.' },
+      { icon: 'calendar', title: 'Fewer breakdowns', text: 'Reduce the risk of costly repairs during peak season.' },
     ],
+    includedIntro: 'A comprehensive AC service to keep your system running at its best throughout the summer.',
+    included: ['Full AC service and system check', 'Cooling performance assessment', 'Filter clean or replacement'],
+    trust: [licensed, { icon: 'people', label: 'Reliable service' }, satisfaction],
   }
-}
-
-export function buildPromo(i: PromoInputs): PromoEmailContent {
-  const c = buildBase(i)
-  const times = i.times.trim()
-  return times ? { ...c, closing: `${c.closing} We are available ${times}.` } : c
 }
 
 /** The two details a person must confirm before anything is sent. Everything else is filled in for them. */
