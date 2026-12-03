@@ -44,6 +44,10 @@ const navManage = [
   { label: 'Settings', href: '/dashboard/settings' },
 ]
 
+// Promotions is account-only for now, like the promotional email feature behind it
+const PROMO_NAV = { label: 'Promotions', href: '/dashboard/promotions' }
+const PROMO_ACCOUNT = 'ramizarib@hotmail.com'
+
 const mobilePrimaryTabs = [
   { label: 'Home', href: '/dashboard' },
   { label: 'Jobs', href: '/dashboard/jobs' },
@@ -116,6 +120,7 @@ const icons: Record<string, React.ReactElement> = {
   '/dashboard/invoices': <InvoicesIcon />,
   '/dashboard/schedule': <ScheduleIcon />,
   '/dashboard/marketing': <AppIcon name="message" size={20} />,
+  '/dashboard/promotions': <AppIcon name="percent" size={20} />,
   '/dashboard/calendar': <AppIcon name="clock" size={20} />,
   '/dashboard/qrcodes': <QrCodesIcon />,
   '/dashboard/reports': <ReportsIcon />,
@@ -141,10 +146,15 @@ export function Sidebar({ active }: { active: string }) {
   const [isMobile, setIsMobile] = useState(false)
   const [isCollapsed, setIsCollapsed] = useState(false)
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
+  const [showPromo, setShowPromo] = useState(false)
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setShowPromo(String(data.session?.user?.email || '').trim().toLowerCase() === PROMO_ACCOUNT))
+  }, [])
+  const manageItems = showPromo ? [...navManage.slice(0, 3), PROMO_NAV, ...navManage.slice(3)] : navManage
 
   // Browser tab and history show which page you are on, e.g. "Invoices · Jobyra"
   useEffect(() => {
-    const all = [...navMain, ...navFinance, ...navManage]
+    const all = [...navMain, ...navFinance, ...navManage, PROMO_NAV]
     const label = all.find(i => i.href === active)?.label
     document.title = label ? `${label} · Jobyra` : 'Jobyra'
   }, [active])
@@ -191,6 +201,7 @@ export function Sidebar({ active }: { active: string }) {
       '/dashboard/invoices',
       '/dashboard/schedule',
       '/dashboard/marketing',
+      '/dashboard/promotions',
       '/dashboard/calendar',
       '/dashboard/qrcodes',
       '/dashboard/reports',
@@ -506,7 +517,7 @@ export function Sidebar({ active }: { active: string }) {
                 padding: '6px 0',
               }}
             >
-              {mobileMenuGroups.map((group, gi) => (
+              {mobileMenuGroups.map(g => (g.label === 'Manage' ? { ...g, items: manageItems } : g)).map((group, gi) => (
                 <React.Fragment key={group.label || 'main'}>
                   {group.label && (
                     <div
@@ -886,7 +897,7 @@ export function Sidebar({ active }: { active: string }) {
               </div>
             )}
 
-            {navManage.map(renderNavItem)}
+            {manageItems.map(renderNavItem)}
 
             <div style={{ flex: 1 }} />
           </div>

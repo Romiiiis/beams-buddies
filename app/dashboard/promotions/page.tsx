@@ -71,7 +71,10 @@ export default function PromotionsPage() {
         const raw = window.localStorage.getItem(STORE)
         if (raw) {
           const s = JSON.parse(raw) as Saved
-          if (s?.inputs) setInputs({ ...DEFAULT_PROMO_INPUTS, ...s.inputs })
+          if (s?.inputs) {
+            const iso = /^\d{4}-\d{2}-\d{2}$/
+            setInputs({ ...DEFAULT_PROMO_INPUTS, ...s.inputs, start: iso.test(s.inputs.start || '') ? s.inputs.start : '', deadline: iso.test(s.inputs.deadline || '') ? s.inputs.deadline : '' })
+          }
           if (s?.edits) setEdits(s.edits)
         }
       } catch { /* the page works without saved drafts */ }
@@ -181,18 +184,13 @@ export default function PromotionsPage() {
           <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'minmax(0,1fr) minmax(0,1.1fr)', gap: 16, alignItems: 'start' }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               <div style={card}>
-                <div style={cardHead}>1. What is this promotion for?</div>
-                <div style={{ padding: 14, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                  {PROMO_KINDS.map(k => {
-                    const on = inputs.kind === k.id
-                    return (
-                      <button key={k.id} type="button" onClick={() => set('kind', k.id as PromoKind)} aria-pressed={on}
-                        style={{ textAlign: 'left', padding: '12px 14px', borderRadius: 12, border: `1px solid ${on ? TEAL : LINE}`, background: on ? TEAL_LIGHT : WHITE, cursor: 'pointer', fontFamily: FONT }}>
-                        <div style={{ fontSize: 14, fontWeight: 800, color: TEXT }}>{k.label}</div>
-                        <div style={{ fontSize: 12, color: TEXT3, marginTop: 2, lineHeight: 1.4 }}>{k.blurb}</div>
-                      </button>
-                    )
-                  })}
+                <div style={cardHead}>1. Promotion type</div>
+                <div style={{ padding: 16 }}>
+                  <label style={LABEL} htmlFor="promo-kind">What is this promotion for?</label>
+                  <Select id="promo-kind" value={inputs.kind} onChange={e => set('kind', e.target.value as PromoKind)}>
+                    {PROMO_KINDS.map(k => <option key={k.id} value={k.id}>{k.label}</option>)}
+                  </Select>
+                  <div style={{ marginTop: 8, fontSize: 12, color: TEXT3 }}>{kindInfo.blurb}</div>
                 </div>
               </div>
 
@@ -202,13 +200,17 @@ export default function PromotionsPage() {
                   <div style={{ gridColumn: '1 / -1', fontSize: 12, color: TEXT3, lineHeight: 1.5 }}>
                     Everything in the email is already written for a {kindInfo.label.toLowerCase()} promotion. Only the two boxes marked <b style={{ color: '#92400E' }}>Confirm</b> need your answer. The rest is optional.
                   </div>
-                  <div>
+                  <div style={{ gridColumn: '1 / -1' }}>
                     <label style={LABEL} htmlFor="promo-offer">Discount or offer <span style={{ color: '#92400E' }}>{need.offer ? '· Confirm' : ''}</span></label>
                     <input id="promo-offer" style={{ ...FIELD, ...(need.offer ? CONFIRM_FIELD : {}) }} value={inputs.offer} placeholder={kindInfo.offerHint} maxLength={60} onChange={e => set('offer', e.target.value)} />
                   </div>
                   <div>
-                    <label style={LABEL} htmlFor="promo-deadline">Offer ends <span style={{ color: '#92400E' }}>{need.deadline ? '· Confirm' : ''}</span></label>
-                    <input id="promo-deadline" style={{ ...FIELD, ...(need.deadline ? CONFIRM_FIELD : {}) }} value={inputs.deadline} placeholder="30 November" maxLength={40} onChange={e => set('deadline', e.target.value)} />
+                    <label style={LABEL} htmlFor="promo-start">Starts (optional)</label>
+                    <input id="promo-start" type="date" style={FIELD} value={inputs.start} max={inputs.deadline || undefined} onChange={e => set('start', e.target.value)} />
+                  </div>
+                  <div>
+                    <label style={LABEL} htmlFor="promo-deadline">Ends <span style={{ color: '#92400E' }}>{need.deadline ? '· Confirm' : ''}</span></label>
+                    <input id="promo-deadline" type="date" style={{ ...FIELD, ...(need.deadline ? CONFIRM_FIELD : {}) }} value={inputs.deadline} min={inputs.start || undefined} onChange={e => set('deadline', e.target.value)} />
                   </div>
                   <div style={{ gridColumn: '1 / -1' }}>
                     <label style={LABEL} htmlFor="promo-system">System (optional)</label>

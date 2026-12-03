@@ -24,14 +24,19 @@ export type PromoInputs = {
   kind: PromoKind
   system: PromoSystem
   offer: string // e.g. "15% OFF" or "$100 OFF"
-  deadline: string // e.g. "30 November"
+  start: string // optional first day, as YYYY-MM-DD from the date picker
+  deadline: string // last day, as YYYY-MM-DD from the date picker
   area: string // e.g. "Sydney and Wollongong"
   times: string // optional, e.g. "Mon to Fri, 7am to 5pm"
 }
 
-export const DEFAULT_PROMO_INPUTS: PromoInputs = { kind: 'service', system: 'any', offer: '', deadline: '', area: '', times: '' }
+export const DEFAULT_PROMO_INPUTS: PromoInputs = { kind: 'service', system: 'any', offer: '', start: '', deadline: '', area: '', times: '' }
 
 const upper = (s: string) => s.toUpperCase()
+const ISO = /^\d{4}-\d{2}-\d{2}$/
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+/** "2026-12-30" as "30 December". Anything that is not a picked date reads as empty. */
+export const niceDate = (iso: string) => (ISO.test(iso) ? `${Number(iso.slice(8))} ${MONTHS[Number(iso.slice(5, 7)) - 1]}` : '')
 
 const IMAGES = {
   hero: { src: '/promo/avalanche-tech-hero.jpg', alt: 'An air conditioning technician at work on an outdoor unit' },
@@ -45,7 +50,9 @@ function buildBase(i: PromoInputs): PromoEmailContent {
   const sys = PROMO_SYSTEMS.find(s => s.id === i.system) || PROMO_SYSTEMS[0]
   const noun = sys.noun
   const offer = i.offer.trim() || '[X% OFF]'
-  const by = i.deadline.trim() ? `by ${i.deadline.trim()}` : 'by [DATE]'
+  const end = niceDate(i.deadline)
+  const begin = niceDate(i.start)
+  const by = end ? (begin ? `between ${begin} and ${end}` : `by ${end}`) : 'by [DATE]'
   const where = i.area.trim() ? `Proudly serving ${i.area.trim()}.` : 'Local, professional service you can rely on.'
   const base = { ...SAMPLE_PROMO_EMAIL }
   const sec = (idx: number) => ({ ...SAMPLE_PROMO_EMAIL.sections[idx] })
@@ -136,4 +143,4 @@ export function buildPromo(i: PromoInputs): PromoEmailContent {
 }
 
 /** The two details a person must confirm before anything is sent. Everything else is filled in for them. */
-export const promoNeedsConfirm = (i: PromoInputs) => ({ offer: !i.offer.trim(), deadline: !i.deadline.trim() })
+export const promoNeedsConfirm = (i: PromoInputs) => ({ offer: !i.offer.trim(), deadline: !niceDate(i.deadline) })
