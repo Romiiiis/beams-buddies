@@ -373,3 +373,24 @@ button[data-busy][data-tone="light"] .jb-dots i:nth-child(1) { background: #2AA1
 .jb-status option { color: #0B1220; background: #FFFFFF; font-weight: 500; }
 .jb-status .dot { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); width: 8px; height: 8px; border-radius: 50%; pointer-events: none; }
 .jb-status svg { position: absolute; right: 9px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+
+/* Date boxes on a phone: iPhones draw their own narrow, centred date box and ignore width unless the native look is
+   switched off. This makes a date box the same size, shape and left alignment as the text boxes next to it. */
+input.jb-date {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  height: 42px;
+  line-height: 42px;
+  text-align: left;
+}
+input.jb-date::-webkit-date-and-time-value { text-align: left; min-height: 1.2em; margin: 0; }
+input.jb-date::-webkit-datetime-edit { padding: 0; }
+input.jb-date:not(:valid)::-webkit-datetime-edit { color: #64748B; }
+@media (hover: none) and (pointer: coarse) {
+  input.jb-date { font-size: 16px; }
+}

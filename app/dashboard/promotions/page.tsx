@@ -209,11 +209,11 @@ export default function PromotionsPage() {
                   </div>
                   <div>
                     <label style={LABEL} htmlFor="promo-start">Starts (optional)</label>
-                    <input id="promo-start" type="date" style={DATE_FIELD} value={inputs.start} max={inputs.deadline || undefined} onChange={e => set('start', e.target.value)} />
+                    <input id="promo-start" type="date" className="jb-date" style={DATE_FIELD} value={inputs.start} max={inputs.deadline || undefined} onChange={e => set('start', e.target.value)} />
                   </div>
                   <div>
                     <label style={LABEL} htmlFor="promo-deadline">Ends <span style={CONFIRM_TAG}>{need.deadline ? '· Confirm' : ''}</span></label>
-                    <input id="promo-deadline" type="date" style={{ ...DATE_FIELD, ...(need.deadline ? CONFIRM_FIELD : {}) }} value={inputs.deadline} min={inputs.start || undefined} onChange={e => set('deadline', e.target.value)} />
+                    <input id="promo-deadline" type="date" className="jb-date" style={{ ...DATE_FIELD, ...(need.deadline ? CONFIRM_FIELD : {}) }} value={inputs.deadline} min={inputs.start || undefined} onChange={e => set('deadline', e.target.value)} />
                   </div>
                   <div>
                     <label style={LABEL} htmlFor="promo-system">System (optional)</label>
