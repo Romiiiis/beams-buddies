@@ -42,6 +42,7 @@ export default function InboxPage() {
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState('')
   const [search, setSearch] = useState('')
+  const [view, setView] = useState<'all' | 'spam'>('all')
 
   const authed = useCallback(async (path: string, body: Record<string, unknown>) => {
     const { data: { session } } = await supabase.auth.getSession()
@@ -94,7 +95,7 @@ export default function InboxPage() {
 
   const nameOf = (id: string) => { const c = customers[id]; return c ? [c.first_name, c.last_name].filter(Boolean).join(' ') || c.email || 'Customer' : 'Customer' }
 
-  const threads = useMemo(() => {
+  const allThreads = useMemo(() => {
     const map = new Map<string, Msg[]>()
     for (const m of msgs) map.set(`${m.customer_id}:${m.thread_id || m.id}`, [...(map.get(`${m.customer_id}:${m.thread_id || m.id}`) || []), m])
     const q = search.trim().toLowerCase()
@@ -104,6 +105,8 @@ export default function InboxPage() {
       .sort((a, b) => (a.list[a.list.length - 1].sent_at < b.list[b.list.length - 1].sent_at ? 1 : -1))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [msgs, customers, search])
+  const spamThreads = useMemo(() => allThreads.filter(t => t.list.some(m => m.is_spam)), [allThreads])
+  const threads = view === 'spam' ? spamThreads : allThreads
 
   async function send() {
     if (!composer) return
@@ -139,6 +142,15 @@ export default function InboxPage() {
 
         <div className="page-content" style={{ flex: 1, overflowY: 'auto', padding: isMobile ? 12 : '20px 24px', paddingBottom: isMobile ? 'calc(80px + env(safe-area-inset-bottom))' : 48 }}>
           <div style={{ maxWidth: 820, margin: '0 auto', display: 'grid', gap: 12 }}>
+            <div role="tablist" aria-label="Inbox view" style={{ display: 'flex', gap: 8 }}>
+              {([['all', 'All', allThreads.length], ['spam', 'Spam', spamThreads.length]] as const).map(([id, label, n]) => (
+                <button key={id} type="button" role="tab" aria-selected={view === id} onClick={() => setView(id)}
+                  style={{ ...BTN.secondary, height: 36, fontSize: 13, borderColor: view === id ? TEXT : undefined, fontWeight: view === id ? 800 : 600 }}>
+                  {label} <span style={{ color: TEXT3, fontWeight: 600, marginLeft: 4 }}>{n}</span>
+                </button>
+              ))}
+            </div>
+
             {note && <div role="status" style={{ fontSize: 13, color: note.ok ? TEXT2 : RED, fontWeight: note.ok ? 700 : 500 }}>{note.text}</div>}
 
             {accounts === 0 && (
@@ -149,7 +161,7 @@ export default function InboxPage() {
 
             {accounts > 0 && threads.length === 0 && !checking && (
               <div style={{ background: WHITE, border: `1px solid ${LINE}`, borderRadius: 14, padding: 18, fontSize: 14, color: TEXT3, lineHeight: 1.6 }}>
-                No emails with your saved customers in the last 120 days. Only mail to or from an email address saved on a customer shows here.
+                {view === 'spam' ? 'Nothing from your customers is in Spam. If a reply is ever filed as junk, it will show here and in All, with a SPAM tag.' : 'No emails with your saved customers in the last 120 days. Only mail to or from an email address saved on a customer shows here.'}
               </div>
             )}
 
