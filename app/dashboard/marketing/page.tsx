@@ -65,6 +65,21 @@ function Pill({ children, tone }: { children: React.ReactNode; tone: 'live' | 's
   return <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 8px', borderRadius: 8, background: t.bg, color: t.fg, whiteSpace: 'nowrap' }}>{children}</span>
 }
 
+function Switch({ on, label, onChange }: { on: boolean; label: string; onChange: () => void }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      onClick={e => { e.stopPropagation(); onChange() }}
+      style={{ width: 44, height: 26, borderRadius: 13, border: 'none', padding: 3, background: on ? TEAL : '#CBD5E1', cursor: 'pointer', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: on ? 'flex-end' : 'flex-start' }}
+    >
+      <span style={{ width: 20, height: 20, borderRadius: 10, background: WHITE, display: 'block' }} />
+    </button>
+  )
+}
+
 function fmtDate(iso: string) {
   const d = new Date(iso)
   return isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -82,6 +97,7 @@ export default function MarketingPage() {
   const [business, setBusiness] = useState<any>(null)
   const [settings, setSettings] = useState<any>(null)
   const [sel, setSel] = useState('service')
+  const [mobileOpen, setMobileOpen] = useState<string | null>(null)
   const [enabled, setEnabled] = useState<Record<string, boolean>>({})
   const [daysSel, setDaysSel] = useState<Record<string, number>>({})
   const [bizId, setBizId] = useState('')
@@ -253,6 +269,87 @@ export default function MarketingPage() {
     return { text: n > 0 ? `Tomorrow around 8am to ${n} customer${n === 1 ? '' : 's'}` : 'Tomorrow around 8am, no one is due right now', tone: 'on' as const }
   }
 
+  // The panel for one automation: its on/off switch, when it sends, then a Preview / Wording switch
+  function renderDetail(a: Automation) {
+    const nl = nextLine(a)
+    const customWording = !!(copySaved[a.id]?.subject || copySaved[a.id]?.intro || copySaved[a.id]?.closing)
+    const tabBtn = (active: boolean): React.CSSProperties => ({ flex: 1, height: 36, border: 'none', borderRadius: 10, background: active ? WHITE : 'transparent', color: active ? TEXT : TEXT3, fontFamily: FONT, fontSize: 13, fontWeight: 800, cursor: 'pointer', boxShadow: active ? '0 0 0 1px #E8EDF2' : 'none' })
+    return (
+      <div style={{ display: 'grid', gap: 14 }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 14 }}>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontSize: 17, fontWeight: 900, color: TEXT, letterSpacing: '-0.035em' }}>{a.name}</div>
+            <div style={{ fontSize: 13, color: TEXT3, marginTop: 3, lineHeight: 1.5 }}>{a.blurb}</div>
+          </div>
+          <div style={{ display: 'grid', justifyItems: 'center', gap: 4 }}>
+            <Switch on={!!enabled[a.id]} label={`${a.name} automation`} onChange={() => toggle(a.id)} />
+            <span style={{ fontSize: 11, fontWeight: 800, color: enabled[a.id] ? TEAL_DARK : TEXT3 }}>{enabled[a.id] ? 'ON' : 'OFF'}</span>
+          </div>
+        </div>
+
+        <div style={{ border: `1px solid ${BORDER}`, borderRadius: 12, background: WHITE, overflow: 'hidden' }}>
+          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, padding: '11px 14px', fontSize: 13, color: TEXT2 }}>
+            <span style={{ width: 44, color: TEXT3, fontWeight: 600 }}>Send</span>
+            <Select
+              value={daysOf(a.id)}
+              onChange={e => changeDays(a.id, Number(e.target.value))}
+              aria-label={`${a.name}: days`}
+              style={{ height: 34, padding: '0 28px 0 10px', borderRadius: 10, border: `1px solid ${BORDER}`, background: '#F8FAFC', color: TEXT, fontSize: 13, fontWeight: 700, fontFamily: FONT, cursor: 'pointer' }}
+            >
+              {Array.from(new Set([...AUTOMATION_DAY_OPTIONS[a.id as AutomationKind], daysOf(a.id)])).sort((x, y) => x - y).map(n => <option key={n} value={n}>{dayWord(n)}</option>)}
+            </Select>
+            <span>{AUTOMATION_WHEN[a.id as AutomationKind].after.replace(/^days /, '')}</span>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '11px 14px', borderTop: `1px solid ${BORDER}`, fontSize: 13, background: '#FBFCFD' }}>
+            <span style={{ width: 44, color: TEXT3, fontWeight: 600, flexShrink: 0 }}>Next</span>
+            <span style={{ fontWeight: 700, color: nl.tone === 'on' ? TEAL_DARK : nl.tone === 'warn' ? '#DC2626' : TEXT3 }}>{nl.text}</span>
+          </div>
+        </div>
+
+        <div role="tablist" aria-label="Email view" style={{ display: 'flex', gap: 4, padding: 4, background: '#EEF1F5', borderRadius: 14 }}>
+          <button type="button" role="tab" aria-selected={!editing} onClick={() => setEditing(false)} style={tabBtn(!editing)}>Preview</button>
+          <button type="button" role="tab" aria-selected={editing} onClick={() => { if (!editing) openEditor() }} style={tabBtn(editing)}>Wording{customWording ? ' · edited' : ''}</button>
+        </div>
+
+        {editing ? (
+          <div style={{ border: `1px solid ${BORDER}`, borderRadius: 12, padding: 14, display: 'grid', gap: 12, background: '#FBFCFD' }}>
+            <div style={{ fontSize: 12, color: TEXT3, lineHeight: 1.5 }}>
+              Leave a box empty to keep the standard wording. You can use <b>{'{first}'}</b> (customer's first name), <b>{'{business}'}</b> and <b>{'{phone}'}</b>. A blank line starts a new paragraph. The details table and button stay as they are.
+            </div>
+            <label style={{ display: 'grid', gap: 6, fontSize: 12, fontWeight: 700, color: TEXT2 }}>
+              Subject
+              <input style={FIELD} maxLength={COPY_LIMITS.subject} value={draft?.subject || ''} placeholder={standard.subject} onChange={e => setDraft(d => ({ ...d, subject: e.target.value }))} />
+            </label>
+            <label style={{ display: 'grid', gap: 6, fontSize: 12, fontWeight: 700, color: TEXT2 }}>
+              Opening message
+              <textarea style={{ ...FIELD_TEXTAREA, minHeight: 90 }} maxLength={COPY_LIMITS.intro} value={draft?.intro || ''} placeholder={standard.paragraphs.join('\n\n')} onChange={e => setDraft(d => ({ ...d, intro: e.target.value }))} />
+            </label>
+            <label style={{ display: 'grid', gap: 6, fontSize: 12, fontWeight: 700, color: TEXT2 }}>
+              Closing message
+              <textarea style={{ ...FIELD_TEXTAREA, minHeight: 90 }} maxLength={COPY_LIMITS.closing} value={draft?.closing || ''} placeholder={standard.closing.join('\n\n')} onChange={e => setDraft(d => ({ ...d, closing: e.target.value }))} />
+            </label>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button type="button" disabled={savingCopy} onClick={() => saveCopy()} style={{ flex: 1, minWidth: 120, height: 40, borderRadius: 10, border: 'none', background: TEAL, color: WHITE, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: FONT, opacity: savingCopy ? 0.7 : 1 }}>{savingCopy ? 'Saving...' : 'Save wording'}</button>
+              <button type="button" disabled={savingCopy} onClick={() => setEditing(false)} style={{ height: 40, padding: '0 16px', borderRadius: 10, border: `1px solid ${BORDER}`, background: WHITE, color: TEXT2, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: FONT }}>Cancel</button>
+              <button type="button" disabled={savingCopy} onClick={() => saveCopy(true)} style={{ height: 40, padding: '0 16px', borderRadius: 10, border: `1px solid ${BORDER}`, background: WHITE, color: TEXT3, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: FONT }}>Use standard wording</button>
+            </div>
+          </div>
+        ) : (
+          <div style={{ border: `1px solid ${BORDER}`, borderRadius: 12, overflow: 'hidden' }}>
+            <div style={{ padding: '8px 12px', fontSize: 12, color: TEXT2, borderBottom: `1px solid ${BORDER}`, overflowWrap: 'anywhere' }}><span style={{ color: TEXT3 }}>Subject </span><b>{emailSubject}</b></div>
+            <iframe title="Email preview" srcDoc={emailDoc} sandbox="" style={{ width: '100%', height: isMobile ? 460 : 620, border: 'none', display: 'block', background: '#F4F6F8' }} />
+          </div>
+        )}
+
+        {a.href && (
+          <button type="button" onClick={() => router.push(a.href!)} style={{ height: 40, borderRadius: 10, border: `1px solid ${BORDER}`, background: WHITE, color: TEXT2, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: FONT }}>
+            {a.action}
+          </button>
+        )}
+      </div>
+    )
+  }
+
   if (loading) {
     return (
       <div style={{ display: 'flex', minHeight: '100vh', background: BG, fontFamily: FONT }}>
@@ -281,102 +378,51 @@ export default function MarketingPage() {
           className="page-content"
           style={{ flex: 1, overflowY: 'auto', padding: isMobile ? 12 : '20px 24px', display: 'flex', flexDirection: 'column', gap: 16, paddingBottom: isMobile ? 'calc(80px + env(safe-area-inset-bottom))' : 48 }}
         >
-          <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'minmax(0,1.25fr) minmax(0,1fr)', gap: 16, alignItems: 'start' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'minmax(0,1fr)' : 'minmax(0,380px) minmax(0,1fr)', gap: 16, alignItems: 'start' }}>
             <div style={card}>
               <div style={{ padding: '16px 18px', borderBottom: `1px solid ${BORDER}` }}>
                 <div style={cardTitle}>Automations</div>
+                <div style={{ marginTop: 3, fontSize: 12, color: TEXT3 }}>{isMobile ? 'Tap one to see how it works.' : 'Pick one to see when it sends and what it says.'}</div>
               </div>
-              {AUTOMATIONS.map((a, idx) => (
-                <div
-                  key={a.id}
-                  onClick={() => { setSel(a.id); setEditing(false) }}
-                  style={{ padding: '18px', borderTop: idx === 0 ? 'none' : `1px solid ${BORDER}`, background: sel === a.id ? '#F7FCFB' : WHITE, boxShadow: sel === a.id ? `inset 3px 0 0 ${TEAL}` : 'none', cursor: 'pointer', fontFamily: FONT }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 14 }}>
-                    <div style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: 15, fontWeight: 800, color: TEXT, letterSpacing: '-0.01em' }}>{a.name}</div>
-                      <div style={{ fontSize: 13, color: TEXT3, marginTop: 3, lineHeight: 1.45 }}>{a.blurb}</div>
-                    </div>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={!!enabled[a.id]}
-                      aria-label={`${a.name} automation`}
-                      onClick={e => { e.stopPropagation(); toggle(a.id) }}
-                      style={{ width: 44, height: 26, borderRadius: 13, border: 'none', padding: 3, background: enabled[a.id] ? TEAL : '#CBD5E1', cursor: 'pointer', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: enabled[a.id] ? 'flex-end' : 'flex-start' }}
+              {AUTOMATIONS.map((a, idx) => {
+                const active = sel === a.id && (!isMobile || mobileOpen === a.id)
+                const on = !!enabled[a.id]
+                return (
+                  <div key={a.id} style={{ borderTop: idx === 0 ? 'none' : `1px solid ${BORDER}` }}>
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      aria-expanded={isMobile ? mobileOpen === a.id : undefined}
+                      onClick={() => { setSel(a.id); setEditing(false); setMobileOpen(m => (m === a.id ? null : a.id)) }}
+                      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSel(a.id); setEditing(false); setMobileOpen(m => (m === a.id ? null : a.id)) } }}
+                      style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 18px', background: active ? '#F7FCFB' : WHITE, boxShadow: sel === a.id && !isMobile ? `inset 3px 0 0 ${TEAL}` : 'none', cursor: 'pointer', fontFamily: FONT }}
                     >
-                      <span style={{ width: 20, height: 20, borderRadius: 10, background: WHITE, display: 'block' }} />
-                    </button>
-                  </div>
-
-                  <div onClick={e => e.stopPropagation()} style={{ marginTop: 14, border: `1px solid ${BORDER}`, borderRadius: 12, background: WHITE, overflow: 'hidden' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 8, padding: '11px 14px', fontSize: 13, color: TEXT2 }}>
-                      <span style={{ width: 44, color: TEXT3, fontWeight: 600 }}>Send</span>
-                      <Select
-                        value={daysOf(a.id)}
-                        onChange={e => changeDays(a.id, Number(e.target.value))}
-                        aria-label={`${a.name}: days`}
-                        style={{ height: 34, padding: '0 28px 0 10px', borderRadius: 10, border: `1px solid ${BORDER}`, background: '#F8FAFC', color: TEXT, fontSize: 13, fontWeight: 700, fontFamily: FONT, cursor: 'pointer' }}
-                      >
-                        {Array.from(new Set([...AUTOMATION_DAY_OPTIONS[a.id as AutomationKind], daysOf(a.id)])).sort((x, y) => x - y).map(n => <option key={n} value={n}>{dayWord(n)}</option>)}
-                      </Select>
-                      <span>{AUTOMATION_WHEN[a.id as AutomationKind].after.replace(/^days /, '')}</span>
+                      <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 4, background: on ? TEAL : '#CBD5E1', flexShrink: 0 }} />
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ fontSize: 15, fontWeight: 800, color: TEXT, letterSpacing: '-0.01em' }}>{a.name}</div>
+                        <div style={{ fontSize: 12, color: TEXT3, marginTop: 2, lineHeight: 1.4 }}>
+                          {on ? `On · ${dayWord(daysOf(a.id))} ${AUTOMATION_WHEN[a.id as AutomationKind].after.replace(/^days /, '')}` : 'Off'}
+                        </div>
+                      </div>
+                      <Switch on={on} label={`${a.name} automation`} onChange={() => toggle(a.id)} />
+                      {isMobile && (
+                        <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke={TEXT3} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ transform: mobileOpen === a.id ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s', flexShrink: 0 }}>
+                          <path d="m6 9 6 6 6-6" />
+                        </svg>
+                      )}
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '11px 14px', borderTop: `1px solid ${BORDER}`, fontSize: 13, background: '#FBFCFD' }}>
-                      <span style={{ width: 44, color: TEXT3, fontWeight: 600, flexShrink: 0 }}>Next</span>
-                      <span style={{ fontWeight: 700, color: nextLine(a).tone === 'on' ? TEAL_DARK : nextLine(a).tone === 'warn' ? '#92400E' : TEXT3 }}>{nextLine(a).text}</span>
-                    </div>
+                    {isMobile && mobileOpen === a.id && <div style={{ padding: '4px 14px 18px', background: '#F7FCFB' }}>{renderDetail(a)}</div>}
                   </div>
-                </div>
-              ))}
+                )
+              })}
               {saveError && <div style={{ padding: '12px 18px', fontSize: 12, fontWeight: 600, color: '#B91C1C', background: '#FEF2F2', borderTop: `1px solid ${BORDER}` }}>{saveError}</div>}
             </div>
 
-            <div style={card}>
-              <div style={{ padding: '16px 18px', borderBottom: `1px solid ${BORDER}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-                <div style={cardTitle}>Preview: {cur.name}</div>
+            {!isMobile && (
+              <div style={{ ...card, padding: 20 }}>
+                {renderDetail(cur)}
               </div>
-              <div style={{ padding: 18, display: 'grid', gap: 16 }}>
-                {!editing ? (
-                  <button type="button" onClick={openEditor} style={{ height: 40, borderRadius: 10, border: `1px solid ${BORDER}`, background: WHITE, color: TEXT2, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: FONT }}>
-                    {copySaved[cur.id]?.subject || copySaved[cur.id]?.intro || copySaved[cur.id]?.closing ? 'Edit your wording' : 'Edit the wording'}
-                  </button>
-                ) : (
-                  <div style={{ border: `1px solid ${BORDER}`, borderRadius: 12, padding: 14, display: 'grid', gap: 12, background: '#FBFCFD' }}>
-                    <div style={{ fontSize: 12, color: TEXT3, lineHeight: 1.5 }}>
-                      Leave a box empty to keep the standard wording. You can use <b>{'{first}'}</b> (customer's first name), <b>{'{business}'}</b> and <b>{'{phone}'}</b>. A blank line starts a new paragraph. The details table and button stay as they are.
-                    </div>
-                    <label style={{ display: 'grid', gap: 6, fontSize: 12, fontWeight: 700, color: TEXT2 }}>
-                      Subject
-                      <input style={FIELD} maxLength={COPY_LIMITS.subject} value={draft?.subject || ''} placeholder={standard.subject} onChange={e => setDraft(d => ({ ...d, subject: e.target.value }))} />
-                    </label>
-                    <label style={{ display: 'grid', gap: 6, fontSize: 12, fontWeight: 700, color: TEXT2 }}>
-                      Opening message
-                      <textarea style={{ ...FIELD_TEXTAREA, minHeight: 90 }} maxLength={COPY_LIMITS.intro} value={draft?.intro || ''} placeholder={standard.paragraphs.join('\n\n')} onChange={e => setDraft(d => ({ ...d, intro: e.target.value }))} />
-                    </label>
-                    <label style={{ display: 'grid', gap: 6, fontSize: 12, fontWeight: 700, color: TEXT2 }}>
-                      Closing message
-                      <textarea style={{ ...FIELD_TEXTAREA, minHeight: 90 }} maxLength={COPY_LIMITS.closing} value={draft?.closing || ''} placeholder={standard.closing.join('\n\n')} onChange={e => setDraft(d => ({ ...d, closing: e.target.value }))} />
-                    </label>
-                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                      <button type="button" disabled={savingCopy} onClick={() => saveCopy()} style={{ flex: 1, minWidth: 120, height: 40, borderRadius: 10, border: 'none', background: TEAL, color: WHITE, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: FONT, opacity: savingCopy ? 0.7 : 1 }}>{savingCopy ? 'Saving...' : 'Save wording'}</button>
-                      <button type="button" disabled={savingCopy} onClick={() => setEditing(false)} style={{ height: 40, padding: '0 16px', borderRadius: 10, border: `1px solid ${BORDER}`, background: WHITE, color: TEXT2, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: FONT }}>Cancel</button>
-                      <button type="button" disabled={savingCopy} onClick={() => saveCopy(true)} style={{ height: 40, padding: '0 16px', borderRadius: 10, border: `1px solid ${BORDER}`, background: WHITE, color: TEXT3, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: FONT }}>Use standard wording</button>
-                    </div>
-                  </div>
-                )}
-                <div style={{ border: `1px solid ${BORDER}`, borderRadius: 12, overflow: 'hidden' }}>
-                  <div style={{ padding: '8px 12px', fontSize: 12, color: TEXT2, borderBottom: `1px solid ${BORDER}`, overflowWrap: 'anywhere' }}><span style={{ color: TEXT3 }}>Subject </span><b>{emailSubject}</b></div>
-                  <iframe title="Email preview" srcDoc={emailDoc} sandbox="" style={{ width: '100%', height: isMobile ? 480 : 640, border: 'none', display: 'block', background: '#F4F6F8' }} />
-                </div>
-
-                {cur.href && (
-                  <button type="button" onClick={() => router.push(cur.href!)} style={{ height: 40, borderRadius: 10, border: 'none', background: TEAL, color: WHITE, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: FONT }}>
-                    {cur.action}
-                  </button>
-                )}
-              </div>
-            </div>
+            )}
           </div>
 
           {promoEnabled && <div style={card}>
