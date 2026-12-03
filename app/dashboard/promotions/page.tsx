@@ -102,7 +102,7 @@ export default function PromotionsPage() {
 
   const sender = useMemo(() => senderFrom(business), [business])
   // Changing an input refills the email; anything the person has typed over stays as they wrote it
-  const kindEdits = edits[inputs.kind] || {}
+  const kindEdits = useMemo(() => edits[inputs.kind] || {}, [edits, inputs.kind])
   const auto = useMemo(() => buildPromo(inputs, sender.name || 'our team'), [inputs, sender.name])
   const content: PromoCampaign = useMemo(() => {
     const e = kindEdits

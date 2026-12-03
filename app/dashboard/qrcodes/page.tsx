@@ -166,7 +166,7 @@ export default function QRCodesPage() {
       const name = `${job.customers?.first_name || ''} ${job.customers?.last_name || ''}`.trim()
       return [name, job.customers?.suburb || '', job.brand || '', job.model || '', formatCapacity(job.capacity_kw, business?.industry)].join(' ').toLowerCase().includes(q)
     })
-  }, [jobs, search])
+  }, [jobs, search, business?.industry])
 
   useEffect(() => {
     if (filteredJobs.length === 0) {
