@@ -45,6 +45,23 @@ const navManage = [
 ]
 
 // Promotions is account-only for now, like the promotional email feature behind it
+// Menu groups: what you are doing (Work), the money side (Money) and getting customers (Grow). Settings is pinned at the bottom.
+const navWork = [
+  { label: 'Customers', href: '/dashboard/customers' },
+  { label: 'Leads', href: '/dashboard/leads' },
+  { label: 'Jobs', href: '/dashboard/jobs' },
+  { label: 'Calendar', href: '/dashboard/calendar' },
+  { label: 'Service schedule', href: '/dashboard/schedule' },
+]
+const navMoney = [
+  { label: 'Quotes', href: '/dashboard/quotes' },
+  { label: 'Invoices', href: '/dashboard/invoices' },
+  { label: 'Reports', href: '/dashboard/reports' },
+]
+const MARKETING_NAV = { label: 'Marketing', href: '/dashboard/marketing' }
+const DASHBOARD_NAV = { label: 'Dashboard', href: '/dashboard' }
+const SETTINGS_NAV = { label: 'Settings', href: '/dashboard/settings' }
+
 const PROMO_NAV = { label: 'Promotions', href: '/dashboard/promotions' }
 const INBOX_NAV = { label: 'Inbox', href: '/dashboard/inbox' }
 const PROMO_ACCOUNT = 'ramizarib@hotmail.com'
@@ -55,13 +72,6 @@ const mobilePrimaryTabs = [
   { label: 'Apps', href: 'menu' },
   { label: 'Customers', href: '/dashboard/customers' },
   { label: 'Settings', href: '/dashboard/settings' },
-]
-
-// The same full list and groups as the desktop sidebar
-const mobileMenuGroups: { label?: string; items: { label: string; href: string }[] }[] = [
-  { items: navMain },
-  { label: 'Finance', items: navFinance },
-  { label: 'Manage', items: navManage },
 ]
 
 // One row height for the phone menu: never below a comfortable tap size, a little taller on tall
@@ -152,7 +162,12 @@ export function Sidebar({ active }: { active: string }) {
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setShowPromo(String(data.session?.user?.email || '').trim().toLowerCase() === PROMO_ACCOUNT))
   }, [])
-  const manageItems = showPromo ? [...navManage.slice(0, 3), PROMO_NAV, INBOX_NAV, ...navManage.slice(3)] : navManage
+  const menuGroups: { label?: string; items: { label: string; href: string }[] }[] = [
+    { items: [DASHBOARD_NAV] },
+    { label: 'Work', items: navWork },
+    { label: 'Money', items: navMoney },
+    { label: 'Grow', items: showPromo ? [MARKETING_NAV, PROMO_NAV, INBOX_NAV] : [MARKETING_NAV] },
+  ]
 
   // Browser tab and history show which page you are on, e.g. "Invoices · Jobyra"
   useEffect(() => {
@@ -520,7 +535,7 @@ export function Sidebar({ active }: { active: string }) {
                 padding: '6px 0',
               }}
             >
-              {mobileMenuGroups.map(g => (g.label === 'Manage' ? { ...g, items: manageItems } : g)).map((group, gi) => (
+              {[...menuGroups, { items: [SETTINGS_NAV] }].map((group, gi) => (
                 <React.Fragment key={group.label || 'main'}>
                   {group.label && (
                     <div
@@ -858,51 +873,33 @@ export function Sidebar({ active }: { active: string }) {
               gap: 1,
             }}
           >
-            {navMain.map(renderNavItem)}
-
-            {!isCollapsed && (
-              <div
-                style={{
-                  fontSize: 10,
-                  fontWeight: 700,
-                  letterSpacing: '0.10em',
-                  textTransform: 'uppercase',
-                  color: TEXT3,
-                  padding: '12px 10px 5px',
-                  lineHeight: 1.2,
-                  textRendering: 'optimizeLegibility',
-                  WebkitFontSmoothing: 'antialiased',
-                  MozOsxFontSmoothing: 'grayscale',
-                }}
-              >
-                Finance
-              </div>
-            )}
-
-            {navFinance.map(renderNavItem)}
-
-            {!isCollapsed && (
-              <div
-                style={{
-                  fontSize: 10,
-                  fontWeight: 700,
-                  letterSpacing: '0.10em',
-                  textTransform: 'uppercase',
-                  color: TEXT3,
-                  padding: '12px 10px 5px',
-                  lineHeight: 1.2,
-                  textRendering: 'optimizeLegibility',
-                  WebkitFontSmoothing: 'antialiased',
-                  MozOsxFontSmoothing: 'grayscale',
-                }}
-              >
-                Manage
-              </div>
-            )}
-
-            {manageItems.map(renderNavItem)}
+            {menuGroups.map(group => (
+              <React.Fragment key={group.label || 'top'}>
+                {group.label && !isCollapsed && (
+                  <div
+                    style={{
+                      fontSize: 10,
+                      fontWeight: 700,
+                      letterSpacing: '0.10em',
+                      textTransform: 'uppercase',
+                      color: TEXT3,
+                      padding: '12px 10px 5px',
+                      lineHeight: 1.2,
+                      textRendering: 'optimizeLegibility',
+                      WebkitFontSmoothing: 'antialiased',
+                      MozOsxFontSmoothing: 'grayscale',
+                    }}
+                  >
+                    {group.label}
+                  </div>
+                )}
+                {group.items.map(renderNavItem)}
+              </React.Fragment>
+            ))}
 
             <div style={{ flex: 1 }} />
+
+            {renderNavItem(SETTINGS_NAV)}
           </div>
 
           <div
