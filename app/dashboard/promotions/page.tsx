@@ -187,7 +187,7 @@ export default function PromotionsPage() {
   if (loading) {
     return (
       <div style={{ display: 'flex', fontFamily: FONT, background: BG, minHeight: '100vh' }}>
-        <Sidebar active="/dashboard/marketing" />
+        <Sidebar active="/dashboard/promotions" />
         <PageSkeleton variant="report" label="Loading promotions" />
       </div>
     )
@@ -198,7 +198,7 @@ export default function PromotionsPage() {
 
   return (
     <div style={{ display: 'flex', fontFamily: FONT, background: BG, minHeight: '100vh' }}>
-      <Sidebar active="/dashboard/marketing" />
+      <Sidebar active="/dashboard/promotions" />
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', background: BG }}>
         <div style={{ background: BG, borderBottom: `1px solid ${LINE}`, padding: isMobile ? '14px 14px 12px' : '16px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
           <h1 style={{ fontSize: isMobile ? 20 : 22, fontWeight: 900, color: TEXT, letterSpacing: '-0.04em', margin: 0 }}>Promotions</h1>
