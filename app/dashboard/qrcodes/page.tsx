@@ -4,7 +4,6 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { getUserRow } from '@/lib/session'
-import { Sidebar } from '@/components/Sidebar'
 import { PageSkeleton } from '@/components/Skeleton'
 import { StatStrip } from '@/components/StatStrip'
 import { HeaderToolbar } from '@/components/HeaderToolbar'
@@ -13,6 +12,7 @@ import { useBusinessData } from '@/lib/business-context'
 import { formatCapacity } from '@/lib/industry-config'
 import { AppIcon } from '@/components/AppIcon'
 import { Status } from '@/components/Status'
+import { useIsMobile } from '@/lib/use-is-mobile'
 
 const TEAL = '#2AA198'
 const TEAL_DARK = '#1F857C'
@@ -45,22 +45,6 @@ const TYPE = {
     color: TEXT,
     lineHeight: 1.3,
   },
-}
-
-function useIsMobile() {
-  const [isMobile, setIsMobile] = useState(false)
-
-  useEffect(() => {
-    function check() {
-      setIsMobile(window.innerWidth < 768)
-    }
-
-    check()
-    window.addEventListener('resize', check)
-    return () => window.removeEventListener('resize', check)
-  }, [])
-
-  return isMobile
 }
 
 function formatDate(date?: string | null) {
@@ -310,7 +294,6 @@ export default function QRCodesPage() {
   if (loading) {
     return (
       <div style={{ display: 'flex', minHeight: '100vh', background: BG, fontFamily: FONT }}>
-        <Sidebar active="/dashboard/jobs" />
         <PageSkeleton variant="list" label="Loading QR codes" />
       </div>
     )
@@ -318,7 +301,6 @@ export default function QRCodesPage() {
 
   return (
     <div style={{ display: 'flex', fontFamily: FONT, background: BG, minHeight: '100vh' }}>
-      <Sidebar active="/dashboard/jobs" />
 
       <div style={{ flex: 1, minWidth: 0, background: BG }}>
         {(

@@ -3,7 +3,6 @@
 import React, { useEffect, useMemo, useState, use } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
-import { Sidebar } from '@/components/Sidebar'
 import { PageSkeleton } from '@/components/Skeleton'
 import { StatStrip } from '@/components/StatStrip'
 import { HeaderToolbar } from '@/components/HeaderToolbar'
@@ -19,6 +18,7 @@ import { PropertyModal } from './PropertyModal'
 import { TagEditor, TagList, cleanTags } from '@/components/TagEditor'
 import { Status, type StatusTone } from '@/components/Status'
 import { customerAddress, type Site } from '@/lib/schedule'
+import { useIsMobile } from '@/lib/use-is-mobile'
 
 const TEAL = '#2AA198'
 const TEAL_DARK = '#1F857C'
@@ -72,21 +72,6 @@ const TYPE = {
     lineHeight: 1,
     color: TEXT,
   },
-}
-
-function useIsMobile() {
-  const [isMobile, setIsMobile] = useState(false)
-
-  useEffect(() => {
-    function check() {
-      setIsMobile(window.innerWidth < 768)
-    }
-    check()
-    window.addEventListener('resize', check)
-    return () => window.removeEventListener('resize', check)
-  }, [])
-
-  return isMobile
 }
 
 function parseDateLocal(raw: string | null | undefined): Date | null {
@@ -437,7 +422,6 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
   if (loading) {
     return (
       <div style={{ display: 'flex', minHeight: '100vh', background: BG, fontFamily: FONT }}>
-        <Sidebar active="/dashboard/customers" />
         <PageSkeleton variant="detail" label="Loading customer" />
       </div>
     )
@@ -447,7 +431,6 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
 
   return (
     <div style={{ display: 'flex', background: BG, minHeight: '100vh', fontFamily: FONT }}>
-      <Sidebar active="/dashboard/customers" />
 
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
         {/* Unified sticky page header */}

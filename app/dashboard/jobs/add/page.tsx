@@ -4,7 +4,6 @@ import React, { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { getUserRow } from '@/lib/session'
-import { Sidebar } from '@/components/Sidebar'
 import { HeaderToolbar } from '@/components/HeaderToolbar'
 import { createCustomer, createJob } from '@/lib/queries'
 import { useBusinessData } from '@/lib/business-context'
@@ -14,6 +13,7 @@ import { StatStrip } from '@/components/StatStrip'
 import { AppIcon } from '@/components/AppIcon'
 import { Select } from '@/components/Select'
 import { FIELD, LABEL } from '@/components/forms'
+import { useIsMobile } from '@/lib/use-is-mobile'
 
 const TEAL = '#2AA198'
 const TEAL_DARK = '#1F857C'
@@ -54,19 +54,6 @@ const TYPE = {
     letterSpacing: '-0.04em' as const,
     lineHeight: 1,
   },
-}
-
-function useIsMobile() {
-  const [isMobile, setIsMobile] = useState(false)
-  useEffect(() => {
-    function check() {
-      setIsMobile(window.innerWidth < 768)
-    }
-    check()
-    window.addEventListener('resize', check)
-    return () => window.removeEventListener('resize', check)
-  }, [])
-  return isMobile
 }
 
 function IconArrowLeft({ size = 15 }: { size?: number }) {
@@ -340,7 +327,6 @@ export default function AddJobPage() {
         minHeight: '100vh',
       }}
     >
-      <Sidebar active="/dashboard/jobs" />
 
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', background: BG }}>
         <div

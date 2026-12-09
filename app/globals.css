@@ -246,12 +246,15 @@ button[data-busy][data-tone="light"] .jb-dots i:nth-child(1) { background: #2AA1
   }
 }
 
-/* Page changes: content fades in softly, and the loading placeholder only appears if the wait is longer than a blink,
-   so quick loads never flash a skeleton and nothing snaps */
+/* Page changes: the menu stays put and only the page area changes (see lib/route-transition.ts). The loading
+   placeholder only appears if the wait is longer than a blink, so quick loads never flash a skeleton. */
 @keyframes jbFade { from { opacity: 0; } to { opacity: 1; } }
-.page-content { animation: jbFade 0.24s ease-out both; }
+.jb-route { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.jb-route > div { flex: 1; }
 .sk-main { animation: jbFade 0.22s ease-out 0.18s both; }
-@media (prefers-reduced-motion: reduce) { .page-content, .sk-main { animation: none; } }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.26s; animation-timing-function: ease-in-out; }
+@media (max-width: 767px) { .jb-side-desktop { display: none !important; } }
+@media (prefers-reduced-motion: reduce) { .sk-main { animation: none; } }
 
 /* ---------- Dropdowns and filter chips ----------
    The look of the Clients filter in Lumyra: flat fields with a hairline border and a soft grey chevron, and rounded

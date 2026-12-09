@@ -4,7 +4,6 @@ import React, { useEffect, useMemo, useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { getUserRow } from '@/lib/session'
-import { Sidebar } from '@/components/Sidebar'
 import { readCache, writeCache } from '@/lib/page-cache'
 import { PageSkeleton } from '@/components/Skeleton'
 import { StatStrip } from '@/components/StatStrip'
@@ -21,6 +20,7 @@ import { BTN, ConfirmDialog, FIELD, FIELD_LINE, LABEL, Modal, Toast } from '@/co
 import { CustomerPicker } from '@/components/CustomerPicker'
 import { QuoteView } from './QuoteView'
 import { randomQuoteNumber } from '@/lib/quote-number'
+import { useIsMobile } from '@/lib/use-is-mobile'
 
 const QUOTE_SELECT = '*, customers(first_name, last_name, suburb, phone, email, address)'
 
@@ -118,21 +118,6 @@ type Quote = {
     email: string
     address?: string
   }
-}
-
-function useIsMobile() {
-  const [isMobile, setIsMobile] = useState(false)
-
-  useEffect(() => {
-    function check() {
-      setIsMobile(window.innerWidth < 768)
-    }
-    check()
-    window.addEventListener('resize', check)
-    return () => window.removeEventListener('resize', check)
-  }, [])
-
-  return isMobile
 }
 
 function IconSpark({ size = 16 }: { size?: number }) {
@@ -546,7 +531,6 @@ export default function QuotesPage() {
   if (loading) {
     return (
       <div style={{ display: 'flex', minHeight: '100vh', background: BG, fontFamily: FONT }}>
-        <Sidebar active="/dashboard/quotes" />
         <PageSkeleton variant="list" label="Loading quotes" />
       </div>
     )
@@ -561,7 +545,6 @@ export default function QuotesPage() {
         minHeight: '100vh',
       }}
     >
-      <Sidebar active="/dashboard/quotes" />
 
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', background: BG }}>
         <div

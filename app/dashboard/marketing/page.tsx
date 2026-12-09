@@ -4,7 +4,6 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { getUserRow } from '@/lib/session'
-import { Sidebar } from '@/components/Sidebar'
 import { PageSkeleton } from '@/components/Skeleton'
 import { HeaderToolbar } from '@/components/HeaderToolbar'
 import { EMAIL_STYLE, senderFrom } from '@/lib/automation-email'
@@ -14,6 +13,7 @@ import { AUTOMATION_DAY_OPTIONS, AUTOMATION_DEFAULT_DAYS, AUTOMATION_WHEN, dayWo
 import { Select } from '@/components/Select'
 import { applyCopy, COPY_LIMITS, type EmailCopy } from '@/lib/email-copy'
 import { FIELD, FIELD_TEXTAREA } from '@/components/forms'
+import { useIsMobile } from '@/lib/use-is-mobile'
 
 const TEAL = '#2AA198'
 const TEAL_DARK = '#1F857C'
@@ -25,17 +25,6 @@ const BORDER = '#E8EDF2'
 const BG = '#FAFAFA'
 const WHITE = '#FFFFFF'
 const FONT = 'var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
-
-function useIsMobile() {
-  const [isMobile, setIsMobile] = useState(false)
-  useEffect(() => {
-    const check = () => setIsMobile(window.innerWidth < 768)
-    check()
-    window.addEventListener('resize', check)
-    return () => window.removeEventListener('resize', check)
-  }, [])
-  return isMobile
-}
 
 type Automation = {
   id: string
@@ -357,7 +346,6 @@ export default function MarketingPage() {
   if (loading) {
     return (
       <div style={{ display: 'flex', minHeight: '100vh', background: BG, fontFamily: FONT }}>
-        <Sidebar active="/dashboard/marketing" />
         <PageSkeleton variant="report" label="Loading marketing" />
       </div>
     )
@@ -365,7 +353,6 @@ export default function MarketingPage() {
 
   return (
     <div style={{ display: 'flex', fontFamily: FONT, background: BG, minHeight: '100vh' }}>
-      <Sidebar active="/dashboard/marketing" />
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', background: BG }}>
         <div style={{ background: BG, borderBottom: `1px solid ${BORDER}`, padding: isMobile ? '14px 14px 12px' : '16px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
           <h1 style={{ fontSize: isMobile ? 20 : 22, fontWeight: 900, color: TEXT, letterSpacing: '-0.04em', margin: 0 }}>Marketing</h1>

@@ -1,9 +1,12 @@
 'use client'
 
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { usePathname } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { getUserRow } from '@/lib/session'
 import { BusinessContext } from '@/lib/business-context'
+import { Sidebar } from '@/components/Sidebar'
+import { routeArrived } from '@/lib/route-transition'
 
 const CACHE_KEY = 'jobyra_business'
 
@@ -23,6 +26,17 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [tick, setTick] = useState(0)
 
   function refresh() { setTick(t => t + 1) }
+
+  // The menu is drawn once here (not by each page), so it never flickers when you change pages
+  const pathname = usePathname() || '/dashboard'
+  const section = pathname.split('/')[2]
+  const active = section ? `/dashboard/${section}` : '/dashboard'
+  const shownPath = useRef(pathname)
+  useLayoutEffect(() => {
+    if (shownPath.current === pathname) return
+    shownPath.current = pathname
+    routeArrived()
+  }, [pathname])
 
   useEffect(() => {
     async function load() {
@@ -73,7 +87,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   return (
     <BusinessContext.Provider value={{ business, loading, refresh }}>
-      {children}
+      <div style={{ display: 'flex', minHeight: '100vh', background: '#FAFAFA' }}>
+        <Sidebar active={active} />
+        <div className="jb-route">{children}</div>
+      </div>
     </BusinessContext.Provider>
   )
 }

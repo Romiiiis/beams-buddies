@@ -4,7 +4,6 @@ import React, { useEffect, useMemo, useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { getUserRow } from '@/lib/session'
-import { Sidebar } from '@/components/Sidebar'
 import { readCache, writeCache } from '@/lib/page-cache'
 import { PageSkeleton } from '@/components/Skeleton'
 import { StatStrip } from '@/components/StatStrip'
@@ -18,6 +17,7 @@ import { Status } from '@/components/Status'
 import { type ReminderSender, reminderSms } from '@/lib/reminder-email'
 import { senderFrom } from '@/lib/automation-email'
 import { SendReminderModal } from './SendReminderModal'
+import { useIsMobile } from '@/lib/use-is-mobile'
 
 const TEAL = '#2AA198'
 const TEAL_DARK = '#1F857C'
@@ -67,22 +67,6 @@ const FILTER_TABS = [
   { key: 'due_soon', label: 'Due soon' },
   { key: 'good', label: 'On track' },
 ]
-
-function useIsMobile() {
-  const [isMobile, setIsMobile] = useState(false)
-
-  useEffect(() => {
-    function check() {
-      setIsMobile(window.innerWidth < 768)
-    }
-
-    check()
-    window.addEventListener('resize', check)
-    return () => window.removeEventListener('resize', check)
-  }, [])
-
-  return isMobile
-}
 
 function IconMail({ size = 14 }: { size?: number }) {
   return <AppIcon name="mail" size={size} />
@@ -398,7 +382,6 @@ export default function SchedulePage() {
   if (loading) {
     return (
       <div style={{ display: 'flex', minHeight: '100vh', background: BG, fontFamily: FONT }}>
-        <Sidebar active="/dashboard/schedule" />
         <PageSkeleton variant="list" label="Loading schedule" />
       </div>
     )
@@ -406,7 +389,6 @@ export default function SchedulePage() {
 
   return (
     <div style={{ display: 'flex', fontFamily: FONT, background: BG, minHeight: '100vh' }}>
-      <Sidebar active="/dashboard/schedule" />
 
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', background: BG }}>
         <div

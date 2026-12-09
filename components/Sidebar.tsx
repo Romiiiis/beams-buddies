@@ -1,12 +1,13 @@
 'use client'
 
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useLayoutEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { clearPageCache } from '@/lib/page-cache'
 import { useBusinessData } from '@/lib/business-context'
 import { AppIcon } from '@/components/AppIcon'
 import { SkeletonBox } from '@/components/Skeleton'
+import { navigateSmoothly } from '@/lib/route-transition'
 
 const TEAL = '#2AA198'
 const TEAL_DARK = '#1F857C'
@@ -176,7 +177,8 @@ export function Sidebar({ active }: { active: string }) {
     document.title = label ? `${label} · Jobyra` : 'Jobyra'
   }, [active])
 
-  useEffect(() => {
+  // Measured before the first paint, so phones never see the desktop menu flash
+  useLayoutEffect(() => {
     function check() {
       const mobile = window.innerWidth < 768
       const collapsed = window.innerWidth < AUTO_COLLAPSE_BREAKPOINT
@@ -206,8 +208,6 @@ export function Sidebar({ active }: { active: string }) {
   }, [isMobileMenuOpen])
 
   useEffect(() => {
-    if (!isMobile) return
-
     const routes = [
       '/dashboard',
       '/dashboard/jobs',
@@ -228,13 +228,19 @@ export function Sidebar({ active }: { active: string }) {
     // Quietly, once the page has settled, and one at a time so the page being shown keeps the network to itself
     const timers: ReturnType<typeof setTimeout>[] = []
     const start = setTimeout(() => {
-      routes.filter(route => route !== active).forEach((route, i) => timers.push(setTimeout(() => router.prefetch(route), i * 400)))
-    }, 2500)
+      routes.forEach((route, i) => timers.push(setTimeout(() => router.prefetch(route), i * 150)))
+    }, 1200)
     return () => {
       clearTimeout(start)
       timers.forEach(clearTimeout)
     }
-  }, [isMobile, router, active])
+  }, [router])
+
+  const [menuPage, setMenuPage] = useState(active)
+  if (menuPage !== active) {
+    setMenuPage(active)
+    setIsMobileMenuOpen(false)
+  }
 
   const initials = business?.full_name
     ? business.full_name
@@ -266,7 +272,7 @@ export function Sidebar({ active }: { active: string }) {
     }
 
     router.prefetch(href)
-    router.push(href)
+    navigateSmoothly(() => router.push(href))
   }
 
   function renderNavItem(item: { label: string; href: string }) {
@@ -797,7 +803,7 @@ export function Sidebar({ active }: { active: string }) {
         }
       `}</style>
 
-      <div className="no-print"
+      <div className="no-print jb-side-desktop"
         style={{
           width: shellWidth,
           minWidth: shellWidth,

@@ -5,7 +5,6 @@ import { isOverdue as invoiceIsOverdue, owing as invoiceOwing } from '@/lib/repo
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { getUserRow } from '@/lib/session'
-import { Sidebar } from '@/components/Sidebar'
 import { readCache, writeCache } from '@/lib/page-cache'
 import { PageSkeleton } from '@/components/Skeleton'
 import { nextServiceDate, serviceBucket, daysUntilService } from '@/lib/service'
@@ -18,6 +17,7 @@ import { Select } from '@/components/Select'
 import { money, moneyWhole } from '@/lib/format'
 import { Modal } from '@/components/forms'
 import { Status } from '@/components/Status'
+import { useIsMobile } from '@/lib/use-is-mobile'
 
 const TEAL       = '#2AA198'
 const TEAL_DARK  = '#1F857C'
@@ -60,17 +60,6 @@ function pctChange(curr: number, prev: number) {
 
 function fmtDelta(n: number) {
   return `${n >= 0 ? '+' : ''}${n}%`
-}
-
-function useIsMobile() {
-  const [isMobile, setIsMobile] = useState(false)
-  useEffect(() => {
-    function check() { setIsMobile(window.innerWidth < 768) }
-    check()
-    window.addEventListener('resize', check)
-    return () => window.removeEventListener('resize', check)
-  }, [])
-  return isMobile
 }
 
 // ── Icons ──────────────────────────────────────────────────────────────────
@@ -541,7 +530,6 @@ export default function DashboardPage() {
 
   if (loading) return (
     <div style={{ display: 'flex', minHeight: '100vh', background: BG, fontFamily: FONT }}>
-      <Sidebar active="/dashboard" />
       <PageSkeleton variant="dashboard" label="Loading dashboard" />
     </div>
   )
@@ -569,7 +557,6 @@ export default function DashboardPage() {
 
   return (
     <div style={{ display: 'flex', fontFamily: FONT, background: BG, minHeight: '100vh' }}>
-      <Sidebar active="/dashboard" />
 
       {popupDate && (
         <JobDayPopup

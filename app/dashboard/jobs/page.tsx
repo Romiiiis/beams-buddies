@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation'
 import dynamic from 'next/dynamic'
 import { supabase } from '@/lib/supabase'
 import { getUserRow } from '@/lib/session'
-import { Sidebar } from '@/components/Sidebar'
 import { readCache, writeCache } from '@/lib/page-cache'
 import { StatStrip } from '@/components/StatStrip'
 import { monthlyTrend } from '@/lib/trend'
@@ -22,6 +21,7 @@ import { BTN, FIELD, FIELD_TEXTAREA, LABEL, Modal } from '@/components/forms'
 // Loaded when a job is opened, not with the list
 const JobCosts = dynamic(() => import('./JobCosts').then(m => m.JobCosts), { ssr: false, loading: () => <div style={{ minHeight: 120 }} /> })
 import { customerAddress, type Site } from '@/lib/schedule'
+import { useIsMobile } from '@/lib/use-is-mobile'
 
 const TEAL = '#2AA198'
 const TEAL_DARK = '#1F857C'
@@ -62,19 +62,6 @@ const TYPE = {
     letterSpacing: '-0.04em' as const,
     lineHeight: 1,
   },
-}
-
-function useIsMobile() {
-  const [isMobile, setIsMobile] = useState(false)
-  useEffect(() => {
-    function check() {
-      setIsMobile(window.innerWidth < 768)
-    }
-    check()
-    window.addEventListener('resize', check)
-    return () => window.removeEventListener('resize', check)
-  }, [])
-  return isMobile
 }
 
 function pctChange(current: number, previous: number) {
@@ -953,7 +940,6 @@ export default function JobsPage() {
         minHeight: '100vh',
       }}
     >
-      <Sidebar active="/dashboard/jobs" />
 
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', background: BG }}>
         <div

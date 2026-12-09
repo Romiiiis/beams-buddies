@@ -4,7 +4,6 @@ import React, { useEffect, useState } from 'react'
 import { EmailAccountsCard } from '@/components/EmailAccountsCard'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
-import { Sidebar } from '@/components/Sidebar'
 import { Status } from '@/components/Status'
 import { PageSkeleton } from '@/components/Skeleton'
 import { HeaderToolbar } from '@/components/HeaderToolbar'
@@ -15,6 +14,7 @@ import { Select } from '@/components/Select'
 import { BTN, FIELD, LABEL, Modal } from '@/components/forms'
 import { disableFaceId, enableFaceId, faceIdEnabled, faceIdLabel, faceIdSupported } from '@/lib/biometric'
 import { LogoEditor, renderLogo, type PixelCrop } from '@/components/LogoEditor'
+import { useIsMobile } from '@/lib/use-is-mobile'
 
 const TEAL = '#2AA198'
 const TEAL_DARK = '#1F857C'
@@ -74,22 +74,6 @@ const TYPE = {
     letterSpacing: '-0.04em' as const,
     lineHeight: 1,
   },
-}
-
-function useIsMobile() {
-  const [isMobile, setIsMobile] = useState(false)
-
-  useEffect(() => {
-    function check() {
-      setIsMobile(window.innerWidth < 768)
-    }
-
-    check()
-    window.addEventListener('resize', check)
-    return () => window.removeEventListener('resize', check)
-  }, [])
-
-  return isMobile
 }
 
 
@@ -648,7 +632,6 @@ export default function SettingsPage() {
   if (loading) {
     return (
       <div style={{ display: 'flex', minHeight: '100vh', background: BG, fontFamily: FONT }}>
-        <Sidebar active="/dashboard/settings" />
         <PageSkeleton variant="form" label="Loading settings" />
       </div>
     )
@@ -656,7 +639,6 @@ export default function SettingsPage() {
 
   return (
     <div style={{ display: 'flex', fontFamily: FONT, background: BG, minHeight: '100vh' }}>
-      <Sidebar active="/dashboard/settings" />
 
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', background: BG }}>
         <div

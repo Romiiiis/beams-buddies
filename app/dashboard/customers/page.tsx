@@ -4,7 +4,6 @@ import React, { useEffect, useMemo, useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { getUserRow } from '@/lib/session'
-import { Sidebar } from '@/components/Sidebar'
 import { readCache, writeCache } from '@/lib/page-cache'
 import { PageSkeleton } from '@/components/Skeleton'
 import { ContactDrawer } from '@/components/ContactDrawer'
@@ -16,6 +15,7 @@ import { AppIcon } from '@/components/AppIcon'
 import { DataList, PersonCell, TitleCell, TextCell, StatusPill } from '@/components/DataList'
 import { BTN, FIELD, LABEL, Modal, RED } from '@/components/forms'
 import { Select } from '@/components/Select'
+import { useIsMobile } from '@/lib/use-is-mobile'
 
 const TEAL = '#2AA198'
 const TEAL_DARK = '#1F857C'
@@ -27,23 +27,6 @@ const BORDER = '#E8EDF2'
 const BG = '#FAFAFA'
 const WHITE = '#FFFFFF'
 const FONT = 'var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
-
-function useIsMobile() {
-  const [isMobile, setIsMobile] = useState(false)
-
-  useEffect(() => {
-    function check() {
-      setIsMobile(window.innerWidth < 768)
-    }
-
-    check()
-    window.addEventListener('resize', check)
-
-    return () => window.removeEventListener('resize', check)
-  }, [])
-
-  return isMobile
-}
 
 function parseDateLocal(dateStr?: string | null): Date | null {
   if (!dateStr) return null
@@ -403,7 +386,6 @@ export default function CustomersPage() {
   if (loading) {
     return (
       <div style={{ display: 'flex', minHeight: '100vh', background: BG, fontFamily: FONT }}>
-        <Sidebar active="/dashboard/customers" />
         <PageSkeleton variant="list" label="Loading customers" />
       </div>
     )
@@ -412,7 +394,6 @@ export default function CustomersPage() {
   return (
     <>
     <div style={{ display: 'flex', background: BG, minHeight: '100vh', fontFamily: FONT }}>
-      <Sidebar active="/dashboard/customers" />
 
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
         {/* Unified sticky page header */}

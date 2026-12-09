@@ -4,7 +4,6 @@ import React, { useEffect, useMemo, useState, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { getUserRow } from '@/lib/session'
-import { Sidebar } from '@/components/Sidebar'
 import { readCache, writeCache } from '@/lib/page-cache'
 import { PageSkeleton } from '@/components/Skeleton'
 import { StatStrip } from '@/components/StatStrip'
@@ -17,6 +16,7 @@ import { LeadPipeline, type PipelineStage } from './LeadPipeline'
 import { AddLeadModal } from './AddLeadModal'
 import { ConfirmDialog, Toast } from '@/components/forms'
 import { DrawerHeader } from '@/components/DrawerHeader'
+import { useIsMobile } from '@/lib/use-is-mobile'
 
 const TEAL = '#2AA198'
 const TEAL_DARK = '#1F857C'
@@ -62,21 +62,6 @@ const TYPE = {
     color: TEXT2,
     lineHeight: 1.35,
   },
-}
-
-function useIsMobile() {
-  const [isMobile, setIsMobile] = useState(false)
-
-  useEffect(() => {
-    function check() {
-      setIsMobile(window.innerWidth < 768)
-    }
-    check()
-    window.addEventListener('resize', check)
-    return () => window.removeEventListener('resize', check)
-  }, [])
-
-  return isMobile
 }
 
 function IconPhone({ size = 17 }: { size?: number }) {
@@ -884,7 +869,6 @@ export default function LeadsPage() {
   if (loading) {
     return (
       <div style={{ display: 'flex', minHeight: '100vh', background: BG, fontFamily: FONT }}>
-        <Sidebar active="/dashboard/leads" />
         <PageSkeleton variant="board" label="Loading leads" />
       </div>
     )
@@ -899,7 +883,6 @@ export default function LeadsPage() {
         minHeight: '100vh',
       }}
     >
-      <Sidebar active="/dashboard/leads" />
 
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', background: BG }}>
         <div

@@ -4,7 +4,6 @@ import React, { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { getUserRow } from '@/lib/session'
-import { Sidebar } from '@/components/Sidebar'
 import { readCache, writeCache } from '@/lib/page-cache'
 import { StatStrip } from '@/components/StatStrip'
 import { monthlyTrend } from '@/lib/trend'
@@ -23,6 +22,7 @@ import { isOverdue as invoiceIsOverdue, owing as invoiceOwing } from '@/lib/repo
 import { BTN, BTN_SM, ConfirmDialog, FIELD, FIELD_LINE, LABEL, Modal, Toast } from '@/components/forms'
 import { printElement } from '@/lib/print'
 import { senderFrom } from '@/lib/automation-email'
+import { useIsMobile } from '@/lib/use-is-mobile'
 
 const TEAL = '#2AA198'
 const TEAL_DARK = '#1F857C'
@@ -144,19 +144,6 @@ type Invoice = {
     email: string
     address?: string
   }
-}
-
-function useIsMobile() {
-  const [isMobile, setIsMobile] = useState(false)
-  useEffect(() => {
-    function check() {
-      setIsMobile(window.innerWidth < 768)
-    }
-    check()
-    window.addEventListener('resize', check)
-    return () => window.removeEventListener('resize', check)
-  }, [])
-  return isMobile
 }
 
 function IconRevenue({ size = 18 }: { size?: number }) {
@@ -540,7 +527,6 @@ export default function InvoicesPage() {
 
   return (
     <div style={{ display: 'flex', background: BG, minHeight: '100vh', fontFamily: FONT }}>
-      <Sidebar active="/dashboard/invoices" />
 
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
         <div

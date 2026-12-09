@@ -3,7 +3,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
-import { Sidebar } from '@/components/Sidebar'
 import { PageSkeleton } from '@/components/Skeleton'
 import { HeaderToolbar } from '@/components/HeaderToolbar'
 import { AppIcon } from '@/components/AppIcon'
@@ -121,7 +120,6 @@ export default function InboxPage() {
   if (loading) {
     return (
       <div style={{ display: 'flex', fontFamily: FONT, background: BG, minHeight: '100vh' }}>
-        <Sidebar active="/dashboard/inbox" />
         <PageSkeleton variant="report" label="Loading inbox" />
       </div>
     )
@@ -129,7 +127,6 @@ export default function InboxPage() {
 
   return (
     <div style={{ display: 'flex', fontFamily: FONT, background: BG, minHeight: '100vh' }}>
-      <Sidebar active="/dashboard/inbox" />
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', background: BG }}>
         <div style={{ background: BG, borderBottom: `1px solid ${LINE}`, padding: isMobile ? '14px 14px 12px' : '16px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
           <h1 style={{ fontSize: isMobile ? 20 : 22, fontWeight: 900, color: TEXT, letterSpacing: '-0.04em', margin: 0 }}>Inbox <span style={{ fontSize: 11, fontWeight: 700, color: TEXT3, marginLeft: 6, letterSpacing: 0 }}>TEST</span></h1>

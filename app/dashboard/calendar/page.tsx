@@ -6,7 +6,6 @@ import dynamic from 'next/dynamic'
 import { supabase } from '@/lib/supabase'
 import { getUserRow } from '@/lib/session'
 import { daysUntilService } from '@/lib/service'
-import { Sidebar } from '@/components/Sidebar'
 import { PageSkeleton } from '@/components/Skeleton'
 import { StatStrip } from '@/components/StatStrip'
 import { HeaderToolbar } from '@/components/HeaderToolbar'
@@ -18,6 +17,7 @@ import { TimeGrid, type GridColumn, type GridVisit } from './TimeGrid'
 import { MonthGrid } from './MonthGrid'
 import type { SavedInfo, VisitPrefill } from './VisitModal'
 import { ToBookPanel, type DueService, type ToBookRow } from './ToBookPanel'
+import { useIsMobile } from '@/lib/use-is-mobile'
 
 // The pop-ups are only needed after a click, so they are not part of the page's first download
 const VisitModal = dynamic(() => import('./VisitModal').then(m => m.VisitModal), { ssr: false })
@@ -30,17 +30,6 @@ const BG = '#FAFAFA'
 const UNASSIGNED = '#94A3B8'
 
 type Mode = 'day' | 'week' | 'month'
-
-function useIsMobile() {
-  const [isMobile, setIsMobile] = useState(false)
-  useEffect(() => {
-    const check = () => setIsMobile(window.innerWidth < 768)
-    check()
-    window.addEventListener('resize', check)
-    return () => window.removeEventListener('resize', check)
-  }, [])
-  return isMobile
-}
 
 const card: React.CSSProperties = { background: WHITE, border: `1px solid ${LINE}`, borderRadius: 14, overflow: 'hidden' }
 const VISIT_SELECT = '*, customers(first_name, last_name, phone, email, address, suburb, state, postcode), jobs(brand, model, equipment_type), customer_sites(label, address, suburb, state, postcode)'
@@ -315,7 +304,6 @@ export default function CalendarPage() {
   if (loading) {
     return (
       <div style={{ display: 'flex', minHeight: '100vh', background: BG, fontFamily: FONT }}>
-        <Sidebar active="/dashboard/calendar" />
         <PageSkeleton variant="list" label="Loading calendar" />
       </div>
     )
@@ -342,7 +330,6 @@ export default function CalendarPage() {
 
   return (
     <div style={{ display: 'flex', fontFamily: FONT, background: BG, minHeight: '100vh' }}>
-      <Sidebar active="/dashboard/calendar" />
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', background: BG }}>
         <div style={{ background: BG, borderBottom: `1px solid ${LINE}`, padding: isMobile ? '14px 14px 12px' : '16px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
           <h1 style={{ fontSize: isMobile ? 20 : 22, fontWeight: 900, color: TEXT, letterSpacing: '-0.04em', margin: 0 }}>Calendar</h1>
