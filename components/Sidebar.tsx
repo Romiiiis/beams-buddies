@@ -7,7 +7,6 @@ import { clearPageCache } from '@/lib/page-cache'
 import { useBusinessData } from '@/lib/business-context'
 import { AppIcon } from '@/components/AppIcon'
 import { SkeletonBox } from '@/components/Skeleton'
-import { navigateSmoothly } from '@/lib/route-transition'
 
 const TEAL = '#2AA198'
 const TEAL_DARK = '#1F857C'
@@ -272,7 +271,7 @@ export function Sidebar({ active }: { active: string }) {
     }
 
     router.prefetch(href)
-    navigateSmoothly(() => router.push(href))
+    router.push(href)
   }
 
   function renderNavItem(item: { label: string; href: string }) {

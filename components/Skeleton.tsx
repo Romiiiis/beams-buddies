@@ -1,7 +1,6 @@
 'use client'
 
-import React, { useLayoutEffect } from 'react'
-import { fadeInRoute } from '@/lib/route-transition'
+import React from 'react'
 
 // Loading placeholders that mirror each page's real layout, so the page doesn't jump when data
 // arrives. Layout switches with a CSS media query (not useIsMobile), so phones get the phone
@@ -237,9 +236,6 @@ export type PageSkeletonVariant = 'dashboard' | 'list' | 'board' | 'detail' | 'f
  * `label` is read out by screen readers, e.g. "Loading customers".
  */
 export function PageSkeleton({ variant = 'list', label = 'Loading' }: { variant?: PageSkeletonVariant; label?: string }) {
-  // When the data arrives and this is replaced by the real page, fade the page in rather than cutting to it
-  useLayoutEffect(() => () => fadeInRoute(), [])
-
   return (
     <div className="sk-main" role="status" aria-live="polite" aria-label={label}>
       <style>{css}</style>

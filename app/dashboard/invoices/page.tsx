@@ -23,6 +23,7 @@ import { BTN, BTN_SM, ConfirmDialog, FIELD, FIELD_LINE, LABEL, Modal, Toast } fr
 import { printElement } from '@/lib/print'
 import { senderFrom } from '@/lib/automation-email'
 import { useIsMobile } from '@/lib/use-is-mobile'
+import { useCachedStart } from '@/lib/use-cached-start'
 
 const TEAL = '#2AA198'
 const TEAL_DARK = '#1F857C'
@@ -224,6 +225,14 @@ export default function InvoicesPage() {
 
   // Keep the device's copy in step with what is on screen (including edits made here)
   const uid = useRef('')
+  useCachedStart<any>('invoices', cached => {
+    setInvoices(cached.invoices)
+    setCustomers(cached.customers)
+    setBusinessSettings(cached.settings)
+    setBusinessInfo(cached.info)
+    setLoading(false)
+  })
+
   useEffect(() => {
     if (!loading && uid.current) writeCache('invoices', uid.current, { invoices, customers, settings: businessSettings, info: businessInfo })
   }, [loading, invoices, customers, businessSettings, businessInfo])

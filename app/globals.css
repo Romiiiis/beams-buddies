@@ -246,13 +246,12 @@ button[data-busy][data-tone="light"] .jb-dots i:nth-child(1) { background: #2AA1
   }
 }
 
-/* Page changes: the menu stays put and only the page area changes (see lib/route-transition.ts). The loading
-   placeholder only appears if the wait is longer than a blink, so quick loads never flash a skeleton. */
+/* Page changes are instant, like switching tabs in a phone app: the menu stays put and there is no animation.
+   The loading placeholder only appears if the wait is longer than a blink, so quick loads never flash a skeleton. */
 @keyframes jbFade { from { opacity: 0; } to { opacity: 1; } }
 .jb-route { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .jb-route > div { flex: 1; }
 .sk-main { animation: jbFade 0.22s ease-out 0.18s both; }
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.26s; animation-timing-function: ease-in-out; }
 @media (max-width: 767px) { .jb-side-desktop { display: none !important; } }
 @media (prefers-reduced-motion: reduce) { .sk-main { animation: none; } }
 

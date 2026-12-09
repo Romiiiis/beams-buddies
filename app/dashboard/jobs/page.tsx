@@ -22,6 +22,7 @@ import { BTN, FIELD, FIELD_TEXTAREA, LABEL, Modal } from '@/components/forms'
 const JobCosts = dynamic(() => import('./JobCosts').then(m => m.JobCosts), { ssr: false, loading: () => <div style={{ minHeight: 120 }} /> })
 import { customerAddress, type Site } from '@/lib/schedule'
 import { useIsMobile } from '@/lib/use-is-mobile'
+import { useCachedStart } from '@/lib/use-cached-start'
 
 const TEAL = '#2AA198'
 const TEAL_DARK = '#1F857C'
@@ -684,6 +685,11 @@ export default function JobsPage() {
   // Keep the device's copy in step with what is on screen (including edits made here)
 
   const uid = useRef('')
+
+  useCachedStart<any>('jobs', cached => {
+    setJobs(cached.jobs)
+    setLoading(false)
+  })
 
   useEffect(() => {
 

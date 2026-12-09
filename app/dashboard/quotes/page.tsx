@@ -21,6 +21,7 @@ import { CustomerPicker } from '@/components/CustomerPicker'
 import { QuoteView } from './QuoteView'
 import { randomQuoteNumber } from '@/lib/quote-number'
 import { useIsMobile } from '@/lib/use-is-mobile'
+import { useCachedStart } from '@/lib/use-cached-start'
 
 const QUOTE_SELECT = '*, customers(first_name, last_name, suburb, phone, email, address)'
 
@@ -183,6 +184,13 @@ export default function QuotesPage() {
   // Keep the device's copy in step with what is on screen (including edits made here)
 
   const uid = useRef('')
+
+  useCachedStart<any>('quotes', cached => {
+    setQuotes(cached.quotes)
+    setCustomers(cached.customers)
+    setBusinessInfo(cached.info)
+    setLoading(false)
+  })
 
   useEffect(() => {
 

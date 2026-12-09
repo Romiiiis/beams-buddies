@@ -9,7 +9,12 @@ const PREFIX = 'jobyra_pc_'
 const MAX_AGE_MS = 14 * 24 * 3600 * 1000
 const MAX_BYTES = 900_000
 
+// Who the saved copies belong to, remembered in memory only while the app is open
+let lastUser = ''
+export const lastCacheUser = () => lastUser
+
 export function readCache<T>(page: string, userId: string): T | null {
+  lastUser = userId
   try {
     const raw = localStorage.getItem(`${PREFIX}${page}:${userId}`)
     if (!raw) return null
@@ -21,6 +26,7 @@ export function readCache<T>(page: string, userId: string): T | null {
 }
 
 export function writeCache(page: string, userId: string, data: unknown) {
+  lastUser = userId
   try {
     const raw = JSON.stringify({ t: Date.now(), d: data })
     if (raw.length > MAX_BYTES) return
@@ -31,6 +37,7 @@ export function writeCache(page: string, userId: string, data: unknown) {
 }
 
 export function clearPageCache() {
+  lastUser = ''
   try {
     for (const k of Object.keys(localStorage)) if (k.startsWith(PREFIX)) localStorage.removeItem(k)
   } catch {}

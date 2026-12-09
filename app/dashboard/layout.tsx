@@ -1,12 +1,11 @@
 'use client'
 
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { getUserRow } from '@/lib/session'
 import { BusinessContext } from '@/lib/business-context'
 import { Sidebar } from '@/components/Sidebar'
-import { routeArrived } from '@/lib/route-transition'
 
 const CACHE_KEY = 'jobyra_business'
 
@@ -31,12 +30,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const pathname = usePathname() || '/dashboard'
   const section = pathname.split('/')[2]
   const active = section ? `/dashboard/${section}` : '/dashboard'
-  const shownPath = useRef(pathname)
-  useLayoutEffect(() => {
-    if (shownPath.current === pathname) return
-    shownPath.current = pathname
-    routeArrived()
-  }, [pathname])
 
   useEffect(() => {
     async function load() {

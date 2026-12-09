@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState, useCallback } from 'react'
 import { isOverdue as invoiceIsOverdue, owing as invoiceOwing } from '@/lib/report-data'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
@@ -18,6 +18,7 @@ import { money, moneyWhole } from '@/lib/format'
 import { Modal } from '@/components/forms'
 import { Status } from '@/components/Status'
 import { useIsMobile } from '@/lib/use-is-mobile'
+import { useCachedStart } from '@/lib/use-cached-start'
 
 const TEAL       = '#2AA198'
 const TEAL_DARK  = '#1F857C'
@@ -380,6 +381,31 @@ export default function DashboardPage() {
   const [allInvoices,  setAllInvoices]  = useState<any[]>([])
   const [userName,     setUserName]     = useState<string>('')
 
+  // Paints the page from raw rows: used for the copy kept on this device and again for the fresh rows
+  const paint = useCallback((customerCount: number, jobs: any[], invoices: any[], leads: any[], visits: any[]) => {
+    const today = startOfDay(new Date())
+    const nowMonth = today.getMonth()
+    const nowYear = today.getFullYear()
+    setAllLeads(leads)
+    setAllVisits(visits)
+
+    const overdue       = jobs.filter(j => serviceBucket(j) === 'overdue')
+    const jobsToday     = 0 // worked out from the calendar items below
+    const jobsThisMonth = jobs.filter(j => { const d = parseDateLocal(j.created_at); return d && d.getMonth() === nowMonth && d.getFullYear() === nowYear }).length
+
+    setStats({ customers: customerCount, units: jobs.length, overdue: overdue.length, jobsThisMonth, jobsToday })
+    setAllJobs(jobs)
+    setAllInvoices(invoices)
+    setInvoiceStats({
+      outstanding: invoices.filter(i => i.status === 'sent' || i.status === 'overdue').reduce((s, i) => s + Math.max(0, Number(i.total || 0) - Number(i.amount_paid || 0)), 0),
+      overdueCount: invoices.filter(i => invoiceIsOverdue(i, new Date()) && invoiceOwing(i) > 0).length,
+      allInvoices: invoices.filter(i => i.status === 'sent' || i.status === 'overdue').slice(0, 4),
+    })
+    setLoading(false)
+  }, [])
+
+  useCachedStart<any>('dashboard', cached => paint(cached.c, cached.jobs, cached.invoices, cached.leads, cached.visits))
+
   useEffect(() => {
     async function load() {
       const { data: { session } } = await supabase.auth.getSession()
@@ -401,27 +427,8 @@ export default function DashboardPage() {
 
       const visitFrom = new Date(nowYear, nowMonth - 1, 1).toISOString()
       const visitTo   = new Date(nowYear, nowMonth + 5, 1).toISOString()
-      // Paints the page from raw rows: used for the copy kept on this device and again for the fresh rows
-      const apply = (customerCount: number, jobs: any[], invoices: any[], leads: any[], visits: any[]) => {
-        setAllLeads(leads)
-        setAllVisits(visits)
-
-        const overdue       = jobs.filter(j => serviceBucket(j) === 'overdue')
-        const jobsToday     = 0 // worked out from the calendar items below
-        const jobsThisMonth = jobs.filter(j => { const d = parseDateLocal(j.created_at); return d && d.getMonth() === nowMonth && d.getFullYear() === nowYear }).length
-
-        setStats({ customers: customerCount, units: jobs.length, overdue: overdue.length, jobsThisMonth, jobsToday })
-        setAllJobs(jobs)
-        setAllInvoices(invoices)
-        setInvoiceStats({
-          outstanding: invoices.filter(i => i.status === 'sent' || i.status === 'overdue').reduce((s, i) => s + Math.max(0, Number(i.total || 0) - Number(i.amount_paid || 0)), 0),
-          overdueCount: invoices.filter(i => invoiceIsOverdue(i, new Date()) && invoiceOwing(i) > 0).length,
-          allInvoices: invoices.filter(i => i.status === 'sent' || i.status === 'overdue').slice(0, 4),
-        })
-        setLoading(false)
-      }
       const cached = readCache<any>('dashboard', session.user.id)
-      if (cached) apply(cached.c, cached.jobs, cached.invoices, cached.leads, cached.visits)
+      if (cached) paint(cached.c, cached.jobs, cached.invoices, cached.leads, cached.visits)
       const [customersRes, jobsRes, invoicesRes, leadsRes, visitsRes] = await Promise.all([
         supabase.from('customers').select('id').eq('business_id', bid),
         supabase.from('jobs').select('*, customers(first_name, last_name, suburb, phone)').eq('business_id', bid).order('next_service_date', { ascending: true }),
@@ -434,11 +441,11 @@ export default function DashboardPage() {
 
       const freshJobs: any[] = jobsRes.data || []
       const freshInvoices: any[] = invoicesRes.data || []
-      apply(customersRes.data?.length || 0, freshJobs, freshInvoices, leadsRes.data || [], visitsRes.data || [])
+      paint(customersRes.data?.length || 0, freshJobs, freshInvoices, leadsRes.data || [], visitsRes.data || [])
       writeCache('dashboard', session.user.id, { c: customersRes.data?.length || 0, jobs: freshJobs, invoices: freshInvoices, leads: leadsRes.data || [], visits: visitsRes.data || [] })
     }
     load()
-  }, [router])
+  }, [router, paint])
 
   const now            = new Date()
   const startCurrMonth = new Date(now.getFullYear(), now.getMonth(), 1)
@@ -578,7 +585,7 @@ export default function DashboardPage() {
                   {new Date().toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' })}
                 </div>
                 <h1 style={{ fontSize: isMobile ? '19px' : '22px', fontWeight: 900, color: TEXT, letterSpacing: '-0.04em', margin: 0, lineHeight: 1.1 }}>
-                  {getGreeting()}{userName ? `, ${userName}` : ''}
+                  {getGreeting()}{userName || business?.full_name ? `, ${userName || business?.full_name?.split(' ')[0]}` : ''}
                 </h1>
               </div>
             </div>

@@ -18,6 +18,7 @@ import { type ReminderSender, reminderSms } from '@/lib/reminder-email'
 import { senderFrom } from '@/lib/automation-email'
 import { SendReminderModal } from './SendReminderModal'
 import { useIsMobile } from '@/lib/use-is-mobile'
+import { useCachedStart } from '@/lib/use-cached-start'
 
 const TEAL = '#2AA198'
 const TEAL_DARK = '#1F857C'
@@ -166,6 +167,13 @@ export default function SchedulePage() {
   }
 
   const uid = useRef('')
+
+  useCachedStart<any>('schedule', cached => {
+    setJobs(cached.jobs)
+    setSender(cached.sender)
+    setFromDomain(cached.fromDomain)
+    setLoading(false)
+  })
 
   useEffect(() => {
 

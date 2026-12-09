@@ -16,6 +16,7 @@ import { DataList, PersonCell, TitleCell, TextCell, StatusPill } from '@/compone
 import { BTN, FIELD, LABEL, Modal, RED } from '@/components/forms'
 import { Select } from '@/components/Select'
 import { useIsMobile } from '@/lib/use-is-mobile'
+import { useCachedStart } from '@/lib/use-cached-start'
 
 const TEAL = '#2AA198'
 const TEAL_DARK = '#1F857C'
@@ -117,6 +118,13 @@ export default function CustomersPage() {
   // Keep the device's copy in step with what is on screen (including edits made here)
 
   const uid = useRef('')
+
+  useCachedStart<any>('customers', cached => {
+    setCustomers(cached.customers)
+    setReviewClicks(cached.reviewClicks)
+    setTotalPlatforms(cached.totalPlatforms)
+    setLoading(false)
+  })
 
   useEffect(() => {
 

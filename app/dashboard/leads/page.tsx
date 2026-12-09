@@ -17,6 +17,7 @@ import { AddLeadModal } from './AddLeadModal'
 import { ConfirmDialog, Toast } from '@/components/forms'
 import { DrawerHeader } from '@/components/DrawerHeader'
 import { useIsMobile } from '@/lib/use-is-mobile'
+import { useCachedStart } from '@/lib/use-cached-start'
 
 const TEAL = '#2AA198'
 const TEAL_DARK = '#1F857C'
@@ -563,6 +564,11 @@ export default function LeadsPage() {
   // Keep the device's copy in step with what is on screen (including edits made here)
 
   const uid = useRef('')
+
+  useCachedStart<any>('leads', cached => {
+    setLeads(cached.leads)
+    setLoading(false)
+  })
 
   useEffect(() => {
 
