@@ -81,7 +81,7 @@ function GlyphIcon({ name, ink, knock, size }: { name: Glyph; ink: string; knock
         {name === 'check' && <circle cx="12" cy="12" r="9.5" />}
         {name === 'grid' && (<><rect x="3.5" y="3.5" width="7.5" height="7.5" rx="2" /><rect x="13" y="3.5" width="7.5" height="7.5" rx="2" /><rect x="3.5" y="13" width="7.5" height="7.5" rx="2" /><rect x="13" y="13" width="7.5" height="7.5" rx="2" /></>)}
       </g>
-      {name === 'coin' && <text x="12" y="16.6" textAnchor="middle" fontSize="12.5" fontWeight="800" fill={knock} style={{ fontFamily: 'var(--font-sans), sans-serif' }}>$</text>}
+      {name === 'coin' && <text x="12" y="16.6" textAnchor="middle" fontSize="12.5" fontWeight="800" fill={knock} style={{ fontFamily: 'Arial, sans-serif' }}>$</text>}
       {name === 'doc' && <path d="M8.5 9h7M8.5 13h7M8.5 17h4" {...k} />}
       {name === 'calendar' && <path d="M8 2.5v4M16 2.5v4M3 10h18" {...k} />}
       {name === 'clock' && <path d="M12 7v5.2l3.2 2" {...k} />}

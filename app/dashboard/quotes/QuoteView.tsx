@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import { BTN, BTN_SM, FONT, LINE, Modal, TEAL, TEXT, TEXT2, TEXT3, WHITE } from '@/components/forms'
+import { BTN, BTN_SM, LINE, Modal, TEAL, TEXT, TEXT2, TEXT3, WHITE } from '@/components/forms'
 import { money } from '@/lib/format'
 import { printElement } from '@/lib/print'
 
@@ -32,6 +32,7 @@ type Props = {
   onDelete: () => void
 }
 
+const MONO = 'ui-monospace, SFMono-Regular, Menlo, monospace'
 const longDate = (v?: string | null) => {
   if (!v) return ''
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v)
@@ -52,7 +53,7 @@ export function QuoteView({ quote, business, isMobile, statusControl, onClose, o
       onClose={onClose}
       title={
         <>
-          <span style={{ fontSize: 15, fontWeight: 700, color: TEXT, fontFamily: FONT }}>{quote.quote_number}</span>
+          <span style={{ fontSize: 15, fontWeight: 700, color: TEXT, fontFamily: MONO }}>{quote.quote_number}</span>
           {statusControl}
         </>
       }
@@ -76,7 +77,7 @@ export function QuoteView({ quote, business, isMobile, statusControl, onClose, o
           </div>
           <div style={{ textAlign: 'right' }}>
             <div style={{ fontSize: 28, fontWeight: 800, color: TEAL, letterSpacing: '-0.6px', marginBottom: 6 }}>QUOTE</div>
-            <div style={{ fontSize: 14, fontWeight: 700, color: TEXT, fontFamily: FONT }}>{quote.quote_number}</div>
+            <div style={{ fontSize: 14, fontWeight: 700, color: TEXT, fontFamily: MONO }}>{quote.quote_number}</div>
             <div style={{ fontSize: 12, color: TEXT3, marginTop: 4 }}>Issued: {longDate(quote.created_at)}</div>
             {quote.valid_until && <div style={{ fontSize: 12, color: TEXT3, marginTop: 2 }}>Valid until: {longDate(quote.valid_until)}</div>}
           </div>
