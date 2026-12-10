@@ -1,10 +1,10 @@
 import type { Metadata, Viewport } from 'next'
-import { Rethink_Sans } from 'next/font/google'
+import { Raleway } from 'next/font/google'
 import './globals.css'
 import { ButtonLoading } from '@/components/ButtonLoading'
 
 // One typeface for the whole CRM. Pages reference it through the --font-sans variable.
-const appFont = Rethink_Sans({ subsets: ['latin'], variable: '--font-sans', display: 'swap' })
+const appFont = Raleway({ subsets: ['latin'], variable: '--font-sans', display: 'swap' })
 
 // Lock the initial zoom to the phone's width. Pages render a desktop layout for a moment
 // before switching to mobile, and without a max scale iOS zooms out to fit that first

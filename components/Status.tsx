@@ -23,7 +23,7 @@ const DANGER_TEXT = '#B42318'
 
 export function Status({ label, tone = 'neutral', size = 13, strong = false }: { label: React.ReactNode; tone?: StatusTone; size?: number; strong?: boolean }) {
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontSize: size, fontWeight: strong ? 700 : 600, color: tone === 'danger' ? DANGER_TEXT : TEXT, whiteSpace: 'nowrap', lineHeight: 1.25, minWidth: 0 }}>
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontSize: size, fontWeight: strong ? 700 : 600, color: tone === 'danger' ? DANGER_TEXT : TEXT, whiteSpace: 'nowrap', lineHeight: 1.25, minWidth: 0, flexShrink: 0 }}>
       <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: '50%', background: STATUS_DOT[tone], flexShrink: 0 }} />
       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>
     </span>
