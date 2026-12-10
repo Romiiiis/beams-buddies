@@ -25,15 +25,15 @@ const css = `
     align-items: center;
     padding: calc(env(safe-area-inset-top) + 32px) 20px calc(env(safe-area-inset-bottom) + 20px);
     background: #F6F7F7;
-    font-family: var(--font-auth), var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-family: var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     color: ${AUTH.TEXT};
   }
   .auth-col { width: 100%; max-width: 380px; flex: 1; display: flex; flex-direction: column; }
   .auth-main { flex: 1; display: flex; flex-direction: column; justify-content: center; }
-  /* Original Jobyra logo, unchanged: 38px J mark + "obyra" in the app font (Inter 900) */
+  /* Original Jobyra logo, unchanged: 38px J mark + "obyra" in the app font */
   .auth-brand { display: flex; align-items: center; justify-content: center; margin-bottom: 24px; }
   .auth-brand img { width: 38px; height: 38px; object-fit: contain; mix-blend-mode: multiply; }
-  .auth-word { font-family: var(--font-sans), -apple-system, sans-serif; font-size: 22px; font-weight: 900; letter-spacing: -0.04em; color: ${AUTH.TEXT}; margin-left: -9px; }
+  .auth-word { font-family: var(--font-sans), -apple-system, sans-serif; font-size: 22px; font-weight: 800; letter-spacing: -0.04em; color: ${AUTH.TEXT}; margin-left: -9px; }
   .auth-title { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; text-align: center; margin: 0 0 8px; }
   .auth-sub { font-size: 14px; line-height: 1.55; color: ${AUTH.TEXT3}; text-align: center; margin: 0 auto 26px; max-width: 300px; }
   .auth-form { display: flex; flex-direction: column; gap: 12px; }

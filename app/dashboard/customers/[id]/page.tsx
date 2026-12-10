@@ -855,7 +855,6 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
                                 {
                                   label: 'Serial number',
                                   value: job.serial_number || '—',
-                                  mono: true,
                                   icon: <AppIcon name="receipt" size={14} />,
                                 },
                                 {
@@ -906,7 +905,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
                                       ...TYPE.body,
                                       fontWeight: 700,
                                       color: row.danger ? RED : TEXT,
-                                      fontFamily: row.mono ? 'ui-monospace, SFMono-Regular, Menlo, monospace' : FONT,
+                                      fontFamily: FONT,
                                       wordBreak: 'break-word',
                                     }}
                                   >

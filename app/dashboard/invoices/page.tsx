@@ -767,7 +767,7 @@ export default function InvoicesPage() {
           onClose={() => setViewingInvoice(null)}
           title={
             <>
-              <span style={{ fontSize: 15, fontWeight: 700, color: TEXT, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }}>{viewingInvoice.invoice_number}</span>
+              <span style={{ fontSize: 15, fontWeight: 700, color: TEXT, fontFamily: FONT }}>{viewingInvoice.invoice_number}</span>
               <StatusSelect
                 value={viewingInvoice.status}
                 onChange={v => updateStatus(viewingInvoice.id, v)}
@@ -835,7 +835,7 @@ export default function InvoicesPage() {
                     </div>
 
                     <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: TEAL_DARK, marginBottom: 6 }}>Invoice</div>
-                    <div style={{ fontSize: isMobile ? 24 : 28, fontWeight: 800, color: TEXT, letterSpacing: '-0.02em', marginBottom: 16, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }}>{inv.invoice_number}</div>
+                    <div style={{ fontSize: isMobile ? 24 : 28, fontWeight: 800, color: TEXT, letterSpacing: '-0.02em', marginBottom: 16, fontFamily: FONT }}>{inv.invoice_number}</div>
 
                     <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'minmax(0,1fr)' : 'minmax(0,0.9fr) minmax(0,1.1fr)', gap: 12, marginBottom: 22 }}>
                       <div style={{ background: '#13212B', color: WHITE, borderRadius: 14, padding: 20, WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' } as React.CSSProperties}>
@@ -885,8 +885,8 @@ export default function InvoicesPage() {
                   <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: '8px' }}>
                     {businessSettings.bank_name && <div style={{ display: 'flex', gap: '8px' }}><span style={{ fontSize: '12px', color: TEXT3, fontWeight: 500, width: '100px', flexShrink: 0 }}>Bank</span><span style={{ fontSize: '13px', color: TEXT, fontWeight: 700 }}>{businessSettings.bank_name}</span></div>}
                     {businessSettings.account_name && <div style={{ display: 'flex', gap: '8px' }}><span style={{ fontSize: '12px', color: TEXT3, fontWeight: 500, width: '100px', flexShrink: 0 }}>Account name</span><span style={{ fontSize: '13px', color: TEXT, fontWeight: 700 }}>{businessSettings.account_name}</span></div>}
-                    {businessSettings.bsb && <div style={{ display: 'flex', gap: '8px' }}><span style={{ fontSize: '12px', color: TEXT3, fontWeight: 500, width: '100px', flexShrink: 0 }}>BSB</span><span style={{ fontSize: '13px', color: TEXT, fontWeight: 700, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }}>{businessSettings.bsb}</span></div>}
-                    {businessSettings.account_number && <div style={{ display: 'flex', gap: '8px' }}><span style={{ fontSize: '12px', color: TEXT3, fontWeight: 500, width: '100px', flexShrink: 0 }}>Account no.</span><span style={{ fontSize: '13px', color: TEXT, fontWeight: 700, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }}>{businessSettings.account_number}</span></div>}
+                    {businessSettings.bsb && <div style={{ display: 'flex', gap: '8px' }}><span style={{ fontSize: '12px', color: TEXT3, fontWeight: 500, width: '100px', flexShrink: 0 }}>BSB</span><span style={{ fontSize: '13px', color: TEXT, fontWeight: 700, fontFamily: FONT }}>{businessSettings.bsb}</span></div>}
+                    {businessSettings.account_number && <div style={{ display: 'flex', gap: '8px' }}><span style={{ fontSize: '12px', color: TEXT3, fontWeight: 500, width: '100px', flexShrink: 0 }}>Account no.</span><span style={{ fontSize: '13px', color: TEXT, fontWeight: 700, fontFamily: FONT }}>{businessSettings.account_number}</span></div>}
                     {businessSettings.payment_terms && <div style={{ display: 'flex', gap: '8px' }}><span style={{ fontSize: '12px', color: TEXT3, fontWeight: 500, width: '100px', flexShrink: 0 }}>Terms</span><span style={{ fontSize: '13px', color: TEXT, fontWeight: 700 }}>Due within {businessSettings.payment_terms} days</span></div>}
                   </div>
                 </div>
