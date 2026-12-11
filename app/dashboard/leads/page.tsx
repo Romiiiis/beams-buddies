@@ -734,18 +734,39 @@ export default function LeadsPage() {
 
       if (custErr) throw custErr
 
-      const { error: jobErr } = await supabase.from('jobs').insert([
+      const { data: job, error: jobErr } = await supabase.from('jobs').insert([
         {
           business_id: businessId,
           customer_id: customer.id,
           equipment_type: 'other',
           brand: 'TBC',
           install_date: lead.preferred_date || new Date().toISOString().split('T')[0],
-          notes: `${lead.job_type} - ${lead.issue_summary}. Booked: ${lead.preferred_date} at ${lead.preferred_start_time}.`,
+          notes: [[lead.job_type, lead.issue_summary].filter(Boolean).join(' - '), lead.preferred_date ? `Booked: ${lead.preferred_date}${lead.preferred_start_time ? ` at ${String(lead.preferred_start_time).slice(0, 5)}` : ''}` : ''].filter(Boolean).join('. ') || null,
         },
-      ])
+      ]).select('id').single()
 
       if (jobErr) throw jobErr
+
+      // A booked enquiry stays on the calendar: it becomes a real visit at the same time
+      let visitMissed = false
+      const booked = lead.status === 'booked' && lead.preferred_date
+      if (booked) {
+        const start = new Date(`${String(lead.preferred_date).slice(0, 10)}T${String(lead.preferred_start_time || '09:00').slice(0, 5)}:00`)
+        const type = String(lead.job_type || '').toLowerCase()
+        const words = type.replace(/_/g, ' ').trim()
+        const { error: visitErr } = await supabase.from('job_visits').insert({
+          business_id: businessId,
+          customer_id: customer.id,
+          job_id: job.id,
+          title: (words ? words.charAt(0).toUpperCase() + words.slice(1) : 'Booked visit').slice(0, 120),
+          kind: type === 'installation' ? 'install' : ['service', 'repair', 'quote'].includes(type) ? type : 'other',
+          start_at: start.toISOString(),
+          end_at: new Date(start.getTime() + 3600000).toISOString(),
+          status: 'scheduled',
+          notes: lead.issue_summary ? String(lead.issue_summary).slice(0, 2000) : null,
+        })
+        visitMissed = !!visitErr
+      }
 
       // The customer and job exist by now, so a failure here must not look like the whole thing failed
       // (trying again would make a second customer). Say exactly what is left to do instead.
@@ -759,6 +780,8 @@ export default function LeadsPage() {
       const updated = { ...lead, status: 'converted' }
       setLeads(prev => prev.map(l => (l.id === lead.id ? updated : l)))
       setSelectedLead(updated)
+      if (visitMissed) setToast({ text: 'The customer and job were created, but the visit could not be added. Please add it on the Calendar.', error: true })
+      else if (booked) setToast({ text: 'Customer and job created, and the visit is on the Calendar.' })
     } catch (err) {
       console.error('Convert error:', err)
       setToast({ text: 'Failed to convert the lead. Please try again.', error: true })

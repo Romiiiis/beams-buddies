@@ -1,5 +1,7 @@
 'use client'
 
+import { CustomerHistory, type HistoryInvoice, type HistoryQuote, type HistoryVisit } from '@/components/CustomerHistory'
+import { MarkServicedModal } from '@/components/MarkServicedModal'
 import { useLiveTick } from '@/lib/use-live'
 import { removeFilesForVisits } from '@/lib/photo-client'
 import React, { useEffect, useMemo, useRef, useState, use } from 'react'
@@ -151,12 +153,16 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
   const [sites, setSites] = useState<Site[]>([])
   const [editingSite, setEditingSite] = useState<Site | null>(null)
   const [addingSite, setAddingSite] = useState(false)
+  const [history, setHistory] = useState<{ visits: HistoryVisit[]; invoices: HistoryInvoice[]; quotes: HistoryQuote[] }>({ visits: [], invoices: [], quotes: [] })
+  const [servicing, setServicing] = useState<any>(null)
+  const [removingService, setRemovingService] = useState<{ id: string; jobId: string } | null>(null)
+  const [serviceBusy, setServiceBusy] = useState(false)
   const editingRef = useRef<{ customer: boolean; jobId: string | null }>({ customer: false, jobId: null })
   useEffect(() => {
     editingRef.current = { customer: editingCustomer, jobId: editingJobId }
   }, [editingCustomer, editingJobId])
 
-  const live = useLiveTick(['customers', 'jobs', 'review_clicks'])
+  const live = useLiveTick(['customers', 'jobs', 'review_clicks', 'job_visits', 'invoices', 'quotes'])
   useEffect(() => {
     async function load() {
       const {
@@ -168,15 +174,18 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
         return
       }
 
-      const [customerRes, jobsRes, clicksRes, sitesRes] = await Promise.all([
+      const [customerRes, jobsRes, clicksRes, sitesRes, visitsRes, invoicesRes, quotesRes] = await Promise.all([
         supabase.from('customers').select('*').eq('id', id).single(),
         supabase.from('jobs').select('*, service_records(*)').eq('customer_id', id).order('created_at', { ascending: false }),
         supabase.from('review_clicks').select('*').eq('customer_id', id).order('clicked_at', { ascending: false }),
         supabase.from('customer_sites').select('id, customer_id, label, address, suburb, state, postcode, notes').eq('customer_id', id).order('created_at'),
+        supabase.from('job_visits').select('id, title, status, start_at, end_at, staff_members(name)').eq('customer_id', id).order('start_at', { ascending: false }).limit(100),
+        supabase.from('invoices').select('id, invoice_number, status, total, amount_paid, due_date, created_at').eq('customer_id', id).order('created_at', { ascending: false }),
+        supabase.from('quotes').select('id, quote_number, status, total, created_at').eq('customer_id', id).order('created_at', { ascending: false }),
       ])
 
       // A refresh that fails leaves what is already on screen
-      if (live && (customerRes.error || jobsRes.error || clicksRes.error || sitesRes.error)) return
+      if (live && [customerRes, jobsRes, clicksRes, sitesRes, visitsRes, invoicesRes, quotesRes].some(r => r.error)) return
 
       setCustomer(customerRes.data)
       setJobs(jobsRes.data || [])
@@ -193,6 +202,11 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
       })
 
       setReviewClicks(clicksRes.data || [])
+      setHistory({
+        visits: (visitsRes.data as unknown as HistoryVisit[]) || [],
+        invoices: (invoicesRes.data as HistoryInvoice[]) || [],
+        quotes: (quotesRes.data as HistoryQuote[]) || [],
+      })
       setLoading(false)
     }
 
@@ -268,6 +282,28 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
     setSaving(false)
     setSaved(true)
     setTimeout(() => setSaved(false), 3000)
+  }
+
+  /** One job's history and next date again, after a service is added or removed. */
+  async function reloadJob(jobId: string) {
+    const { data } = await supabase.from('jobs').select('*, service_records(*)').eq('id', jobId).single()
+    if (!data) return
+    setJobs(prev => prev.map(j => (j.id === jobId ? data : j)))
+    setJobForms(prev => (editingRef.current.jobId === jobId ? prev : { ...prev, [jobId]: { ...data } }))
+  }
+
+  async function removeService() {
+    if (!removingService) return
+    setServiceBusy(true)
+    const { error } = await supabase.from('service_records').delete().eq('id', removingService.id)
+    setServiceBusy(false)
+    if (error) {
+      setRemovingService(null)
+      setSaveError('That service could not be removed. Please try again.')
+      return
+    }
+    await reloadJob(removingService.jobId)
+    setRemovingService(null)
   }
 
   async function deleteCustomer() {
@@ -431,7 +467,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
     {
       label: 'Services done',
       value: stats.serviceRecords.toLocaleString('en-AU'),
-      sub: 'From finished service visits',
+      sub: 'On record',
       onClick: () => scrollTo('customer-jobs'),
     },
     {
@@ -845,6 +881,12 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
                             <Status label={s.label} tone={s.tone} />
 
                             {!isEditing && (
+                              <button type="button" onClick={() => setServicing(job)} style={{ ...btnOutline, marginLeft: isMobile ? 'auto' : undefined }}>
+                                Mark serviced
+                              </button>
+                            )}
+
+                            {!isEditing && (
                               <button
                                 onClick={() => setEditingJobId(job.id)}
                                 style={{
@@ -861,7 +903,6 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
                                   display: 'inline-flex',
                                   alignItems: 'center',
                                   gap: '7px',
-                                  marginLeft: isMobile ? 'auto' : undefined,
                                 }}
                               >
                                 <IconEdit size={14} />
@@ -1115,6 +1156,12 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
                                       })}
                                     </div>
                                     {sr.cost ? <div style={{ ...TYPE.bodySm, marginTop: '4px' }}>{money(sr.cost)}</div> : null}
+                                    {/* One entered by hand can be taken back; one from a visit follows that visit */}
+                                    {!sr.visit_id && (
+                                      <button type="button" onClick={() => setRemovingService({ id: sr.id, jobId: job.id })} style={{ border: 'none', background: 'none', padding: '4px 0 0', cursor: 'pointer', fontFamily: FONT, fontSize: 12, fontWeight: 700, color: TEXT3 }}>
+                                        Remove
+                                      </button>
+                                    )}
                                   </div>
                                 </div>
                               ))}
@@ -1127,6 +1174,8 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
                 </div>
               )}
             </div>
+
+            <CustomerHistory visits={history.visits} invoices={history.invoices} quotes={history.quotes} />
 
             {/* Review activity card */}
             <CustomerEmails customer={customer} isMobile={isMobile} />
@@ -1185,6 +1234,30 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
           </div>
         </div>
       </div>
+
+      {servicing && (
+        <MarkServicedModal
+          job={servicing}
+          onClose={() => setServicing(null)}
+          onSaved={() => {
+            const jobId = servicing.id
+            setServicing(null)
+            reloadJob(jobId)
+          }}
+        />
+      )}
+
+      {removingService && (
+        <ConfirmDialog
+          title="Remove this service?"
+          message="The job's next service date is worked out again without it."
+          confirmLabel="Remove"
+          busy={serviceBusy}
+          busyLabel="Removing..."
+          onCancel={() => setRemovingService(null)}
+          onConfirm={removeService}
+        />
+      )}
 
       {showDeleteConfirm && (
         <ConfirmDialog

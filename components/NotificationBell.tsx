@@ -1,5 +1,6 @@
 'use client'
 
+import { PushToggle } from '@/components/PushToggle'
 import { useLiveTick } from '@/lib/use-live'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -212,6 +213,9 @@ export function NotificationBell() {
               )
             })
           )}
+          <div style={{ borderTop: `1px solid ${LINE}`, padding: '12px 16px' }}>
+            <PushToggle />
+          </div>
         </div>
       )}
     </div>

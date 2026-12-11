@@ -1,5 +1,6 @@
 'use client'
 
+import { MarkServicedModal } from '@/components/MarkServicedModal'
 import { useLinkParam, useLiveTick } from '@/lib/use-live'
 import React, { useEffect, useMemo, useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
@@ -94,6 +95,7 @@ function JobDrawer({
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [showContact, setShowContact] = useState(false)
+  const [servicing, setServicing] = useState(false)
   const [siteOptions, setSiteOptions] = useState<Site[]>([])
   const [form, setForm] = useState({
     site_id: job.site_id || '',
@@ -287,7 +289,14 @@ function JobDrawer({
               <div style={fieldBox}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
                   <div style={{ width: 4, height: 34, borderRadius: '999px', background: TEAL, flexShrink: 0 }} />
-                  <div style={{ fontSize: '14px', fontWeight: 900, color: TEXT }}>Service schedule</div>
+                  <div style={{ fontSize: '14px', fontWeight: 900, color: TEXT, flex: 1, minWidth: 0 }}>Service schedule</div>
+                  <button
+                    type="button"
+                    onClick={() => setServicing(true)}
+                    style={{ height: '34px', padding: '0 12px', borderRadius: '10px', border: `1px solid ${BORDER}`, background: WHITE, color: TEXT2, fontSize: '12px', fontWeight: 700, cursor: 'pointer', fontFamily: FONT, whiteSpace: 'nowrap' }}
+                  >
+                    Mark serviced
+                  </button>
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
                   {[
@@ -547,6 +556,19 @@ function JobDrawer({
           )}
         </div>
       </div>
+
+      {servicing && (
+        <MarkServicedModal
+          job={job}
+          onClose={() => setServicing(false)}
+          onSaved={next => {
+            setServicing(false)
+            onSaved({ ...job, next_service_date: next })
+            setSaved(true)
+            setTimeout(() => setSaved(false), 2500)
+          }}
+        />
+      )}
 
       <ContactDrawer
         customer={customer || {}}

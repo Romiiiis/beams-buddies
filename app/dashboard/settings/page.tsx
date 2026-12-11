@@ -1,5 +1,6 @@
 'use client'
 
+import { PushToggle } from '@/components/PushToggle'
 import React, { useEffect, useState } from 'react'
 import { EmailAccountsCard } from '@/components/EmailAccountsCard'
 import { useRouter } from 'next/navigation'
@@ -721,6 +722,10 @@ export default function SettingsPage() {
                     <p style={hint}>{fid.on ? 'On. Opening Jobyra on this phone asks for it first. It only applies to this phone.' : 'Off. Turn it on so opening Jobyra on this phone asks for it first.'}</p>
                   </div>
                 )}
+
+                <div style={{ marginTop: '18px' }}>
+                  <PushToggle />
+                </div>
               </div>
             </div>
 

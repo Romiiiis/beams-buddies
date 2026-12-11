@@ -1,5 +1,6 @@
 'use client'
 
+import { disablePush } from '@/lib/push-client'
 import React, { useEffect, useLayoutEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
@@ -251,6 +252,8 @@ export function Sidebar({ active }: { active: string }) {
     : 'J'
 
   async function signOut() {
+    // A signed-out phone should stop getting this business's notifications; never hold up signing out for it
+    await Promise.race([disablePush().catch(() => {}), new Promise(resolve => setTimeout(resolve, 2500))])
     clearPageCache()
     await supabase.auth.signOut()
     router.push('/login')
