@@ -501,7 +501,7 @@ export function ContactDrawer({ customer, jobType, isOpen, onClose, isMobile, pr
               ) : (
                 <div className="jobyra-email-ui">
                   {previewInfo?.needs_resource && (
-                    <div role="status" style={{ marginBottom: 8, border: '1px solid #F2D59B', background: '#FFFAEB', color: '#7A4B00', borderRadius: 10, padding: '10px 12px', fontSize: 12, lineHeight: 1.45 }}>
+                    <div role="status" style={{ marginBottom: 8, border: '1px solid #CBD5E1', background: '#F1F5F9', color: '#0B1220', borderRadius: 10, padding: '10px 12px', fontSize: 12, lineHeight: 1.45 }}>
                       {template === 'new_quote' ? 'There is no sent quote for this customer yet.' : template === 'outstanding' ? 'There is no outstanding invoice for this customer yet.' : 'There is no service record for this customer yet.'}
                       {previewInfo.create_url && <a href={previewInfo.create_url} style={{ display: 'inline-block', marginLeft: 6, color: '#176B65', fontWeight: 700 }}>Create one</a>}
                     </div>

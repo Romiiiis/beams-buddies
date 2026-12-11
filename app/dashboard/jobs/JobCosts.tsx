@@ -178,7 +178,7 @@ export function JobCosts({ job, isMobile }: { job: any; isMobile: boolean }) {
               <span>{money(result.labour)}</span>
             </div>
             {result.unvaluedHours > 0 && (
-              <div style={{ fontSize: 12, color: '#92400E', lineHeight: 1.5, paddingLeft: 10 }}>
+              <div style={{ fontSize: 12, fontWeight: 700, color: '#0B1220', lineHeight: 1.5, paddingLeft: 10 }}>
                 {result.unvaluedHours} h were not counted because no cost per hour is set for the technician. Add it under Team on the Calendar page.
               </div>
             )}

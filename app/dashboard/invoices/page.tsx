@@ -1,5 +1,6 @@
 'use client'
 
+import { useLinkParam, useLiveTick } from '@/lib/use-live'
 import React, { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
@@ -237,6 +238,7 @@ export default function InvoicesPage() {
     if (!loading && uid.current) writeCache('invoices', uid.current, { invoices, customers, settings: businessSettings, info: businessInfo })
   }, [loading, invoices, customers, businessSettings, businessInfo])
 
+  const live = useLiveTick(['invoices', 'customers'])
   useEffect(() => {
     async function load() {
       const {
@@ -264,6 +266,10 @@ export default function InvoicesPage() {
         supabase.from('business_settings').select('*').eq('business_id', userData.business_id).single(),
         supabase.from('businesses').select('*').eq('id', userData.business_id).single(),
       ])
+      if (invoicesRes.error || customersRes.error) {
+        setLoading(false)
+        return
+      }
       setInvoices((invoicesRes.data as Invoice[]) || [])
       setCustomers(customersRes.data || [])
       setBusinessSettings(settingsRes.data)
@@ -271,7 +277,18 @@ export default function InvoicesPage() {
       setLoading(false)
     }
     load()
-  }, [router])
+  }, [router, live])
+
+  // An open invoice follows changes made to it elsewhere (for example a card payment)
+  useEffect(() => {
+    setViewingInvoice(current => (current ? invoices.find(i => i.id === current.id) || current : current))
+  }, [invoices])
+
+  useLinkParam('open', invoices, id => {
+    const found = invoices.find(i => i.id === id)
+    if (found) setViewingInvoice(found)
+    return !!found
+  })
 
   useEffect(() => {
     const query = new URLSearchParams(window.location.search)
@@ -360,7 +377,20 @@ export default function InvoicesPage() {
 
   async function updateStatus(id: string, status: string) {
     const update: any = { status }
-    if (status === 'paid') update.paid_at = new Date().toISOString()
+    const before = invoices.find(inv => inv.id === id)
+    // The amount paid has to agree with the status, or balances and the customer's invoice page disagree
+    if (status === 'paid') {
+      update.paid_at = new Date().toISOString()
+      if (before) update.amount_paid = before.total
+    } else if (before?.status === 'paid') {
+      const { data: payments, error: paymentsError } = await supabase.from('invoice_payments').select('amount').eq('invoice_id', id)
+      if (paymentsError) {
+        setErrorNotice('The status could not be changed. Please try again.')
+        return
+      }
+      update.paid_at = null
+      update.amount_paid = (payments || []).reduce((sum, p) => sum + Number(p.amount || 0), 0)
+    }
     const { error } = await supabase.from('invoices').update(update).eq('id', id)
     if (error) {
       setErrorNotice('The status could not be changed. Please try again.')

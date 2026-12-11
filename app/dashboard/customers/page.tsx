@@ -1,5 +1,6 @@
 'use client'
 
+import { useLiveTick } from '@/lib/use-live'
 import React, { useEffect, useMemo, useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
@@ -133,6 +134,7 @@ export default function CustomersPage() {
   }, [loading, customers, reviewClicks, totalPlatforms])
 
 
+  const live = useLiveTick(['customers', 'jobs', 'review_clicks'])
   useEffect(() => {
     async function load() {
       const {
@@ -188,6 +190,11 @@ export default function CustomersPage() {
           .single(),
       ])
 
+      if (customersRes.error || clicksRes.error) {
+        setLoading(false)
+        return
+      }
+
       setCustomers(customersRes.data || [])
 
       const uniqueClicks: Record<string, Set<string>> = {}
@@ -217,7 +224,7 @@ export default function CustomersPage() {
     }
 
     load()
-  }, [router])
+  }, [router, live])
 
   function statusPill(jobs: any[]) {
     if (!jobs?.length) return { label: 'No jobs' }
@@ -321,20 +328,20 @@ export default function CustomersPage() {
       trend: monthlyTrend(customers, c => c.created_at),
       value: stats.totalCustomers,
       sub: 'in your CRM',
-      onClick: () => router.push('/dashboard/customers'),
+      onClick: () => setStatusTab('all'),
     },
     {
       label: 'Total Jobs',
       trend: monthlyTrend(customers.flatMap((c: any) => c.jobs || []), (j: any) => j.created_at),
       value: stats.totalUnits,
       sub: 'linked to profiles',
-      onClick: () => router.push('/dashboard/customers'),
+      onClick: () => router.push('/dashboard/jobs'),
     },
     {
       label: 'Due Soon',
       value: stats.dueSoon,
       sub: 'need attention',
-      onClick: () => router.push('/dashboard/jobs'),
+      onClick: () => router.push('/dashboard/schedule?filter=due_soon'),
     },
     {
       label: 'Review Clicks',
@@ -343,7 +350,7 @@ export default function CustomersPage() {
         totalPlatforms > 0
           ? `${totalPlatforms} platform${totalPlatforms === 1 ? '' : 's'}`
           : 'No platforms',
-      onClick: () => router.push('/dashboard/customers'),
+      onClick: () => router.push('/dashboard/qrcodes'),
     },
   ]
 
@@ -473,7 +480,7 @@ export default function CustomersPage() {
               const t = soon ? timingText(soon) : null
               const first = jobsList[0]
               const unit = first ? `${first.brand || ''} ${first.model || ''}`.trim() : ''
-              const timingColor = label === 'Overdue' ? '#B91C1C' : label === 'Due soon' ? '#92400E' : TEAL_DARK
+              const timingColor = label === 'Overdue' ? '#B91C1C' : label === 'Due soon' ? TEXT : TEAL_DARK
               return (
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 32 }}>

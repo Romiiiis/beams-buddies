@@ -1,5 +1,6 @@
 'use client'
 
+import { useLinkParam, useLiveTick } from '@/lib/use-live'
 import React, { useEffect, useMemo, useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import dynamic from 'next/dynamic'
@@ -122,12 +123,10 @@ function JobDrawer({
     flexShrink: 0,
   }
 
-  const days = (() => {
-    if (!form.install_date) return null
-    const d = new Date(form.install_date)
-    d.setMonth(d.getMonth() + Number(form.service_interval_months || 0))
-    return Math.ceil((d.getTime() - Date.now()) / 86400000)
-  })()
+  // The saved date unless the install date or interval is being changed
+  const unchanged = form.install_date === String(job.install_date || '').slice(0, 10) && Number(form.service_interval_months) === Number(job.service_interval_months || 12)
+  const shown = unchanged ? job : { install_date: form.install_date, service_interval_months: form.service_interval_months }
+  const days = daysUntilService(shown)
 
   // The customer's other properties, fetched only when the job is opened for editing
   useEffect(() => {
@@ -151,12 +150,8 @@ function JobDrawer({
   const serviceTone: StatusTone = days === null ? 'muted' : isOverdue ? 'danger' : isDueSoon ? 'warn' : 'success'
   const serviceLabel = isOverdue ? `Overdue by ${Math.abs(days!)} days` : isDueSoon ? `Due in ${days} days` : days !== null ? `${days} days away` : '—'
 
-  const nextServiceDate = (() => {
-    if (!form.install_date) return '—'
-    const d = new Date(form.install_date)
-    d.setMonth(d.getMonth() + Number(form.service_interval_months || 0))
-    return d.toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' })
-  })()
+  const nextDue = nextServiceDate(shown)
+  const nextDueText = nextDue ? nextDue.toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' }) : '—'
 
   async function saveJob() {
     setSaving(true)
@@ -176,10 +171,10 @@ function JobDrawer({
       site_id: form.site_id || null,
     }
 
-    const { error } = await supabase.from('jobs').update(payload).eq('id', job.id)
+    const { data: stored, error } = await supabase.from('jobs').update(payload).eq('id', job.id).select('next_service_date').single()
 
     if (!error) {
-      const updated = { ...job, ...payload, customer_sites: form.site_id ? siteOptions.find(s => s.id === form.site_id) || null : null }
+      const updated = { ...job, ...payload, next_service_date: stored?.next_service_date ?? job.next_service_date, customer_sites: form.site_id ? siteOptions.find(s => s.id === form.site_id) || null : null }
       onSaved(updated)
       setEditing(false)
       setSaved(true)
@@ -302,7 +297,7 @@ function JobDrawer({
                         ? new Date(form.install_date).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' })
                         : '—',
                     },
-                    { label: 'Next service', value: nextServiceDate },
+                    { label: 'Next service', value: nextDueText },
                     { label: 'Interval', value: form.service_interval_months ? `Every ${form.service_interval_months} months` : '—' },
                     { label: 'Reminder', value: form.reminder_lead_days ? `${form.reminder_lead_days} days before` : '—' },
                     {
@@ -698,6 +693,11 @@ export default function JobsPage() {
   }, [loading, jobs])
 
 
+  const live = useLiveTick(['jobs', 'customers'])
+  useLinkParam('tab', jobs, tab => {
+    setStatusTab(tab)
+    return true
+  })
   useEffect(() => {
     async function load() {
       const {
@@ -718,16 +718,20 @@ export default function JobsPage() {
         setLoading(false)
         return
       }
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('jobs')
         .select(`*, customers ( id, first_name, last_name, phone, email, suburb, address ), customer_sites ( label, address, suburb, state, postcode )`)
         .eq('business_id', userData.business_id)
         .order('install_date', { ascending: false })
-      setJobs(data || [])
+      if (!error) setJobs(data || [])
       setLoading(false)
     }
     load()
-  }, [router])
+  }, [router, live])
+
+  useEffect(() => {
+    setSelectedJob((current: any) => (current ? jobs.find(j => j.id === current.id) || current : current))
+  }, [jobs])
 
   const { business } = useBusinessData()
   const industryConfig = getIndustry(business?.industry)
@@ -910,25 +914,25 @@ export default function JobsPage() {
       trend: monthlyTrend(jobs, j => j.created_at),
       value: jobs.length,
       sub: `${jobsDelta >= 0 ? '+' : ''}${jobsDelta}% last 30 days`,
-      onClick: () => setFilterType('all'),
+      onClick: () => { setFilterType('all'); setStatusTab('all') },
     },
     {
       label: 'Due soon',
       value: dueSoonCount,
       sub: `${dueDelta >= 0 ? '+' : ''}${dueDelta}% last 30 days`,
-      onClick: () => setFilterType('all'),
+      onClick: () => setStatusTab('due-soon'),
     },
     {
       label: 'Overdue',
       value: overdueCount,
       sub: overdueCount > 0 ? 'Needs attention' : 'All clear',
-      onClick: () => setFilterType('all'),
+      onClick: () => setStatusTab('overdue'),
     },
     {
       label: 'Customers',
       value: new Set(jobs.map(j => j.customer_id)).size,
       sub: `${customersDelta >= 0 ? '+' : ''}${customersDelta}% last 30 days`,
-      onClick: () => setFilterType('all'),
+      onClick: () => router.push('/dashboard/customers'),
     },
   ]
 
@@ -994,7 +998,7 @@ export default function JobsPage() {
             rowKey={job => job.id}
             loading={loading}
             loadingText="Loading jobs..."
-            emptyText="No jobs yet. Add your first job or convert a lead to get started."
+            emptyText={jobs.length ? 'No jobs match this filter.' : 'No jobs yet. Add your first job or convert a lead to get started.'}
             onRowClick={job => setSelectedJob(job)}
             rowActions={() => [{ label: 'View / edit job', onClick: job => setSelectedJob(job) }]}
             tabs={statusTabs}

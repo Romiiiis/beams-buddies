@@ -68,7 +68,7 @@ const note = (tone: 'warn' | 'info'): React.CSSProperties => ({
   lineHeight: 1.5,
   borderRadius: 10,
   padding: '10px 12px',
-  ...(tone === 'warn' ? { color: '#92400E', background: '#FFFBEB', border: '1px solid #FDE68A' } : { color: TEXT2, background: '#F8FAFC', border: '1px solid #E8EDF2' }),
+  ...(tone === 'warn' ? { color: '#0B1220', background: '#F1F5F9', border: '1px solid #CBD5E1' } : { color: TEXT2, background: '#F8FAFC', border: '1px solid #E8EDF2' }),
 })
 
 const kindLabelOf = (k: VisitKind) => VISIT_KINDS.find(x => x.value === k)?.label || 'Visit'
@@ -758,7 +758,7 @@ export function VisitModal({ businessId, visit, defaults, prefill, customers, jo
                     Email {visit.customers?.first_name || 'the customer'} the new time when you save
                   </label>
                 )}
-                {timeChanged && !(canEmailMoved && emailMoved) && <div style={{ fontSize: 12, color: '#92400E', marginTop: 2 }}>Save the new time first, so the reminder shows it.</div>}
+                {timeChanged && !(canEmailMoved && emailMoved) && <div style={{ fontSize: 12, fontWeight: 700, color: '#0B1220', marginTop: 2 }}>Save the new time first, so the reminder shows it.</div>}
               </div>
               {reminderOk && (
                 <button type="button" onClick={emailReminder} disabled={reminding || timeChanged} style={{ ...BTN.secondary, ...BTN_SM, ...(reminding || timeChanged ? BTN.disabled : {}) }}>

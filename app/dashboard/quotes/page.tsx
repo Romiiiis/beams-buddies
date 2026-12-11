@@ -1,5 +1,6 @@
 'use client'
 
+import { useLinkParam, useLiveTick } from '@/lib/use-live'
 import React, { useEffect, useMemo, useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
@@ -31,7 +32,6 @@ const TEAL_LIGHT = '#EBFAF7'
 const RED = '#B91C1C'
 const BLUE = '#1E3A8A'
 const GREEN = '#166534'
-const AMBER = '#78350F'
 const TEXT = '#0B1220'
 const TEXT2 = '#1F2937'
 const TEXT3 = '#64748B'
@@ -199,6 +199,7 @@ export default function QuotesPage() {
   }, [loading, quotes, customers, businessInfo])
 
 
+  const live = useLiveTick(['quotes', 'customers'])
   useEffect(() => {
     async function load() {
       const {
@@ -249,6 +250,11 @@ export default function QuotesPage() {
         supabase.from('businesses').select('*').eq('id', userData.business_id).single(),
       ])
 
+      if (quotesRes.error || customersRes.error) {
+        setLoading(false)
+        return
+      }
+
       setQuotes((quotesRes.data as Quote[]) || [])
       setCustomers(customersRes.data || [])
       setBusinessInfo(businessRes.data)
@@ -256,7 +262,13 @@ export default function QuotesPage() {
     }
 
     load()
-  }, [router])
+  }, [router, live])
+
+  useLinkParam('open', quotes, id => {
+    const found = quotes.some(q => q.id === id)
+    if (found) setViewingId(id)
+    return found
+  })
 
   useEffect(() => {
     const query = new URLSearchParams(window.location.search)

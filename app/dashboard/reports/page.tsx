@@ -1,5 +1,6 @@
 'use client'
 
+import { useLiveTick } from '@/lib/use-live'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
@@ -200,6 +201,7 @@ export default function ReportsPage() {
   const [lines, setLines] = useState<Record<string, RLine[]>>({})
   const [linesFrom, setLinesFrom] = useState<number | null>(null)
 
+  const live = useLiveTick(['jobs', 'invoices', 'quotes', 'customers'])
   useEffect(() => {
     async function load() {
       const {
@@ -224,6 +226,12 @@ export default function ReportsPage() {
         supabase.from('customers').select('id, created_at, suburb, first_name, last_name').eq('business_id', bid),
       ])
 
+      if ([jobsRes, invoicesRes, quotesRes, customersRes].some(r => r.error)) {
+        setLoading(false)
+        return
+      }
+      // What was sold is fetched again for the new rows
+      setLinesFrom(null)
       setData({
         jobs: (jobsRes.data || []) as ReportData['jobs'],
         invoices: (invoicesRes.data || []) as ReportData['invoices'],
@@ -233,7 +241,7 @@ export default function ReportsPage() {
       setLoading(false)
     }
     load()
-  }, [router])
+  }, [router, live])
 
   const now = useMemo(() => new Date(), [])
   const earliest = useMemo(() => earliestDate(data), [data])

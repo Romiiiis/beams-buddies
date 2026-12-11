@@ -1,5 +1,6 @@
 'use client'
 
+import { useLiveTick } from '@/lib/use-live'
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import dynamic from 'next/dynamic'
@@ -62,6 +63,9 @@ export default function CalendarPage() {
   const [removeTarget, setRemoveTarget] = useState<ToBookRow | null>(null)
   const [toast, setToast] = useState('')
   const [tick, setTick] = useState(0)
+  // Enquiries marked Booked on the Leads page sit on the calendar too, until they are turned into a job
+  const [bookedLeads, setBookedLeads] = useState<Visit[]>([])
+  const live = useLiveTick(['job_visits', 'jobs', 'customers', 'to_book', 'leads'])
 
   // A phone has no separate day view: its week strip already shows one day at a time
   const mode: Mode = isMobile && view === 'day' ? 'week' : view
@@ -121,6 +125,71 @@ export default function CalendarPage() {
     setStaff((data as StaffMember[]) || [])
   }, [businessId])
 
+  // Customers and equipment changed elsewhere
+  useEffect(() => {
+    if (!businessId || !live) return
+    Promise.all([
+      supabase.from('customers').select('id, first_name, last_name, suburb').eq('business_id', businessId).order('first_name'),
+      supabase.from('jobs').select('id, customer_id, site_id, brand, model, equipment_type, next_service_date, install_date, service_interval_months').eq('business_id', businessId),
+    ]).then(([cu, jb]) => {
+      if (cu.data) setCustomers(cu.data)
+      if (jb.data) setJobs(jb.data)
+    })
+  }, [businessId, live])
+
+  useEffect(() => {
+    if (!businessId) return
+    supabase
+      .from('leads')
+      .select('id, customer_name, phone_number, suburb, job_type, preferred_date, preferred_start_time')
+      .eq('business_id', businessId)
+      .eq('status', 'booked')
+      .not('preferred_date', 'is', null)
+      .then(({ data }) => {
+        if (!data) return
+        setBookedLeads(
+          data.map((l: any) => {
+            const start = new Date(`${String(l.preferred_date).slice(0, 10)}T${String(l.preferred_start_time || '09:00').slice(0, 5)}:00`)
+            const job = l.job_type ? String(l.job_type).replace(/_/g, ' ') : ''
+            return {
+              id: `lead:${l.id}`,
+              business_id: businessId,
+              job_id: null,
+              customer_id: null,
+              staff_id: null,
+              title: job ? `Booked enquiry · ${job}` : 'Booked enquiry',
+              kind: 'other',
+              start_at: start.toISOString(),
+              end_at: new Date(start.getTime() + 3600000).toISOString(),
+              status: 'scheduled',
+              notes: null,
+              customers: { first_name: l.customer_name, last_name: '', phone: l.phone_number, suburb: l.suburb },
+            } as Visit
+          })
+        )
+      })
+  }, [businessId, live])
+
+  // A link to one visit (from a notification or the dashboard) opens it on its day
+  useEffect(() => {
+    if (!businessId) return
+    const id = new URLSearchParams(window.location.search).get('visit')
+    if (!id) return
+    window.history.replaceState(null, '', window.location.pathname)
+    supabase
+      .from('job_visits')
+      .select(VISIT_SELECT)
+      .eq('id', id)
+      .eq('business_id', businessId)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!data) return
+        const v = data as unknown as Visit
+        setAnchor(startOfDay(new Date(v.start_at)))
+        setEditing(v)
+      })
+  }, [businessId])
+
   // Visits on screen
   useEffect(() => {
     if (!businessId) return
@@ -133,13 +202,13 @@ export default function CalendarPage() {
       .lt('start_at', rangeEnd.toISOString())
       .order('start_at')
       .then(({ data }) => {
-        if (!cancelled) setVisits((data as unknown as Visit[]) || [])
+        if (!cancelled && data) setVisits(data as unknown as Visit[])
       })
     return () => {
       cancelled = true
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [businessId, rangeKey, tick])
+  }, [businessId, rangeKey, tick, live])
 
   // Numbers for the strip, late visits, days off, the to-be-booked list, and which equipment already has a visit coming
   useEffect(() => {
@@ -151,7 +220,9 @@ export default function CalendarPage() {
       head().gte('start_at', today.toISOString()).lt('start_at', addDays(today, 1).toISOString()),
       head().gte('start_at', startOfWeek(today).toISOString()).lt('start_at', addDays(startOfWeek(today), 7).toISOString()),
       head().is('staff_id', null).not('status', 'in', '(completed)').gte('start_at', today.toISOString()),
-    ]).then(([a, b, c]) => setCounts({ today: a.count || 0, week: b.count || 0, unassigned: c.count || 0 }))
+    ]).then(([a, b, c]) => {
+      if (!a.error && !b.error && !c.error) setCounts({ today: a.count || 0, week: b.count || 0, unassigned: c.count || 0 })
+    })
 
     supabase
       .from('job_visits')
@@ -162,7 +233,7 @@ export default function CalendarPage() {
       .gte('end_at', addDays(today, -60).toISOString())
       .order('start_at', { ascending: false })
       .limit(100)
-      .then(({ data }) => setLateVisits(((data as unknown as Visit[]) || []).filter(v => isLate(v))))
+      .then(({ data }) => data && setLateVisits((data as unknown as Visit[]).filter(v => isLate(v))))
 
     supabase
       .from('staff_time_off')
@@ -170,14 +241,14 @@ export default function CalendarPage() {
       .eq('business_id', businessId)
       .gte('end_date', addDays(today, -30).toISOString().slice(0, 10))
       .order('start_date')
-      .then(({ data }) => setTimeOff((data as TimeOff[]) || []))
+      .then(({ data }) => data && setTimeOff(data as TimeOff[]))
 
     supabase
       .from('to_book')
       .select('*, customers(first_name, last_name, suburb)')
       .eq('business_id', businessId)
       .order('created_at')
-      .then(({ data }) => setToBook((data as unknown as ToBookRow[]) || []))
+      .then(({ data }) => data && setToBook(data as unknown as ToBookRow[]))
 
     supabase
       .from('job_visits')
@@ -186,8 +257,8 @@ export default function CalendarPage() {
       .not('job_id', 'is', null)
       .in('status', ['scheduled', 'on_the_way', 'in_progress'])
       .gte('end_at', nowIso)
-      .then(({ data }) => setBookedJobIds(new Set((data || []).map((r: any) => r.job_id as string))))
-  }, [businessId, tick])
+      .then(({ data }) => data && setBookedJobIds(new Set(data.map((r: any) => r.job_id as string))))
+  }, [businessId, tick, live])
 
   const activeStaff = staff.filter(s => s.active)
   const staffById = useMemo(() => new Map(staff.map(s => [s.id, s])), [staff])
@@ -204,13 +275,22 @@ export default function CalendarPage() {
       .map(({ j, days }) => ({ jobId: j.id, customerId: j.customer_id, name: customerName(customerById.get(j.customer_id)) || 'Customer', equipment: [j.brand, j.model].filter(Boolean).join(' ') || 'Equipment', days: days as number }))
   }, [jobs, bookedJobIds, toBook, customerById])
 
+  // rangeKey stands for the two range dates
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const shownVisits = useMemo(() => [...visits, ...bookedLeads.filter(v => +new Date(v.start_at) >= +rangeStart && +new Date(v.start_at) < +rangeEnd)], [visits, bookedLeads, rangeKey])
+
+  function openVisit(v: Visit) {
+    if (v.id.startsWith('lead:')) router.push(`/dashboard/leads?open=${v.id.slice(5)}`)
+    else setEditing(v)
+  }
+
   const view_: GridVisit[] = useMemo(
     () =>
-      visits.map(v => {
+      shownVisits.map(v => {
         const s = v.staff_id ? staffById.get(v.staff_id) : undefined
         return { v, colour: s?.colour || UNASSIGNED, staffName: s?.name || null, customer: customerName(v.customers) }
       }),
-    [visits, staffById]
+    [shownVisits, staffById]
   )
 
   const matchesFilter = (v: Visit) => filter === 'all' || (filter === 'unassigned' ? !v.staff_id : v.staff_id === filter)
@@ -259,7 +339,7 @@ export default function CalendarPage() {
         }
       })
     }
-    const dayVisits = visits.filter(v => sameDay(new Date(v.start_at), anchor))
+    const dayVisits = shownVisits.filter(v => sameDay(new Date(v.start_at), anchor))
     const cols: GridColumn[] = []
     const shown = filter === 'all' ? activeStaff : filter === 'unassigned' ? [] : staff.filter(s => s.id === filter)
     shown.forEach(s => cols.push({ key: s.id, title: s.name, subtitle: s.phone || undefined, date: anchor, staffId: s.id, accent: s.colour, today: sameDay(anchor, today), hours: hoursFor(s, anchor) }))
@@ -275,7 +355,7 @@ export default function CalendarPage() {
     }
     return cols
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, anchor, staff, visits, filter, timeOff])
+  }, [mode, anchor, staff, shownVisits, filter, timeOff])
 
   const visitsFor = (col: GridColumn): GridVisit[] =>
     mode === 'week'
@@ -318,10 +398,15 @@ export default function CalendarPage() {
     ? [{ value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }]
     : [{ value: 'day', label: 'Day' }, { value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }]
 
+  const todayStart = startOfDay(new Date())
+  const leadsBetween = (from: Date, to: Date) => bookedLeads.filter(v => +new Date(v.start_at) >= +from && +new Date(v.start_at) < +to).length
+  const todayCount = counts.today + leadsBetween(todayStart, addDays(todayStart, 1))
+  const weekCount = counts.week + leadsBetween(startOfWeek(todayStart), addDays(startOfWeek(todayStart), 7))
+
   const strip = [
     ...(lateVisits.length > 0 ? [{ label: 'Late', value: lateVisits.length, sub: lateVisits.length === 1 ? 'visit to close' : 'visits to close', onClick: () => setShowLate(true) }] : []),
-    { label: 'Today', value: counts.today, sub: counts.today === 1 ? 'visit' : 'visits' },
-    { label: 'This week', value: counts.week, sub: 'visits booked' },
+    { label: 'Today', value: todayCount, sub: todayCount === 1 ? 'visit' : 'visits' },
+    { label: 'This week', value: weekCount, sub: 'visits booked' },
     { label: 'Unassigned', value: counts.unassigned, sub: 'need a technician' },
     { label: 'Team', value: activeStaff.length, sub: activeStaff.length === 1 ? 'technician' : 'technicians' },
   ].slice(0, 4)
@@ -394,12 +479,12 @@ export default function CalendarPage() {
           {mode === 'month' ? (
             <MonthGrid
               anchor={anchor}
-              visits={visits}
+              visits={shownVisits}
               staffById={staffById}
               matches={matchesFilter}
               compact={isMobile}
               onPickDay={pickDay}
-              onOpen={v => setEditing(v)}
+              onOpen={openVisit}
               onNew={d => {
                 const when = new Date(d)
                 when.setHours(9, 0, 0, 0)
@@ -407,16 +492,16 @@ export default function CalendarPage() {
               }}
             />
           ) : !isMobile ? (
-            <TimeGrid columns={columns} visitsFor={visitsFor} onOpen={v => setEditing(v)} onCreate={(col, when) => startVisit(when, col.staffId ?? null)} />
+            <TimeGrid columns={columns} visitsFor={visitsFor} onOpen={openVisit} onCreate={(col, when) => startVisit(when, col.staffId ?? null)} />
           ) : (
             <Agenda
               weekStart={weekStart}
               anchor={anchor}
               onPickDay={setAnchor}
-              visits={visits}
+              visits={shownVisits}
               staffById={staffById}
               matches={matchesFilter}
-              onOpen={v => setEditing(v)}
+              onOpen={openVisit}
               onNew={() => startVisit(anchor, filterStaff)}
             />
           )}

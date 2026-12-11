@@ -167,7 +167,7 @@ export function RepeatFields({ value, onChange, start, allowNone = true }: Props
           </div>
 
           {preview && (
-            <div style={{ fontSize: 13, lineHeight: 1.5, color: preview.warn ? '#92400E' : '#475569', background: preview.warn ? '#FFFBEB' : '#F8FAFC', border: `1px solid ${preview.warn ? '#FDE68A' : '#E8EDF2'}`, borderRadius: 10, padding: '10px 12px' }}>
+            <div style={{ fontSize: 13, lineHeight: 1.5, color: preview.warn ? '#0B1220' : '#475569', background: preview.warn ? '#F1F5F9' : '#F8FAFC', border: `1px solid ${preview.warn ? '#CBD5E1' : '#E8EDF2'}`, borderRadius: 10, padding: '10px 12px' }}>
               {preview.text}
             </div>
           )}

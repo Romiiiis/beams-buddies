@@ -1,5 +1,6 @@
 'use client'
 
+import { useLiveTick } from '@/lib/use-live'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
@@ -9,7 +10,7 @@ import { readCache, writeCache } from '@/lib/page-cache'
 // customer booked online, a new enquiry. It reads straight from the data (no extra table). What counts as "new" is
 // everything since you last looked, remembered on this device.
 
-type Item = { id: string; at: number; title: string; sub: string; href: string; kind: 'paid' | 'quote' | 'booking' | 'lead' }
+type Item = { id: string; at: number; title: string; sub: string; href: string; kind: 'paid' | 'card' | 'quote' | 'booking' | 'lead' }
 
 const TEXT = '#0B1220'
 const MUTED = '#64748B'
@@ -33,30 +34,37 @@ function ago(ms: number) {
 
 async function loadItems(): Promise<Item[]> {
   const since = Date.now() - DAYS * 86400000
-  const [paid, quotes, bookings, leads] = await Promise.all([
+  const [paid, quotes, bookings, leads, cards] = await Promise.all([
     supabase.from('invoices').select('id, invoice_number, total, amount_paid, payment_reported_at, customers(first_name, last_name)').not('payment_reported_at', 'is', null).neq('status', 'paid').order('payment_reported_at', { ascending: false }).limit(15),
     supabase.from('quotes').select('id, quote_number, status, responded_at, responded_name, customers(first_name, last_name)').not('responded_at', 'is', null).order('responded_at', { ascending: false }).limit(10),
     supabase.from('job_visits').select('id, start_at, created_at, customers(first_name, last_name)').eq('notes', 'Booked online by the customer').order('created_at', { ascending: false }).limit(10),
     supabase.from('leads').select('id, customer_name, created_at, job_type').eq('status', 'pending').order('created_at', { ascending: false }).limit(10),
+    supabase.from('invoice_payments').select('id, invoice_id, amount, created_at, invoices(invoice_number, customers(first_name, last_name))').eq('method', 'card').order('created_at', { ascending: false }).limit(10),
   ])
+  // Better to keep the last list than to show half of one
+  if ([paid, quotes, bookings, leads, cards].some(r => r.error)) throw new Error('notifications unavailable')
   const out: Item[] = []
   for (const i of (paid.data as any[]) || []) {
     const at = new Date(i.payment_reported_at).getTime()
-    out.push({ id: `paid:${i.id}`, at, kind: 'paid', title: `${nm(i.customers)} says they have paid`, sub: `${i.invoice_number} · ${money(Math.max(0, Number(i.total) - Number(i.amount_paid || 0)))} · ${ago(at)}`, href: '/dashboard/invoices' })
+    out.push({ id: `paid:${i.id}`, at, kind: 'paid', title: `${nm(i.customers)} says they have paid`, sub: `${i.invoice_number} · ${money(Math.max(0, Number(i.total) - Number(i.amount_paid || 0)))} · ${ago(at)}`, href: `/dashboard/invoices?open=${i.id}` })
+  }
+  for (const c of (cards.data as any[]) || []) {
+    const at = new Date(c.created_at).getTime()
+    out.push({ id: `card:${c.id}`, at, kind: 'card', title: `${nm(c.invoices?.customers)} paid by card`, sub: `${c.invoices?.invoice_number || 'Invoice'} · ${money(c.amount)} · ${ago(at)}`, href: `/dashboard/invoices?open=${c.invoice_id}` })
   }
   for (const q of (quotes.data as any[]) || []) {
     const at = new Date(q.responded_at).getTime()
     const verb = q.status === 'accepted' ? 'accepted' : q.status === 'declined' ? 'declined' : 'replied to'
-    out.push({ id: `quote:${q.id}:${q.status}`, at, kind: 'quote', title: `${q.responded_name || nm(q.customers)} ${verb} quote ${q.quote_number}`, sub: ago(at), href: '/dashboard/quotes' })
+    out.push({ id: `quote:${q.id}:${q.status}`, at, kind: 'quote', title: `${q.responded_name || nm(q.customers)} ${verb} quote ${q.quote_number}`, sub: ago(at), href: `/dashboard/quotes?open=${q.id}` })
   }
   for (const v of (bookings.data as any[]) || []) {
     const at = new Date(v.created_at).getTime()
     const when = new Date(v.start_at).toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).replace(',', '')
-    out.push({ id: `booking:${v.id}`, at, kind: 'booking', title: `${nm(v.customers)} booked online`, sub: `${when} · ${ago(at)}`, href: '/dashboard/calendar' })
+    out.push({ id: `booking:${v.id}`, at, kind: 'booking', title: `${nm(v.customers)} booked online`, sub: `${when} · ${ago(at)}`, href: `/dashboard/calendar?visit=${v.id}` })
   }
   for (const l of (leads.data as any[]) || []) {
     const at = new Date(l.created_at).getTime()
-    out.push({ id: `lead:${l.id}`, at, kind: 'lead', title: `New enquiry from ${l.customer_name || 'a caller'}`, sub: `To call back · ${ago(at)}`, href: '/dashboard/leads' })
+    out.push({ id: `lead:${l.id}`, at, kind: 'lead', title: `New enquiry from ${l.customer_name || 'a caller'}`, sub: `To call back · ${ago(at)}`, href: `/dashboard/leads?open=${l.id}` })
   }
   return out.filter(x => x.at >= since).sort((a, b) => b.at - a.at)
 }
@@ -80,6 +88,10 @@ export function NotificationBell() {
     setItems(list)
     if (uid.current) writeCache('notifications', uid.current, list)
   }, [])
+
+  // New payments, bookings and enquiries show the moment they happen
+  const live = useLiveTick(['invoices', 'quotes', 'job_visits', 'leads'])
+  useEffect(() => { if (live) refresh() }, [live, refresh])
 
   useEffect(() => {
     let timer: ReturnType<typeof setInterval>
@@ -166,7 +178,7 @@ export function NotificationBell() {
             {unread > 0 && <button type="button" onClick={markRead} style={{ border: 'none', background: 'none', color: TEAL_DARK, fontSize: 13, fontWeight: 700, cursor: 'pointer', padding: 0 }}>Mark all read</button>}
           </div>
           {shown.length === 0 ? (
-            <div style={{ padding: '26px 16px', textAlign: 'center', color: MUTED, fontSize: 14, lineHeight: 1.5 }}>You are all caught up. New payments, quote replies, online bookings and enquiries will show here.</div>
+            <div style={{ padding: '26px 16px', textAlign: 'center', color: MUTED, fontSize: 14, lineHeight: 1.5 }}>You are all caught up. Payments, quote replies, online bookings and enquiries will show here.</div>
           ) : (
             shown.map(i => {
               const dx = drag?.id === i.id ? drag.dx : 0

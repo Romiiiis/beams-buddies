@@ -48,7 +48,7 @@ export type Visit = {
 }
 
 /** Colours a technician can be given on the calendar. */
-export const STAFF_COLOURS = ['#2AA198', '#4F46E5', '#D97706', '#DB2777', '#0284C7', '#16A34A', '#9333EA', '#DC2626']
+export const STAFF_COLOURS = ['#2AA198', '#4F46E5', '#0F766E', '#DB2777', '#0284C7', '#16A34A', '#9333EA', '#DC2626']
 
 export const VISIT_KINDS: { value: VisitKind; label: string }[] = [
   { value: 'service', label: 'Service' },
@@ -58,7 +58,7 @@ export const VISIT_KINDS: { value: VisitKind; label: string }[] = [
   { value: 'other', label: 'Other' },
 ]
 
-// Each status is shown as a dot and plain words (see components/Status.tsx): slate while waiting, amber while under way, teal when done, grey when cancelled
+// Each status is shown as a dot and plain words (see components/Status.tsx): slate while waiting, black while under way, teal when done, grey when cancelled
 export const VISIT_STATUS: Record<VisitStatus, { label: string; tone: 'neutral' | 'warn' | 'success' | 'muted' }> = {
   scheduled: { label: 'Scheduled', tone: 'neutral' },
   on_the_way: { label: 'On the way', tone: 'warn' },

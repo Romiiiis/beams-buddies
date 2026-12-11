@@ -1,5 +1,7 @@
 'use client'
 
+import { useLiveTick } from '@/lib/use-live'
+import { parseDateLocal } from '@/lib/service'
 import React, { useEffect, useMemo, useState, useCallback } from 'react'
 import { isOverdue as invoiceIsOverdue, owing as invoiceOwing } from '@/lib/report-data'
 import { useRouter } from 'next/navigation'
@@ -32,14 +34,6 @@ const WHITE      = '#FFFFFF'
 const FONT       = 'var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
 
 // ── Helpers ────────────────────────────────────────────────────────────────
-
-function parseDateLocal(raw: string | null | undefined): Date | null {
-  if (!raw) return null
-  const s = String(raw).slice(0, 10)
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return null
-  const [y, m, d] = s.split('-').map(Number)
-  return new Date(y, m - 1, d)
-}
 
 function startOfDay(d: Date): Date {
   const c = new Date(d); c.setHours(0, 0, 0, 0); return c
@@ -404,6 +398,7 @@ export default function DashboardPage() {
     setLoading(false)
   }, [])
 
+  const live = useLiveTick(['customers', 'jobs', 'invoices', 'leads', 'job_visits'])
   useCachedStart<any>('dashboard', cached => paint(cached.c, cached.jobs, cached.invoices, cached.leads, cached.visits))
 
   useEffect(() => {
@@ -436,16 +431,17 @@ export default function DashboardPage() {
         // Booked visits from the Leads board also belong on the calendar
         supabase.from('leads').select('id, customer_name, phone_number, suburb, job_type, status, preferred_date, preferred_start_time').eq('status', 'booked').not('preferred_date', 'is', null),
         // Scheduled visits from the Calendar (technicians)
-        supabase.from('job_visits').select('id, title, kind, status, start_at, customers(first_name, last_name, suburb, phone), staff_members(name)').eq('business_id', bid).neq('status', 'cancelled').gte('start_at', visitFrom).lt('start_at', visitTo),
+        supabase.from('job_visits').select('id, job_id, title, kind, status, start_at, customers(first_name, last_name, suburb, phone), staff_members(name)').eq('business_id', bid).neq('status', 'cancelled').gte('start_at', visitFrom).lt('start_at', visitTo),
       ])
 
+      if ([customersRes, jobsRes, invoicesRes, leadsRes, visitsRes].some(r => r.error)) return
       const freshJobs: any[] = jobsRes.data || []
       const freshInvoices: any[] = invoicesRes.data || []
       paint(customersRes.data?.length || 0, freshJobs, freshInvoices, leadsRes.data || [], visitsRes.data || [])
       writeCache('dashboard', session.user.id, { c: customersRes.data?.length || 0, jobs: freshJobs, invoices: freshInvoices, leads: leadsRes.data || [], visits: visitsRes.data || [] })
     }
     load()
-  }, [router, paint])
+  }, [router, paint, live])
 
   const now            = new Date()
   const startCurrMonth = new Date(now.getFullYear(), now.getMonth(), 1)
@@ -480,9 +476,11 @@ export default function DashboardPage() {
   // Everything that is booked: services falling due plus booked visits from Leads
   const calendarItems = useMemo<CalItem[]>(() => {
     const out: CalItem[] = []
+    // A unit with a visit booked that day is listed once, as the visit
+    const visited = new Set(allVisits.filter(v => v.job_id).map(v => `${v.job_id}:${toYMD(new Date(v.start_at))}`))
     allJobs.forEach(job => {
       const d = nextServiceDate(job)
-      if (!d) return
+      if (!d || visited.has(`${job.id}:${toYMD(d)}`)) return
       out.push({
         id: `job-${job.id}`,
         kind: 'service',
@@ -507,7 +505,7 @@ export default function DashboardPage() {
         suburb: l.suburb,
         phone: l.phone_number,
         time: l.preferred_start_time ? String(l.preferred_start_time).slice(0, 5) : null,
-        href: '/dashboard/leads',
+        href: `/dashboard/leads?open=${l.id}`,
       })
     })
     allVisits.forEach(v => {
@@ -524,7 +522,7 @@ export default function DashboardPage() {
         suburb: v.customers?.suburb,
         phone: v.customers?.phone,
         time: `${String(start.getHours()).padStart(2, '0')}:${String(start.getMinutes()).padStart(2, '0')}`,
-        href: '/dashboard/calendar',
+        href: `/dashboard/calendar?visit=${v.id}`,
       })
     })
     return out
@@ -534,6 +532,9 @@ export default function DashboardPage() {
     () => calendarItems.filter(i => i.dateKey === todayKey).sort((a, b) => (a.time || '99').localeCompare(b.time || '99')),
     [calendarItems, todayKey]
   )
+  // "Booked" means someone is going there; a service falling due is only a reminder
+  const bookedToday = todayItems.filter(i => i.kind !== 'service').length
+  const dueToday = todayItems.length - bookedToday
 
   if (loading) return (
     <div style={{ display: 'flex', minHeight: '100vh', background: BG, fontFamily: FONT }}>
@@ -545,8 +546,8 @@ export default function DashboardPage() {
   const statChips = [
     { label: 'Total Customers', value: stats.customers,  danger: false,              icon: <IconUsers size={13} />,       onClick: () => router.push('/dashboard/customers') },
     { label: 'Upcoming Jobs',   value: scheduledCount,   danger: false,              icon: <IconCalendar size={13} />,    onClick: () => router.push('/dashboard/jobs') },
-    { label: 'Jobs Today',      value: todayItems.length,  danger: false,              icon: <IconClock size={13} />,       onClick: () => router.push('/dashboard/calendar') },
-    { label: 'Overdue Jobs',    value: stats.overdue,    danger: stats.overdue > 0,  icon: <IconAlertCircle size={13} />, onClick: () => router.push('/dashboard/jobs') },
+    { label: 'Jobs Today',      value: bookedToday,  danger: false,              icon: <IconClock size={13} />,       onClick: () => router.push('/dashboard/calendar') },
+    { label: 'Overdue Jobs',    value: stats.overdue,    danger: stats.overdue > 0,  icon: <IconAlertCircle size={13} />, onClick: () => router.push('/dashboard/jobs?tab=overdue') },
   ]
 
   // Metric cards (row 2)
@@ -683,7 +684,7 @@ export default function DashboardPage() {
                     <div style={{ fontSize: '13px', fontWeight: 800, color: TEXT }}>Today&apos;s schedule</div>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <span style={{ fontSize: '11px', fontWeight: 700, color: TEXT3 }}>{todayItems.length} booked</span>
+                    <span style={{ fontSize: '11px', fontWeight: 700, color: TEXT3 }}>{bookedToday} booked{dueToday > 0 ? ` · ${dueToday} due` : ''}</span>
                     <HeaderToolbar size="sm" items={[{ label: 'Full calendar', icon: <AppIcon name="calendar" size={14} />, onClick: () => router.push('/dashboard/calendar') }]} />
                   </div>
                 </div>
@@ -778,7 +779,7 @@ export default function DashboardPage() {
                   const isOverdue = invoiceIsOverdue(inv, new Date())
                   const amt       = Math.max(0, Number(inv.total || 0) - Number(inv.amount_paid || 0))
                   return (
-                    <div key={inv.id || i} onClick={() => router.push('/dashboard/invoices')}
+                    <div key={inv.id || i} onClick={() => router.push(`/dashboard/invoices?open=${inv.id}`)}
                       style={{ display: 'grid', gridTemplateColumns: '1fr auto', cursor: 'pointer', borderBottom: `1px solid ${BORDER}`, transition: 'background 0.12s', overflow: 'hidden' }}
                       onMouseEnter={e => ((e.currentTarget as HTMLDivElement).style.background = TEAL_LIGHT)}
                       onMouseLeave={e => ((e.currentTarget as HTMLDivElement).style.background = WHITE)}

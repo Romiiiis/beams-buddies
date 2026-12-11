@@ -3,7 +3,7 @@
 import React from 'react'
 
 // One quiet way to show a status everywhere: a small coloured dot and plain dark text, with no tinted background.
-// Colour is kept for what matters: teal for good, amber for "look at this", red for a problem, slate for "waiting",
+// Colour is kept for what matters: teal for good, black for "look at this", red for a problem, slate for "waiting",
 // pale grey for inactive.
 
 export type StatusTone = 'success' | 'brand' | 'warn' | 'danger' | 'neutral' | 'info' | 'muted'
@@ -11,7 +11,7 @@ export type StatusTone = 'success' | 'brand' | 'warn' | 'danger' | 'neutral' | '
 export const STATUS_DOT: Record<StatusTone, string> = {
   success: '#2AA198',
   brand: '#2AA198',
-  warn: '#D98E04',
+  warn: '#0B1220',
   danger: '#D64545',
   neutral: '#64748B',
   info: '#64748B',

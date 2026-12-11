@@ -1,5 +1,6 @@
 'use client'
 
+import { useLinkParam, useLiveTick } from '@/lib/use-live'
 import React, { useEffect, useMemo, useState, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
@@ -101,7 +102,7 @@ function pctChange(current: number, previous: number) {
   return Math.round(((current - previous) / previous) * 100)
 }
 
-// A lead's status is one quiet dot and a few words: teal when it went well, amber when it needs a call, red when it was a dead end
+// A lead's status is one quiet dot and a few words: teal when it went well, black when it needs a call, red when it was a dead end
 const STATUS_CONFIG: Record<string, { label: string; tone: StatusTone }> = {
   booked: { label: 'Booked in', tone: 'success' },
   pending: { label: 'To call back', tone: 'warn' },
@@ -577,6 +578,12 @@ export default function LeadsPage() {
   }, [loading, leads])
 
 
+  const live = useLiveTick(['leads'])
+  useLinkParam('open', leads, id => {
+    const found = leads.find(l => l.id === id)
+    if (found) setSelectedLead(found)
+    return !!found
+  })
   useEffect(() => {
     async function load() {
       const {
@@ -609,17 +616,17 @@ export default function LeadsPage() {
 
       setBusinessId(userData.business_id)
 
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('leads')
         .select('*')
         .order('created_at', { ascending: false })
 
-      setLeads(data || [])
+      if (!error) setLeads(data || [])
       setLoading(false)
     }
 
     load()
-  }, [router])
+  }, [router, live])
 
   const filtered = useMemo(() => {
     return leads.filter(l => {

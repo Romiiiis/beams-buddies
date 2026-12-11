@@ -1,6 +1,8 @@
 'use client'
 
-import React, { useEffect, useMemo, useState, use } from 'react'
+import { useLiveTick } from '@/lib/use-live'
+import { removeFilesForVisits } from '@/lib/photo-client'
+import React, { useEffect, useMemo, useRef, useState, use } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { PageSkeleton } from '@/components/Skeleton'
@@ -19,12 +21,12 @@ import { TagEditor, TagList, cleanTags } from '@/components/TagEditor'
 import { Status, type StatusTone } from '@/components/Status'
 import { customerAddress, type Site } from '@/lib/schedule'
 import { useIsMobile } from '@/lib/use-is-mobile'
+import { money } from '@/lib/format'
 
 const TEAL = '#2AA198'
 const TEAL_DARK = '#1F857C'
 const TEAL_LIGHT = '#EBFAF7'
 const RED = '#B91C1C'
-const AMBER = '#92400E'
 const TEXT = '#0B1220'
 const TEXT2 = '#1F2937'
 const TEXT3 = '#64748B'
@@ -121,6 +123,9 @@ function IconClock({ size = 16 }: { size?: number }) {
 }
 
 
+const SERVICE_NAMES: Record<string, string> = { service: 'Service', annual_clean: 'Annual clean', filter_check: 'Filter check', repair: 'Repair', warranty_claim: 'Warranty claim', other: 'Other' }
+const serviceName = (type?: string | null) => SERVICE_NAMES[type || ''] || 'Service'
+
 export default function CustomerDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
   const router = useRouter()
@@ -146,7 +151,12 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
   const [sites, setSites] = useState<Site[]>([])
   const [editingSite, setEditingSite] = useState<Site | null>(null)
   const [addingSite, setAddingSite] = useState(false)
+  const editingRef = useRef<{ customer: boolean; jobId: string | null }>({ customer: false, jobId: null })
+  useEffect(() => {
+    editingRef.current = { customer: editingCustomer, jobId: editingJobId }
+  }, [editingCustomer, editingJobId])
 
+  const live = useLiveTick(['customers', 'jobs', 'review_clicks'])
   useEffect(() => {
     async function load() {
       const {
@@ -165,23 +175,29 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
         supabase.from('customer_sites').select('id, customer_id, label, address, suburb, state, postcode, notes').eq('customer_id', id).order('created_at'),
       ])
 
+      // A refresh that fails leaves what is already on screen
+      if (live && (customerRes.error || jobsRes.error || clicksRes.error || sitesRes.error)) return
+
       setCustomer(customerRes.data)
-      setCustomerForm(customerRes.data)
       setJobs(jobsRes.data || [])
       setSites((sitesRes.data as Site[]) || [])
 
-      const forms: Record<string, any> = {}
-      for (const job of jobsRes.data || []) {
-        forms[job.id] = { ...job }
-      }
-      setJobForms(forms)
+      // Anything being typed into an edit form is left alone
+      setCustomerForm((current: any) => (editingRef.current.customer ? current : customerRes.data))
+      setJobForms(current => {
+        const forms: Record<string, any> = {}
+        for (const job of jobsRes.data || []) {
+          forms[job.id] = job.id === editingRef.current.jobId && current[job.id] ? current[job.id] : { ...job }
+        }
+        return forms
+      })
 
       setReviewClicks(clicksRes.data || [])
       setLoading(false)
     }
 
     load()
-  }, [id, router])
+  }, [id, router, live])
 
   async function saveCustomer() {
     setSaving(true)
@@ -221,7 +237,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
     const f = jobForms[jobId]
     setSaveError('')
 
-    const { error } = await supabase
+    const { data: stored, error } = await supabase
       .from('jobs')
       .update({
         brand: f.brand,
@@ -238,6 +254,8 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
         site_id: f.site_id || null,
       })
       .eq('id', jobId)
+      .select('next_service_date')
+      .single()
 
     if (error) {
       setSaving(false)
@@ -245,7 +263,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
       return
     }
 
-    setJobs(prev => prev.map(j => (j.id === jobId ? { ...j, ...f } : j)))
+    setJobs(prev => prev.map(j => (j.id === jobId ? { ...j, ...f, next_service_date: stored?.next_service_date ?? j.next_service_date, service_records: j.service_records } : j)))
     setEditingJobId(null)
     setSaving(false)
     setSaved(true)
@@ -272,6 +290,16 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
 
       const { error: rcError } = await supabase.from('review_clicks').delete().eq('customer_id', id)
       if (rcError) throw new Error(`Delete review_clicks by customer: ${rcError.message}`)
+
+      // Visits still to happen would be left on the calendar with nobody attached
+      const { data: openVisits, error: visitFetchError } = await supabase.from('job_visits').select('id').eq('customer_id', id).neq('status', 'completed')
+      if (visitFetchError) throw new Error(`Fetch visits: ${visitFetchError.message}`)
+      const visitIds = (openVisits || []).map(v => v.id)
+      if (visitIds.length > 0) {
+        await removeFilesForVisits(visitIds)
+        const { error: visitError } = await supabase.from('job_visits').delete().in('id', visitIds)
+        if (visitError) throw new Error(`Delete visits: ${visitError.message}`)
+      }
 
       const { error: invError } = await supabase.from('invoices').delete().eq('customer_id', id)
       if (invError) throw new Error(`Delete invoices: ${invError.message}`)
@@ -392,32 +420,34 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
     whiteSpace: 'nowrap',
   }
 
+  const scrollTo = (anchor: string) => document.getElementById(anchor)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   const statChips = [
     {
-      label: 'Jobs completed',
+      label: 'Jobs',
       value: stats.jobs.toLocaleString('en-AU'),
       sub: 'Tracked on this customer',
-      onClick: () => router.push('/dashboard/jobs'),
+      onClick: () => scrollTo('customer-jobs'),
     },
     {
-      label: 'Service records',
+      label: 'Services done',
       value: stats.serviceRecords.toLocaleString('en-AU'),
-      sub: 'Logged visit history',
-      onClick: () => router.push('/dashboard/customers'),
+      sub: 'From finished service visits',
+      onClick: () => scrollTo('customer-jobs'),
     },
     {
-      label: 'Due soon',
-      value: stats.dueSoon.toLocaleString('en-AU'),
-      sub: 'Need attention',
-      onClick: () => router.push('/dashboard/jobs'),
+      label: stats.overdue > 0 ? 'Overdue' : 'Due soon',
+      value: (stats.overdue > 0 ? stats.overdue : stats.dueSoon).toLocaleString('en-AU'),
+      sub: stats.overdue > 0 ? `${stats.dueSoon} more due soon` : 'Within 30 days',
+      onClick: () => scrollTo('customer-jobs'),
     },
     {
       label: 'Review clicks',
       value: stats.reviewClicks.toLocaleString('en-AU'),
       sub: uniquePlatforms.length > 0 ? `${uniquePlatforms.length} platform${uniquePlatforms.length === 1 ? '' : 's'}` : 'No activity',
-      onClick: () => router.push('/dashboard/customers'),
+      onClick: () => scrollTo('customer-reviews'),
     },
   ]
+
 
   if (loading) {
     return (
@@ -730,7 +760,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
             </div>
 
             {/* Jobs card */}
-            <div style={card}>
+            <div id="customer-jobs" style={card}>
               <div
                 style={{
                   padding: '13px 18px',
@@ -1058,7 +1088,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
                             <div style={{ padding: '14px 18px 10px', ...TYPE.label }}>Service history</div>
 
                             <div style={{ display: 'grid' }}>
-                              {job.service_records.map((sr: any, srIndex: number) => (
+                              {[...job.service_records].sort((a: any, b: any) => String(b.service_date).localeCompare(String(a.service_date))).map((sr: any, srIndex: number) => (
                                 <div
                                   key={sr.id}
                                   style={{
@@ -1072,19 +1102,19 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
                                   }}
                                 >
                                   <div style={{ minWidth: 0 }}>
-                                    <div style={TYPE.titleSm}>{sr.service_type?.replace('_', ' ')}</div>
+                                    <div style={TYPE.titleSm}>{serviceName(sr.service_type)}</div>
                                     {sr.notes && <div style={{ ...TYPE.bodySm, marginTop: '4px' }}>{sr.notes}</div>}
                                   </div>
 
                                   <div style={{ textAlign: 'right', flexShrink: 0 }}>
                                     <div style={TYPE.body}>
-                                      {new Date(sr.service_date).toLocaleDateString('en-AU', {
+                                      {(parseDateLocal(sr.service_date) || new Date(sr.service_date)).toLocaleDateString('en-AU', {
                                         day: 'numeric',
                                         month: 'short',
                                         year: 'numeric',
                                       })}
                                     </div>
-                                    {sr.cost && <div style={{ ...TYPE.bodySm, marginTop: '4px' }}>${sr.cost}</div>}
+                                    {sr.cost ? <div style={{ ...TYPE.bodySm, marginTop: '4px' }}>{money(sr.cost)}</div> : null}
                                   </div>
                                 </div>
                               ))}
@@ -1102,7 +1132,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
             <CustomerEmails customer={customer} isMobile={isMobile} />
 
             {reviewClicks.length > 0 && (
-              <div style={card}>
+              <div id="customer-reviews" style={card}>
                 <div
                   style={{
                     padding: '13px 18px',
@@ -1161,7 +1191,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
           title={`Delete ${customer.first_name} ${customer.last_name}?`}
           message={
             <>
-              This will permanently delete this customer and all {jobs.length} associated job{jobs.length !== 1 ? 's' : ''}. This cannot be undone.
+              This will permanently delete this customer with their jobs ({jobs.length}), invoices, quotes and any visits still booked. Completed visits stay on the calendar. This cannot be undone.
               {deleteError && (
                 <div style={{ marginTop: 14, padding: '12px 14px', background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: 10, fontSize: 13, color: '#B91C1C', fontWeight: 500 }}>
                   {deleteError}

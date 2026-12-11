@@ -76,7 +76,7 @@ const DOT: Record<Tone, string> = { neutral: '#94A3B8', good: '#2AA198', warn: '
 const TONES: Record<Tone, { bg: string; fg: string }> = {
   neutral: { bg: '#F1F5F9', fg: '#475569' },
   good: { bg: '#EBFAF7', fg: '#1F857C' },
-  warn: { bg: '#FEF3C7', fg: '#92400E' },
+  warn: { bg: '#F1F5F9', fg: '#0F172A' },
   danger: { bg: '#FEE2E2', fg: '#B91C1C' },
 }
 

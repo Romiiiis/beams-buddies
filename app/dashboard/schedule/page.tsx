@@ -1,5 +1,6 @@
 'use client'
 
+import { useLinkParam, useLiveTick } from '@/lib/use-live'
 import React, { useEffect, useMemo, useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
@@ -24,7 +25,6 @@ const TEAL = '#2AA198'
 const TEAL_DARK = '#1F857C'
 const TEAL_LIGHT = '#EBFAF7'
 const RED = '#B91C1C'
-const AMBER = '#92400E'
 const TEXT = '#0B1220'
 const TEXT2 = '#1F2937'
 const TEXT3 = '#64748B'
@@ -182,6 +182,11 @@ export default function SchedulePage() {
   }, [loading, jobs, sender, fromDomain])
 
 
+  const live = useLiveTick(['jobs', 'customers'])
+  useLinkParam('filter', jobs, value => {
+    setFilter(value)
+    return true
+  })
   useEffect(() => {
     async function load() {
       const {
@@ -216,7 +221,7 @@ export default function SchedulePage() {
         return
       }
 
-      const [{ data }, { data: biz }] = await Promise.all([
+      const [{ data, error }, { data: biz }] = await Promise.all([
         supabase
           .from('jobs')
           .select('*, customers(first_name, last_name, email, phone, address, suburb), customer_sites(address, suburb)')
@@ -225,6 +230,11 @@ export default function SchedulePage() {
         // Business contact details for the reminder signature
         supabase.from('businesses').select('name, phone, email, logo_url, email_domain, email_domain_verified').eq('id', userData.business_id).single(),
       ])
+
+      if (error) {
+        setLoading(false)
+        return
+      }
 
       setJobs(data || [])
       if (biz) {
@@ -236,7 +246,7 @@ export default function SchedulePage() {
     }
 
     load()
-  }, [router])
+  }, [router, live])
 
   function getUrgency(job: any) {
     const t = timingText(job)

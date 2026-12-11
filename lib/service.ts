@@ -20,7 +20,7 @@ export function startOfDay(d: Date) {
 /** Parse "YYYY-MM-DD" (or an ISO timestamp) as a local calendar date, so timezones can't shift it a day. */
 export function parseDateLocal(value?: string | null): Date | null {
   if (!value) return null
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value))
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value))
   if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
   const d = new Date(value)
   return isNaN(d.getTime()) ? null : startOfDay(d)
