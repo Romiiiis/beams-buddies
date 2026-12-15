@@ -396,3 +396,16 @@ input.jb-date:not(:valid)::-webkit-datetime-edit { color: #64748B; }
 @media (hover: none) and (pointer: coarse) {
   input.jb-date { font-size: 16px; }
 }
+
+/* A solid strip behind the phone's clock and battery, so the system has nothing to blur there (the page scrolls under it) */
+body::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: env(safe-area-inset-top);
+  background: #FAFAFA;
+  z-index: 40;
+  pointer-events: none;
+}
