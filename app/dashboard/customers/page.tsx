@@ -534,7 +534,7 @@ export default function CustomersPage() {
                 label: 'Tags',
                 width: 'minmax(0,1fr)',
                 hideOnMobile: true,
-                render: c => <TextCell>{(c.tags || []).length ? (c.tags as string[]).join(', ') : '—'}</TextCell>,
+                render: c => <TextCell>{(c.tags || []).length ? (c.tags as string[]).join(', ') : '-'}</TextCell>,
               },
               {
                 key: 'jobs',

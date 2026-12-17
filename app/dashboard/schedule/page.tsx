@@ -487,7 +487,7 @@ export default function SchedulePage() {
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                           <div style={{ fontSize: 16, fontWeight: 800, color: TEXT, letterSpacing: '-0.02em', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</div>
                         </div>
-                        <div style={{ fontSize: 13, fontWeight: 600, color: TEXT3, marginTop: 3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{[what, job.customers?.suburb].filter(Boolean).join(' · ') || '—'}</div>
+                        <div style={{ fontSize: 13, fontWeight: 600, color: TEXT3, marginTop: 3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{[what, job.customers?.suburb].filter(Boolean).join(' · ') || '-'}</div>
                         <div style={{ fontSize: 14, fontWeight: 800, color: u?.valColor || TEXT3, marginTop: 6 }}>{u?.sub || 'No date set'}</div>
                         {u?.dateLabel && <div style={{ fontSize: 12, fontWeight: 600, color: TEXT3, marginTop: 1 }}>{u.dateLabel}</div>}
                       </div>
@@ -505,7 +505,7 @@ export default function SchedulePage() {
                     render: job => (
                       <PersonCell
                         name={`${job.customers?.first_name || ''} ${job.customers?.last_name || ''}`.trim() || 'Unknown customer'}
-                        sub={[job.customers?.suburb || '—', job.customers?.email || job.customers?.phone].filter(Boolean).join(' · ')}
+                        sub={[job.customers?.suburb || '-', job.customers?.email || job.customers?.phone].filter(Boolean).join(' · ')}
                       />
                     ),
                   },
@@ -516,7 +516,7 @@ export default function SchedulePage() {
                     hideOnMobile: true,
                     render: job => (
                       <TitleCell
-                        title={`${job.brand || '—'} ${formatCapacity(job.capacity_kw, business?.industry)}`.trim()}
+                        title={`${job.brand || '-'} ${formatCapacity(job.capacity_kw, business?.industry)}`.trim()}
                         sub={job.equipment_type ? getEquipmentLabel(job.equipment_type) : 'No type set'}
                       />
                     ),
@@ -531,7 +531,7 @@ export default function SchedulePage() {
                       return (
                         <div style={{ minWidth: 0 }}>
                           <div style={{ fontSize: 13, fontWeight: 800, color: u?.valColor || TEXT3, whiteSpace: 'nowrap' }}>{u?.sub || 'No date set'}</div>
-                          <div style={{ fontSize: 12, fontWeight: 600, color: TEXT3, marginTop: 2, whiteSpace: 'nowrap' }}>{u?.dateLabel || '—'}</div>
+                          <div style={{ fontSize: 12, fontWeight: 600, color: TEXT3, marginTop: 2, whiteSpace: 'nowrap' }}>{u?.dateLabel || '-'}</div>
                         </div>
                       )
                     },

@@ -223,7 +223,7 @@ export default function SettingsPage() {
         .eq('id', session.user.id)
         .single()
 
-      // New user — create a fresh business + users row server-side. The database only allows
+      // New user - create a fresh business + users row server-side. The database only allows
       // this through bootstrap_my_business(), so nobody can attach themselves to another business.
       if (!userData) {
         const { data: newBusinessId, error: setupErr } = await supabase.rpc('bootstrap_my_business')
@@ -756,11 +756,11 @@ export default function SettingsPage() {
                   <div style={{ gridColumn: isMobile ? 'span 1' : 'span 2' }}>
                     <label style={label}>Industry</label>
                     <Select style={selectStyle} value={business.industry} onChange={e => setBiz('industry', e.target.value)}>
-                      {INDUSTRIES.map(ind => (
+                      {[...INDUSTRIES].sort((a, b) => a.label.localeCompare(b.label)).map(ind => (
                         <option key={ind.id} value={ind.id}>{ind.label}</option>
                       ))}
                     </Select>
-                    <p style={hint}>Controls the equipment types and field labels throughout the app</p>
+                    <p style={hint}>Sets the equipment types and field labels, the promotions and reminder emails you send, and how often a job repeats</p>
                   </div>
                 </div>
 

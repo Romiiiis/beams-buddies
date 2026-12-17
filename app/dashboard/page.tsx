@@ -271,7 +271,7 @@ function AnalyticsCard({ allJobs, allInvoices, isMobile }: { allJobs: any[]; all
   }), [metric, months, allJobs, allInvoices])
 
   const periodTotal = data.reduce((s, d) => s + d.total, 0)
-  const peak        = data.reduce((best, d) => d.total > best.total ? d : best, data[0] || { label: '—', total: 0 })
+  const peak        = data.reduce((best, d) => d.total > best.total ? d : best, data[0] || { label: '-', total: 0 })
   const avg         = data.length ? Math.round(periodTotal / data.length) : 0
   const isCurrency  = metric !== 'jobs'
   function fmt(n: number) { return isCurrency ? moneyWhole(n) : String(Math.round(n)) }
@@ -735,7 +735,7 @@ export default function DashboardPage() {
                 })}
               </div>
 
-              {/* Bookings — week strip + month calendar */}
+              {/* Bookings - week strip + month calendar */}
               <div style={card}>
                 <div style={{ padding: '13px 18px', borderBottom: `1px solid ${BORDER}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <span style={{ fontSize: '13px', fontWeight: 800, color: TEXT }}>Bookings</span>

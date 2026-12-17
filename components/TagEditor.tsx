@@ -24,7 +24,7 @@ export function cleanTags(list: string[]): string[] {
 
 /** Small chips for showing tags (plain grey, no colour). */
 export function TagList({ tags }: { tags?: string[] | null }) {
-  if (!tags || tags.length === 0) return <span style={{ color: TEXT3 }}>—</span>
+  if (!tags || tags.length === 0) return <span style={{ color: TEXT3 }}>-</span>
   return (
     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
       {tags.map(t => (

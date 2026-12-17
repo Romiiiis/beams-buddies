@@ -650,7 +650,7 @@ export default function InvoicesPage() {
                   const late = inv.status === 'sent' && isLate(inv)
                   return (
                     <div style={{ fontSize: 13, fontWeight: 600, color: late ? RED : TEXT3, whiteSpace: 'nowrap' }}>
-                      {inv.due_date ? new Date(inv.due_date).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
+                      {inv.due_date ? new Date(inv.due_date).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) : '-'}
                     </div>
                   )
                 },

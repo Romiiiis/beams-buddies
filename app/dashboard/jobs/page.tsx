@@ -151,10 +151,10 @@ function JobDrawer({
   const isOverdue = days !== null && days < 0
   const isDueSoon = days !== null && days >= 0 && days <= 30
   const serviceTone: StatusTone = days === null ? 'muted' : isOverdue ? 'danger' : isDueSoon ? 'warn' : 'success'
-  const serviceLabel = isOverdue ? `Overdue by ${Math.abs(days!)} days` : isDueSoon ? `Due in ${days} days` : days !== null ? `${days} days away` : '—'
+  const serviceLabel = isOverdue ? `Overdue by ${Math.abs(days!)} days` : isDueSoon ? `Due in ${days} days` : days !== null ? `${days} days away` : '-'
 
   const nextDue = nextServiceDate(shown)
-  const nextDueText = nextDue ? nextDue.toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' }) : '—'
+  const nextDueText = nextDue ? nextDue.toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' }) : '-'
 
   async function saveJob() {
     setSaving(true)
@@ -248,9 +248,9 @@ function JobDrawer({
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
               {[
                 { label: 'Name', value: name },
-                { label: 'Phone', value: customer?.phone || '—' },
-                { label: 'Suburb', value: customer?.suburb || '—' },
-                { label: 'Address', value: customer?.address || '—' },
+                { label: 'Phone', value: customer?.phone || '-' },
+                { label: 'Suburb', value: customer?.suburb || '-' },
+                { label: 'Address', value: customer?.address || '-' },
                 ...(job.customer_sites ? [{ label: 'Property', value: `${job.customer_sites.label} · ${customerAddress(job.customer_sites)}` }] : []),
               ].map(({ label, value }) => (
                 <div key={label} style={{ background: '#FCFCFD', border: `1px solid ${BORDER}`, borderRadius: '10px', padding: '10px 12px' }}>
@@ -270,14 +270,14 @@ function JobDrawer({
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
                   {[
-                    { label: industryConfig.fields.brand.label, value: form.brand || '—' },
-                    { label: industryConfig.fields.model.label, value: form.model || '—' },
+                    { label: industryConfig.fields.brand.label, value: form.brand || '-' },
+                    { label: industryConfig.fields.model.label, value: form.model || '-' },
                     ...(industryConfig.fields.capacityKw.show
-                      ? [{ label: industryConfig.fields.capacityKw.label, value: form.capacity_kw || '—' }]
+                      ? [{ label: industryConfig.fields.capacityKw.label, value: form.capacity_kw || '-' }]
                       : []),
-                    { label: 'Serial number', value: form.serial_number || '—' },
-                    { label: industryConfig.fields.installLocation.label, value: form.install_location || '—' },
-                    { label: 'Type', value: getEquipmentLabel(form.equipment_type) || '—' },
+                    { label: 'Serial number', value: form.serial_number || '-' },
+                    { label: industryConfig.fields.installLocation.label, value: form.install_location || '-' },
+                    { label: 'Type', value: getEquipmentLabel(form.equipment_type) || '-' },
                   ].map(({ label, value }) => (
                     <div key={label} style={{ background: '#FCFCFD', border: `1px solid ${BORDER}`, borderRadius: '10px', padding: '10px 12px' }}>
                       <div style={{ ...TYPE.label, marginBottom: '5px' }}>{label}</div>
@@ -305,16 +305,16 @@ function JobDrawer({
                       label: industryConfig.fields.installDate.label,
                       value: form.install_date
                         ? new Date(form.install_date).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' })
-                        : '—',
+                        : '-',
                     },
                     { label: 'Next service', value: nextDueText },
-                    { label: 'Interval', value: form.service_interval_months ? `Every ${form.service_interval_months} months` : '—' },
-                    { label: 'Reminder', value: form.reminder_lead_days ? `${form.reminder_lead_days} days before` : '—' },
+                    { label: 'Interval', value: form.service_interval_months ? `Every ${form.service_interval_months} months` : '-' },
+                    { label: 'Reminder', value: form.reminder_lead_days ? `${form.reminder_lead_days} days before` : '-' },
                     {
                       label: 'Warranty expiry',
                       value: form.warranty_expiry
                         ? new Date(form.warranty_expiry).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' })
-                        : '—',
+                        : '-',
                     },
                   ].map(({ label, value }) => (
                     <div key={label} style={{ background: '#FCFCFD', border: `1px solid ${BORDER}`, borderRadius: '10px', padding: '10px 12px' }}>
@@ -1152,7 +1152,7 @@ export default function JobsPage() {
                 label: 'Next service',
                 width: '130px',
                 mobileLabel: 'Next',
-                render: job => <TextCell>{serviceMeta(job).next || '—'}</TextCell>,
+                render: job => <TextCell>{serviceMeta(job).next || '-'}</TextCell>,
               },
               {
                 key: 'status',

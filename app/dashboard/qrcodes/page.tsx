@@ -49,7 +49,7 @@ const TYPE = {
 }
 
 function formatDate(date?: string | null) {
-  if (!date) return '—'
+  if (!date) return '-'
   const parsed = new Date(date)
   if (Number.isNaN(parsed.getTime())) return date
   return parsed.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -466,7 +466,7 @@ export default function QRCodesPage() {
                                 <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '10px', marginBottom: '8px' }}>
                                   <div style={{ minWidth: 0 }}>
                                     <div style={{ fontSize: '13px', fontWeight: 800, color: TEXT, marginBottom: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{name}</div>
-                                    <div style={{ fontSize: '11px', fontWeight: 600, color: TEXT3 }}>{job.customers?.suburb || '—'}</div>
+                                    <div style={{ fontSize: '11px', fontWeight: 600, color: TEXT3 }}>{job.customers?.suburb || '-'}</div>
                                   </div>
 
                                   <div style={{ display: 'flex', gap: '5px', flexShrink: 0, alignItems: 'center' }}>
@@ -479,7 +479,7 @@ export default function QRCodesPage() {
                                 <div style={{ display: 'flex', gap: '8px' }}>
                                   <div style={{ flex: 1, background: '#F8FAFC', border: `1px solid ${BORDER}`, borderRadius: '9px', padding: '8px 10px' }}>
                                     <div style={{ fontSize: '10px', fontWeight: 800, color: TEXT3, letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: '3px' }}>Job</div>
-                                    <div style={{ fontSize: '11px', fontWeight: 700, color: TEXT }}>{job.brand || '—'} {formatCapacity(job.capacity_kw, business?.industry)}</div>
+                                    <div style={{ fontSize: '11px', fontWeight: 700, color: TEXT }}>{job.brand || '-'} {formatCapacity(job.capacity_kw, business?.industry)}</div>
                                   </div>
 
                                   <div style={{ flex: 1, background: '#F8FAFC', border: `1px solid ${BORDER}`, borderRadius: '9px', padding: '8px 10px' }}>
@@ -521,14 +521,14 @@ export default function QRCodesPage() {
 
                             <div style={{ padding: '0 12px 0 10px', minWidth: 0 }}>
                               <div style={{ fontSize: '13px', fontWeight: 800, color: TEXT, marginBottom: '3px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{name}</div>
-                              <div style={{ fontSize: '11px', fontWeight: 600, color: TEXT3, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{job.customers?.suburb || '—'}</div>
+                              <div style={{ fontSize: '11px', fontWeight: 600, color: TEXT3, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{job.customers?.suburb || '-'}</div>
                             </div>
 
                             <div style={{ padding: '0 12px 0 0', minWidth: 0 }}>
                               <div style={{ fontSize: '12px', fontWeight: 700, color: TEXT2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                                {job.brand || '—'} {formatCapacity(job.capacity_kw, business?.industry)}
+                                {job.brand || '-'} {formatCapacity(job.capacity_kw, business?.industry)}
                               </div>
-                              <div style={{ fontSize: '11px', fontWeight: 600, color: TEXT3, marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{job.model || '—'}</div>
+                              <div style={{ fontSize: '11px', fontWeight: 600, color: TEXT3, marginTop: '2px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{job.model || '-'}</div>
                             </div>
 
                             <div style={{ padding: '0 12px 0 0' }}>
@@ -601,7 +601,7 @@ export default function QRCodesPage() {
                             <div style={{ fontSize: '14px', fontWeight: 800, color: TEXT, lineHeight: 1.2 }}>
                               {`${selectedJob.customers?.first_name || ''} ${selectedJob.customers?.last_name || ''}`.trim() || 'Customer'}
                             </div>
-                            <div style={{ fontSize: '11px', fontWeight: 600, color: TEXT3, marginTop: '3px' }}>{selectedJob.customers?.suburb || '—'}</div>
+                            <div style={{ fontSize: '11px', fontWeight: 600, color: TEXT3, marginTop: '3px' }}>{selectedJob.customers?.suburb || '-'}</div>
                           </div>
 
                           <Status label={selectedJob.review_link_clicked ? 'Reviewed' : 'Review pending'} tone={selectedJob.review_link_clicked ? 'success' : 'warn'} size={12} />
@@ -610,8 +610,8 @@ export default function QRCodesPage() {
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
                           <div style={{ background: '#F8FAFC', border: `1px solid ${BORDER}`, borderRadius: '10px', padding: '9px 11px' }}>
                             <div style={{ fontSize: '10px', fontWeight: 800, color: TEXT3, letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: '4px' }}>Job</div>
-                            <div style={{ fontSize: '12px', fontWeight: 700, color: TEXT }}>{selectedJob.brand || '—'} {formatCapacity(selectedJob.capacity_kw, business?.industry)}</div>
-                            <div style={{ fontSize: '10px', fontWeight: 600, color: TEXT3, marginTop: '2px' }}>{selectedJob.model || '—'}</div>
+                            <div style={{ fontSize: '12px', fontWeight: 700, color: TEXT }}>{selectedJob.brand || '-'} {formatCapacity(selectedJob.capacity_kw, business?.industry)}</div>
+                            <div style={{ fontSize: '10px', fontWeight: 600, color: TEXT3, marginTop: '2px' }}>{selectedJob.model || '-'}</div>
                           </div>
 
                           <div style={{ background: '#F8FAFC', border: `1px solid ${BORDER}`, borderRadius: '10px', padding: '9px 11px' }}>

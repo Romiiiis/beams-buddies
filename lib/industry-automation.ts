@@ -1,3 +1,5 @@
+import { kitFor } from '@/lib/promo-kits'
+
 // How the automatic emails read for each industry: what the repeat visit is called, how often it usually happens,
 // why it matters, and how the review request opens. Air conditioning keeps the original wording exactly.
 
@@ -97,4 +99,18 @@ export function intervalOptions(current?: number | string | null): { value: stri
   const cur = Number(current)
   const all = cur > 0 && !base.includes(cur) ? [...base, cur].sort((a, b) => a - b) : base
   return all.map(m => ({ value: String(m), label: m === 1 ? 'Every month' : `Every ${m} months` }))
+}
+
+const capFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+
+/** The example shown in the "What do they need?" box on a new lead, in the business's own trade. */
+export function leadExample(industry?: string | null): string {
+  if (!industry || industry === 'hvac') return 'e.g. Split system not cooling, wants a quote for a replacement'
+  return `e.g. Needs a ${kitFor(industry).rep}, wants a quote`
+}
+
+/** The example name for a new checklist template. */
+export function checklistExample(industry?: string | null): string {
+  if (!industry || industry === 'hvac') return 'e.g. Air conditioner service'
+  return `e.g. ${capFirst(kitFor(industry).svc)}`
 }

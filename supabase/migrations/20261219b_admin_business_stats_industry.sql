@@ -1,0 +1,22 @@
+-- The admin page also shows each customer's industry (it decides their promotions and reminder wording) - 2026-12-19
+drop function if exists public.admin_business_stats();
+
+create function public.admin_business_stats()
+returns table (business_id uuid, team_members integer, team_limit integer, customers integer,
+               sms_used integer, sms_extra integer, overrides integer, industry text)
+language sql stable security definer set search_path = public as $$
+  select b.id,
+         (select count(*)::int from staff_members s where s.business_id = b.id and s.active = true),
+         tb.max_users,
+         (select count(*)::int from customers c where c.business_id = b.id),
+         coalesce((select u.used from sms_usage u where u.business_id = b.id and u.month = date_trunc('month', now())::date), 0),
+         coalesce((select sum(u.extra_bought)::int from sms_usage u where u.business_id = b.id), 0),
+         (select count(*)::int from business_overrides o where o.business_id = b.id),
+         b.industry
+  from businesses b
+  left join team_bands tb on tb.band = b.team_band
+  where is_platform_admin();
+$$;
+
+revoke execute on function public.admin_business_stats() from public, anon;
+grant execute on function public.admin_business_stats() to authenticated;

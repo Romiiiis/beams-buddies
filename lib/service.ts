@@ -88,7 +88,7 @@ export function soonestJob(jobs: any[] | null | undefined): any | null {
 }
 
 export function formatDate(d: Date | null, withYear = true) {
-  if (!d) return '—'
+  if (!d) return '-'
   return d.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', ...(withYear ? { year: 'numeric' } : {}) })
 }
 

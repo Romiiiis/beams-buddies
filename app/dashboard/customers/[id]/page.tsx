@@ -625,14 +625,14 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
               {!editingCustomer ? (
                 <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr' }}>
                   {[
-                    { label: 'Email', value: customer.email || '—', icon: <IconMail size={15} /> },
-                    { label: 'Phone', value: customer.phone || '—', icon: <IconPhone size={15} /> },
-                    { label: 'Address', value: customer.address || '—', icon: <IconMapPin size={15} /> },
-                    { label: 'Suburb', value: customer.suburb || '—', icon: <IconMapPin size={15} /> },
-                    { label: 'Postcode', value: customer.postcode || '—', icon: <IconMapPin size={15} /> },
+                    { label: 'Email', value: customer.email || '-', icon: <IconMail size={15} /> },
+                    { label: 'Phone', value: customer.phone || '-', icon: <IconPhone size={15} /> },
+                    { label: 'Address', value: customer.address || '-', icon: <IconMapPin size={15} /> },
+                    { label: 'Suburb', value: customer.suburb || '-', icon: <IconMapPin size={15} /> },
+                    { label: 'Postcode', value: customer.postcode || '-', icon: <IconMapPin size={15} /> },
                     {
                       label: 'Customer since',
-                      value: customer.created_at ? new Date(customer.created_at).toLocaleDateString('en-AU', { month: 'long', year: 'numeric' }) : '—',
+                      value: customer.created_at ? new Date(customer.created_at).toLocaleDateString('en-AU', { month: 'long', year: 'numeric' }) : '-',
                       icon: <IconClock size={15} />,
                     },
                   ].map((row, index) => (
@@ -662,7 +662,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
 
                   <div style={{ padding: '14px 18px', gridColumn: '1 / -1' }}>
                     <div style={{ ...TYPE.label, marginBottom: '6px' }}>Notes</div>
-                    <div style={TYPE.body}>{customer.notes || '—'}</div>
+                    <div style={TYPE.body}>{customer.notes || '-'}</div>
                   </div>
                 </div>
               ) : (
@@ -926,29 +926,29 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
                               {[
                                 {
                                   label: 'Serial number',
-                                  value: job.serial_number || '—',
+                                  value: job.serial_number || '-',
                                   mono: true,
                                   icon: <AppIcon name="receipt" size={14} />,
                                 },
                                 {
                                   label: industryConfig.fields.installDate.label,
-                                  value: job.install_date ? new Date(job.install_date).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) : '—',
+                                  value: job.install_date ? new Date(job.install_date).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) : '-',
                                   icon: <AppIcon name="calendar-check" size={14} />,
                                 },
                                 {
                                   label: 'Next service',
-                                  value: job.next_service_date ? new Date(job.next_service_date).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) : '—',
+                                  value: job.next_service_date ? new Date(job.next_service_date).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) : '-',
                                   danger: job.next_service_date && getDays(job.next_service_date) < 0,
                                   icon: <AppIcon name="calendar-clock" size={14} />,
                                 },
                                 {
                                   label: 'Warranty expiry',
-                                  value: job.warranty_expiry ? new Date(job.warranty_expiry).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) : '—',
+                                  value: job.warranty_expiry ? new Date(job.warranty_expiry).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) : '-',
                                   icon: <AppIcon name="shield" size={14} />,
                                 },
                                 {
                                   label: industryConfig.fields.installLocation.label,
-                                  value: job.install_location || '—',
+                                  value: job.install_location || '-',
                                   icon: <IconMapPin size={14} />,
                                 },
                                 {

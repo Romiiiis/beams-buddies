@@ -4,6 +4,8 @@ import React, { useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { Select } from '@/components/Select'
 import { BTN, FIELD, FIELD_TEXTAREA, LABEL, Modal } from '@/components/forms'
+import { useBusinessData } from '@/lib/business-context'
+import { leadExample } from '@/lib/industry-automation'
 
 const RED = '#B91C1C'
 
@@ -34,6 +36,7 @@ const EMPTY = {
 }
 
 export function AddLeadModal({ businessId, isMobile, onClose, onCreated }: Props) {
+  const { business } = useBusinessData()
   const [form, setForm] = useState(EMPTY)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -123,7 +126,7 @@ export function AddLeadModal({ businessId, isMobile, onClose, onCreated }: Props
             style={FIELD_TEXTAREA}
             value={form.issue_summary}
             onChange={e => set('issue_summary', e.target.value)}
-            placeholder="e.g. Split system not cooling, wants a quote for a replacement"
+            placeholder={leadExample(business?.industry)}
           />
         </div>
         <div>

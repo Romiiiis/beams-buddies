@@ -48,7 +48,7 @@ interface Props {
 }
 
 export function ContactDrawer({ customer, jobType, isOpen, onClose, isMobile, preset }: Props) {
-  const { business } = useBusinessData()
+  const { business, entitlements } = useBusinessData()
   const [channel, setChannel] = useState<'call' | 'text' | 'email'>('call')
   const [template, setTemplate] = useState<ContactEmailTemplateId>('custom')
   const [message, setMessage] = useState('')
@@ -59,7 +59,8 @@ export function ContactDrawer({ customer, jobType, isOpen, onClose, isMobile, pr
   const [previewHtml, setPreviewHtml] = useState('')
   const [previewInfo, setPreviewInfo] = useState<{ subject?: string; can_send?: boolean; needs_resource?: boolean; create_url?: string } | null>(null)
   const [previewLoading, setPreviewLoading] = useState(false)
-  const [promoEnabled, setPromoEnabled] = useState(false)
+  // The marketing emails add-on switches promotional emails on for a business (the server checks it too)
+  const promoEnabled = entitlements.has('marketing_emails')
   const [promoBusinessId, setPromoBusinessId] = useState('')
   const [promoContent, setPromoContent] = useState<PromoEmailContent>(SAMPLE_PROMO_EMAIL)
   const [promoLoaded, setPromoLoaded] = useState(false)
@@ -78,15 +79,12 @@ export function ContactDrawer({ customer, jobType, isOpen, onClose, isMobile, pr
       setSending(false)
       setEmailError('')
       setEmailSent(false)
-      setPromoEnabled(false)
       setPromoBusinessId('')
       setPromoContent(SAMPLE_PROMO_EMAIL)
       setPromoLoaded(false)
       setPromoSaved(false)
       supabase.auth.getSession().then(async ({ data: { session } }) => {
         if (!session) return
-        setPromoEnabled(String(session.user.email || '').trim().toLowerCase() === 'ramizarib@hotmail.com')
-        if (String(session.user.email || '').trim().toLowerCase() !== 'ramizarib@hotmail.com') return
         const { data } = await supabase.from('users').select('business_id').eq('id', session.user.id).maybeSingle()
         if (data?.business_id) setPromoBusinessId(data.business_id)
       }).catch(() => {})
@@ -207,7 +205,7 @@ export function ContactDrawer({ customer, jobType, isOpen, onClose, isMobile, pr
     try {
       const { data: { session } } = await supabase.auth.getSession()
       if (!session) throw new Error('Your session has expired. Please sign in again.')
-      if (String(session.user.email || '').trim().toLowerCase() !== 'ramizarib@hotmail.com' || !promoBusinessId) {
+      if (!promoBusinessId) {
         throw new Error('Promotional emails are not enabled for this account.')
       }
       const savedCampaign = sanitizePromoEmailContent(
@@ -517,7 +515,7 @@ export function ContactDrawer({ customer, jobType, isOpen, onClose, isMobile, pr
                       ) : previewLoading && !previewHtml ? (
                         <div role="status" style={{ display: 'grid', placeItems: 'center', height: 280, color: TEXT3, fontSize: 13 }}>Preparing email preview…</div>
                       ) : previewHtml ? (
-                        <iframe title="Email preview — scroll inside to see the full message" srcDoc={previewHtml} sandbox="" scrolling="yes" style={{ display: 'block', width: '100%', height: 'min(42dvh, 420px)', minHeight: 260, border: 'none', background: '#F4F6F8' }} />
+                        <iframe title="Email preview - scroll inside to see the full message" srcDoc={previewHtml} sandbox="" scrolling="yes" style={{ display: 'block', width: '100%', height: 'min(42dvh, 420px)', minHeight: 260, border: 'none', background: '#F4F6F8' }} />
                       ) : (
                         <div role="status" style={{ display: 'grid', placeItems: 'center', height: 280, color: TEXT3, fontSize: 13 }}>The preview is unavailable.</div>
                       )}

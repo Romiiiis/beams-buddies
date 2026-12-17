@@ -103,7 +103,6 @@ export default function MarketingPage() {
   const isLocked = (kind: string) => !entitlements.has(needsFeature[kind])
   const [daysSel, setDaysSel] = useState<Record<string, number>>({})
   const [bizId, setBizId] = useState('')
-  const [promoEnabled, setPromoEnabled] = useState(false)
   const [quotes, setQuotes] = useState<any[]>([])
   const [autoLog, setAutoLog] = useState<any[]>([])
   const [saveError, setSaveError] = useState('')
@@ -119,7 +118,6 @@ export default function MarketingPage() {
     async function load() {
       const { data: { session } } = await supabase.auth.getSession()
       if (!session) { router.push('/login'); return }
-      setPromoEnabled(String(session.user.email || '').trim().toLowerCase() === 'ramizarib@hotmail.com')
       const { data: u } = await getUserRow(session.user.id)
       if (!u?.business_id) { setLoading(false); return }
       const bid = u.business_id
@@ -440,7 +438,7 @@ export default function MarketingPage() {
             )}
           </div>
 
-          {promoEnabled && entitlements.has('marketing_emails') && <div style={card}>
+          {entitlements.has('marketing_emails') && <div style={card}>
             <div style={{ padding: '16px 18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
               <div>
                 <div style={cardTitle}>Promotions</div>

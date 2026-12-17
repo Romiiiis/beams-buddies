@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { PageSkeleton } from '@/components/Skeleton'
+import { getIndustry } from '@/lib/industry-config'
 
 // Jobyra owner only. Change a customer's plan and add-ons, and see exactly what that gives them.
 // The database checks that the signed-in user is a platform admin (supabase/migrations/20261218b and
@@ -70,7 +71,7 @@ type Row = {
   addons: string[]
   created_at: string | null
 }
-type Stats = { business_id: string; team_members: number; team_limit: number | null; customers: number; sms_used: number; sms_extra: number; overrides: number }
+type Stats = { business_id: string; team_members: number; team_limit: number | null; customers: number; sms_used: number; sms_extra: number; overrides: number; industry: string | null }
 type PlanFeature = { plan: string; feature_key: string; enabled: boolean; limit_value: number | null }
 type AddonFeature = { addon: string; feature_key: string; enabled: boolean }
 type Feature = { key: string; label: string; kind: string }
@@ -379,6 +380,7 @@ export default function AdminPage() {
                           <Chip tone="dark">{PLANS.find(p => p.id === base.plan)?.label}</Chip>
                           <Chip tone={base.plan_status === 'active' ? 'teal' : base.plan_status === 'past_due' ? 'amber' : 'red'}>{STATUSES.find(s => s.id === base.plan_status)?.label}</Chip>
                           <Chip>{BANDS.find(b => b.id === base.team_band)?.label}</Chip>
+                          {st?.industry && <Chip>{getIndustry(st.industry).label}</Chip>}
                           <Chip>{base.billing_interval === 'annual' ? 'Annual' : 'Monthly'}</Chip>
                           {base.addons.map(a => <Chip key={a} tone="teal">{ADDONS.find(x => x.id === a)?.label || a}</Chip>)}
                           {dirty && <Chip tone="amber">Unsaved changes</Chip>}

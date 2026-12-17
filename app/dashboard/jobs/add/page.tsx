@@ -101,16 +101,6 @@ export default function AddJobPage() {
   const industryConfig = getIndustry(bizContext?.industry)
   const [loading, setLoading] = useState(false)
 
-  useEffect(() => {
-    if (industryConfig.equipmentTypes.length > 0) {
-      setForm(prev => prev.equipment_type ? prev : { ...prev, equipment_type: industryConfig.equipmentTypes[0].value })
-    }
-  }, [industryConfig])
-  // The usual time between visits depends on the trade (pest control every 6 months, a septic tank every 3 years...)
-  useEffect(() => {
-    const months = String(automationProfile(bizContext?.industry).months)
-    setForm(prev => (prev.service_interval_months === '12' ? { ...prev, service_interval_months: months } : prev))
-  }, [bizContext?.industry])
   const [error, setError] = useState('')
   const [form, setForm] = useState<FormState>({
     first_name: '',
@@ -132,6 +122,17 @@ export default function AddJobPage() {
     reminder_lead_days: '14',
     notes: '',
   })
+
+  useEffect(() => {
+    if (industryConfig.equipmentTypes.length > 0) {
+      setForm(prev => prev.equipment_type ? prev : { ...prev, equipment_type: industryConfig.equipmentTypes[0].value })
+    }
+  }, [industryConfig])
+  // The usual time between visits depends on the trade (pest control every 6 months, a septic tank every 3 years...)
+  useEffect(() => {
+    const months = String(automationProfile(bizContext?.industry).months)
+    setForm(prev => (prev.service_interval_months === '12' ? { ...prev, service_interval_months: months } : prev))
+  }, [bizContext?.industry])
 
   function set<K extends keyof FormState>(field: K, value: FormState[K]) {
     setForm(prev => ({ ...prev, [field]: value }))

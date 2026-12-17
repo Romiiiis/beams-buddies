@@ -4,6 +4,8 @@ import React, { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { Select } from '@/components/Select'
 import { BTN, BTN_SM, ConfirmDialog, FIELD, LABEL, LINE, Modal, RED, TEXT, TEXT2, TEXT3, useIsPhone, FormError } from '@/components/forms'
+import { useBusinessData } from '@/lib/business-context'
+import { checklistExample } from '@/lib/industry-automation'
 import { EXAMPLES, ITEM_TYPES, type ChecklistItemType, type Template, type TemplateItem, newId } from '@/lib/checklists'
 
 type Props = {
@@ -86,6 +88,7 @@ function StepRow({
 /** Write checklists once (service steps, installation sign-off...) so they can be added to any visit. */
 export function ChecklistsModal({ businessId, onClose }: Props) {
   const phone = useIsPhone()
+  const { business } = useBusinessData()
   const [templates, setTemplates] = useState<Template[]>([])
   const [loading, setLoading] = useState(true)
   const [draft, setDraft] = useState<Draft | null>(null)
@@ -210,7 +213,7 @@ export function ChecklistsModal({ businessId, onClose }: Props) {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <div>
               <label style={LABEL}>Name *</label>
-              <input style={FIELD} value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} placeholder="e.g. Air conditioner service" maxLength={80} />
+              <input style={FIELD} value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} placeholder={checklistExample(business?.industry)} maxLength={80} />
             </div>
 
             <div>

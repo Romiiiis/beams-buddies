@@ -215,7 +215,7 @@ export default function RegisterPage({ params }: { params: Promise<{ token: stri
                 How was your experience?
               </div>
               <div style={{ fontSize: '13px', color: TEXT3, lineHeight: 1.6, marginBottom: '14px' }}>
-                A quick review makes a huge difference — it only takes 30 seconds.
+                A quick review makes a huge difference - it only takes 30 seconds.
               </div>
 
               <div style={{ display: 'grid', gap: '8px' }}>

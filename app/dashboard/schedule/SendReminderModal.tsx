@@ -132,7 +132,7 @@ export function SendReminderModal({ job, sender, isMobile, onClose, onSent, from
             <span style={{ fontSize: 11, color: TEXT3, textAlign: 'right' }}>Scroll inside to read the full email</span>
           </div>
           {preview ? (
-            <iframe title="Email preview — scroll inside to see the full message" srcDoc={preview} sandbox="" scrolling="yes" style={{ display: 'block', width: '100%', height: 'min(48dvh, 520px)', minHeight: 260, border: 'none', background: '#F4F6F8' }} />
+            <iframe title="Email preview - scroll inside to see the full message" srcDoc={preview} sandbox="" scrolling="yes" style={{ display: 'block', width: '100%', height: 'min(48dvh, 520px)', minHeight: 260, border: 'none', background: '#F4F6F8' }} />
           ) : (
             <div role="status" style={{ display: 'grid', placeItems: 'center', height: 280, color: TEXT3, fontSize: 13 }}>Preparing email preview…</div>
           )}

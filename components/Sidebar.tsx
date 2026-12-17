@@ -175,7 +175,7 @@ export function Sidebar({ active }: { active: string }) {
   const hasMarketing = entitlements.has('marketing_emails') || entitlements.has('service_reminders') || entitlements.has('overdue_reminders') || entitlements.has('review_requests')
   const growItems = [
     ...(hasMarketing ? [MARKETING_NAV] : []),
-    ...(showPromo && entitlements.has('marketing_emails') ? [PROMO_NAV] : []),
+    ...(entitlements.has('marketing_emails') ? [PROMO_NAV] : []),
     ...(showPromo ? [INBOX_NAV] : []),
   ]
   const menuGroups: { label?: string; items: { label: string; href: string }[] }[] = [

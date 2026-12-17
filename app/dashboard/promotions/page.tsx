@@ -71,8 +71,6 @@ export default function PromotionsPage() {
     async function load() {
       const { data: { session } } = await supabase.auth.getSession()
       if (!session) { router.push('/login'); return }
-      // Same account-only access as the promotional email template on Marketing
-      if (String(session.user.email || '').trim().toLowerCase() !== 'ramizarib@hotmail.com') { router.replace('/dashboard/marketing'); return }
       const { data: u } = await getUserRow(session.user.id)
       if (u?.business_id) {
         const { data: b } = await supabase.from('businesses').select('name, phone, email, logo_url').eq('id', u.business_id).single()

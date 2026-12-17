@@ -15,7 +15,6 @@ import { unsubscribeApiUrl, unsubscribeConfigured, unsubscribePageUrl, unsubscri
 
 export const maxDuration = 60
 
-const PROMO_EDITOR_EMAIL = 'ramizarib@hotmail.com'
 const MAX_PER_SEND = 500
 const BATCH = 100
 const DEFAULT_SEND_DOMAIN = 'mail.jobyra.app'
@@ -41,8 +40,6 @@ export async function POST(request: Request) {
   })
   const { data: auth, error: authError } = await db.auth.getUser(token)
   if (authError || !auth.user) return json({ error: 'unauthorized', message: 'Please sign in again.' }, 401)
-  const myEmail = String(auth.user.email || '').trim().toLowerCase()
-  if (myEmail !== PROMO_EDITOR_EMAIL) return json({ error: 'forbidden', message: 'Promotional emails are not enabled for this account.' }, 403)
 
   const { data: userRow } = await db.from('users').select('business_id').eq('id', auth.user.id).single()
   if (!userRow?.business_id) return json({ error: 'forbidden', message: 'No business found for this account.' }, 403)

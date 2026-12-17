@@ -19,7 +19,6 @@ import { hasPromoOfferPlaceholder, renderPromoEmail, renderPromoText, SAMPLE_PRO
 const DEFAULT_SEND_DOMAIN = 'mail.jobyra.app'
 const DOMAIN = /^(?!-)[a-z0-9-]+(\.[a-z0-9-]+)+$/i
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const PROMO_EDITOR_EMAIL = 'ramizarib@hotmail.com'
 const EMAIL = /^[^\s@<>\"]+@[^\s@<>\"]+\.[^\s@<>\"]+$/
 
 function json(body: Record<string, unknown>, status = 200) {
@@ -49,7 +48,6 @@ export async function POST(request: Request) {
   const template = payload.template
   const message = payload.message
   const subjectInput = payload.subject
-  const isPromoAction = template === 'promo'
 
   const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL ?? '', process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '', {
     global: { headers: { Authorization: 'Bearer ' + token } },
@@ -57,10 +55,6 @@ export async function POST(request: Request) {
   })
   const { data: authData, error: authError } = await supabase.auth.getUser(token)
   if (authError || !authData.user) return json({ error: 'unauthorized', message: 'Please sign in again.' }, 401)
-  if (isPromoAction && String(authData.user.email || '').trim().toLowerCase() !== PROMO_EDITOR_EMAIL) {
-    return json({ error: 'forbidden', message: 'Promotional emails are not enabled for this account.' }, 403)
-  }
-
   if (typeof customerId !== 'string' || !UUID.test(customerId) || !isContactEmailTemplate(template)) {
     return json({ error: 'bad_request', message: 'Invalid customer or email template.' }, 400)
   }
@@ -75,7 +69,7 @@ export async function POST(request: Request) {
   const { data: userRow } = await supabase.from('users').select('business_id').eq('id', authData.user.id).single()
   if (!userRow?.business_id) return json({ error: 'forbidden', message: 'No business found for this account.' }, 403)
   const businessId = userRow.business_id as string
-  const gated: Partial<Record<string, FeatureKey>> = { service_reminder: 'service_reminders', outstanding: 'overdue_reminders', review: 'review_requests' }
+  const gated: Partial<Record<string, FeatureKey>> = { service_reminder: 'service_reminders', outstanding: 'overdue_reminders', review: 'review_requests', promo: 'marketing_emails' }
   const needs = gated[template as string]
   if (needs && !(await checkFeature(supabase, businessId, needs))) return json({ error: 'feature_locked', message: lockedMessage(needs) }, 403)
 
