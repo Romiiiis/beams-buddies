@@ -10,7 +10,7 @@ import { Select } from '@/components/Select'
 import { AppIcon } from '@/components/AppIcon'
 import { senderFrom } from '@/lib/automation-email'
 import { renderPromoCampaign, hasCampaignPlaceholder, type PromoCampaign } from '@/lib/promo-campaign'
-import { buildPromo, offerText, promoNeedsConfirm, DEFAULT_PROMO_INPUTS, PROMO_KINDS, PROMO_SYSTEMS, type PromoInputs, type PromoKind, type PromoSystem } from '@/lib/promo-presets'
+import { buildPromo, offerText, promoNeedsConfirm, DEFAULT_PROMO_INPUTS, promoKindsFor, promoHasSystems, PROMO_SYSTEMS, type PromoInputs, type PromoKind, type PromoSystem } from '@/lib/promo-presets'
 import { useBusinessData } from '@/lib/business-context'
 import { LockedCard } from '@/components/LockedCard'
 import { BTN, ConfirmDialog, FIELD, FIELD_TEXTAREA, LABEL, LINE, TEXT, TEXT2, TEXT3, TEAL, TEAL_LIGHT, WHITE, FONT, useIsPhone } from '@/components/forms'
@@ -46,7 +46,10 @@ const EDIT_FIELDS: { key: keyof Edits; label: string; long?: boolean; hint?: str
 type Saved = { inputs: PromoInputs; edits: Record<string, Edits> }
 
 export default function PromotionsPage() {
-  const { entitlements } = useBusinessData()
+  const { entitlements, business: ctxBusiness } = useBusinessData()
+  // The industry chosen in Settings decides which promotion types and wording this business gets
+  const industry = ctxBusiness?.industry ?? null
+  const kinds = useMemo(() => promoKindsFor(industry), [industry])
   const router = useRouter()
   const isMobile = useIsPhone()
   const [loading, setLoading] = useState(true)
@@ -105,7 +108,11 @@ export default function PromotionsPage() {
   const sender = useMemo(() => senderFrom(business), [business])
   // Changing an input refills the email; anything the person has typed over stays as they wrote it
   const kindEdits = useMemo(() => edits[inputs.kind] || {}, [edits, inputs.kind])
-  const auto = useMemo(() => buildPromo(inputs, sender.name || 'our team'), [inputs, sender.name])
+  const auto = useMemo(() => buildPromo(inputs, sender.name || 'our team', industry), [inputs, sender.name, industry])
+  // A saved draft may use a type this trade does not offer, so move it to the first one that does
+  useEffect(() => {
+    if (!kinds.some(k => k.id === inputs.kind)) setInputs(p => ({ ...p, kind: kinds[0].id }))
+  }, [kinds, inputs.kind])
   const content: PromoCampaign = useMemo(() => {
     const e = kindEdits
     const out: PromoCampaign = { ...auto }
@@ -123,7 +130,7 @@ export default function PromotionsPage() {
   const doc = useMemo(() => renderPromoCampaign(content, sender, { assetOrigin: '', unsubscribeUrl: '#' }), [content, sender])
   const unfinished = hasCampaignPlaceholder(content)
   const need = promoNeedsConfirm(inputs)
-  const kindInfo = PROMO_KINDS.find(k => k.id === inputs.kind) || PROMO_KINDS[0]
+  const kindInfo = kinds.find(k => k.id === inputs.kind) || kinds[0]
 
   const set = <K extends keyof PromoInputs>(k: K, v: PromoInputs[K]) => setInputs(p => ({ ...p, [k]: v }))
   const setEdit = (k: keyof Edits, v: string) => setEdits(p => ({ ...p, [inputs.kind]: { ...p[inputs.kind], [k]: v } }))
@@ -222,7 +229,7 @@ export default function PromotionsPage() {
                 <div style={{ padding: 16 }}>
                   <label style={LABEL} htmlFor="promo-kind">What is this promotion for?</label>
                   <Select id="promo-kind" style={{ width: '100%', height: 42 }} value={inputs.kind} onChange={e => set('kind', e.target.value as PromoKind)}>
-                    {PROMO_KINDS.map(k => <option key={k.id} value={k.id}>{k.label}</option>)}
+                    {kinds.map(k => <option key={k.id} value={k.id}>{k.label}</option>)}
                   </Select>
                   <div style={{ marginTop: 8, fontSize: 12, color: TEXT3 }}>{kindInfo.blurb}</div>
                 </div>
@@ -263,12 +270,12 @@ export default function PromotionsPage() {
                     <label style={LABEL} htmlFor="promo-deadline">Ends <span style={CONFIRM_TAG}>{need.deadline ? '· Confirm' : ''}</span></label>
                     <input id="promo-deadline" type="date" className="jb-date" style={{ ...DATE_FIELD, ...(need.deadline ? CONFIRM_FIELD : {}) }} value={inputs.deadline} min={inputs.start || undefined} onChange={e => set('deadline', e.target.value)} />
                   </div>
-                  <div>
+                  {promoHasSystems(industry) && <div>
                     <label style={LABEL} htmlFor="promo-system">System (optional)</label>
                     <Select id="promo-system" style={{ width: '100%', height: 42 }} value={inputs.system} onChange={e => set('system', e.target.value as PromoSystem)}>
                       {PROMO_SYSTEMS.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
                     </Select>
-                  </div>
+                  </div>}
                   <div>
                     <label style={LABEL} htmlFor="promo-area">Areas you serve (optional)</label>
                     <input id="promo-area" style={FIELD} value={inputs.area} placeholder="Sydney and Wollongong" maxLength={80} onChange={e => set('area', e.target.value)} />

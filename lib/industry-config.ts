@@ -1,3 +1,5 @@
+import { MORE_INDUSTRIES } from '@/lib/industry-more'
+
 export type IndustryId =
   | 'hvac'
   | 'plumbing'
@@ -17,6 +19,36 @@ export type IndustryId =
   | 'fencing'
   | 'glazing'
   | 'general_trade'
+  | 'pool_service'
+  | 'tree_care'
+  | 'pressure_washing'
+  | 'antenna_tv'
+  | 'appliance_repair'
+  | 'auto_detailing'
+  | 'bricklaying'
+  | 'cabinet_making'
+  | 'carpet_cleaning'
+  | 'commercial_cleaning'
+  | 'demolition'
+  | 'drain_cleaning'
+  | 'excavation'
+  | 'flooring'
+  | 'garage_doors'
+  | 'gutter_cleaning'
+  | 'insulation'
+  | 'irrigation'
+  | 'lawn_mowing'
+  | 'locksmith'
+  | 'paving'
+  | 'plastering'
+  | 'property_maintenance'
+  | 'removals'
+  | 'renovations'
+  | 'rubbish_removal'
+  | 'septic_services'
+  | 'waterproofing'
+  | 'welding'
+  | 'window_cleaning'
 
 export type EquipmentTypeOption = { value: string; label: string }
 
@@ -39,7 +71,7 @@ export type IndustryConfig = {
   }
 }
 
-export const INDUSTRIES: IndustryConfig[] = [
+const CORE_INDUSTRIES: IndustryConfig[] = [
   {
     id: 'hvac',
     label: 'HVAC / Air Conditioning',
@@ -433,13 +465,46 @@ export const INDUSTRIES: IndustryConfig[] = [
   },
 ]
 
+// The first 18 are the original setups; the rest add the other trades on the Jobyra website
+export const INDUSTRIES: IndustryConfig[] = [...CORE_INDUSTRIES, ...MORE_INDUSTRIES]
+
 export function getIndustry(id: string | null | undefined): IndustryConfig {
   // Older accounts may still store this removed option. Keep those records on a neutral setup.
   const normalized = id === 'med_spa' ? 'general_trade' : id
   return INDUSTRIES.find(i => i.id === normalized) ?? INDUSTRIES[0]
 }
 
-const LINE_ITEM_PLACEHOLDER: Record<IndustryId, string> = {
+const LINE_ITEM_PLACEHOLDER: Partial<Record<IndustryId, string>> = {
+  pool_service: 'e.g. Weekly pool service',
+  tree_care: 'e.g. Tree removal',
+  pressure_washing: 'e.g. Driveway pressure wash',
+  antenna_tv: 'e.g. Antenna install and tune',
+  appliance_repair: 'e.g. Dishwasher repair',
+  auto_detailing: 'e.g. Full interior and exterior detail',
+  bricklaying: 'e.g. Brick garden wall',
+  cabinet_making: 'e.g. Kitchen cabinets supply and install',
+  carpet_cleaning: 'e.g. Three room steam clean',
+  commercial_cleaning: 'e.g. Weekly office clean',
+  demolition: 'e.g. Interior strip-out',
+  drain_cleaning: 'e.g. Blocked drain clear',
+  excavation: 'e.g. Footing excavation',
+  flooring: 'e.g. Hybrid plank flooring',
+  garage_doors: 'e.g. Sectional door and opener',
+  gutter_cleaning: 'e.g. Gutter clean and downpipe flush',
+  insulation: 'e.g. Ceiling batts R4.0',
+  irrigation: 'e.g. Sprinkler system install',
+  lawn_mowing: 'e.g. Fortnightly lawn mow',
+  locksmith: 'e.g. Deadlock supply and fit',
+  paving: 'e.g. Paver patio',
+  plastering: 'e.g. Ceiling patch and set',
+  property_maintenance: 'e.g. Rental property repairs',
+  removals: 'e.g. Two bedroom house move',
+  renovations: 'e.g. Bathroom renovation',
+  rubbish_removal: 'e.g. Household rubbish removal',
+  septic_services: 'e.g. Septic tank pump-out',
+  waterproofing: 'e.g. Bathroom waterproofing',
+  welding: 'e.g. Steel gate fabrication',
+  window_cleaning: 'e.g. Exterior window clean',
   hvac: 'e.g. Split system install',
   plumbing: 'e.g. Hot water unit installation',
   electrical: 'e.g. Switchboard upgrade',

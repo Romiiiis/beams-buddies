@@ -1,4 +1,5 @@
 import type { PromoCampaign } from '@/lib/promo-campaign'
+import { kitFor, type PromoKit } from '@/lib/promo-kits'
 
 /** The kinds of promotion a business can send. Each one starts from its own wording and benefits. */
 export type PromoKind = 'service' | 'installation' | 'quote' | 'repair'
@@ -49,7 +50,9 @@ const niceDateYear = (iso: string) => (ISO.test(iso) ? `${niceDate(iso)} ${iso.s
 const HERO = { src: '/promo/hero-scene.jpg', alt: 'A bright, comfortable living room kept cool by air conditioning' }
 
 /** Builds the whole email from the type and the few things the person fills in. */
-export function buildPromo(i: PromoInputs, brand = 'our team'): PromoCampaign {
+export function buildPromo(i: PromoInputs, brand = 'our team', industry?: string | null): PromoCampaign {
+  // Air conditioning keeps the detailed wording below; every other trade is written from its own kit
+  if (industry && industry !== 'hvac') return buildFromKit(i, brand, kitFor(industry))
   const sys = PROMO_SYSTEMS.find(s => s.id === i.system) || PROMO_SYSTEMS[0]
   const noun = sys.noun
   const long = noun === 'AC' ? 'air conditioner' : noun
@@ -164,3 +167,127 @@ export function buildPromo(i: PromoInputs, brand = 'our team'): PromoCampaign {
 
 /** The two details a person must confirm before anything is sent. Everything else is filled in for them. */
 export const promoNeedsConfirm = (i: PromoInputs) => ({ offer: !offerText(i), deadline: !niceDate(i.deadline) })
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+
+/** The promotion types a business can pick, worded for its trade. Air conditioning keeps the original list. */
+export function promoKindsFor(industry?: string | null): typeof PROMO_KINDS {
+  if (!industry || industry === 'hvac') return PROMO_KINDS
+  const kit = kitFor(industry)
+  const out: typeof PROMO_KINDS = [
+    { id: 'service', label: cap(kit.svc), blurb: `Seasonal offer on your ${kit.svc}`, offerHint: '$50 OFF', timesHint: 'Mon to Fri, 7am to 5pm' },
+  ]
+  if (kit.inst) out.push({ id: 'installation', label: cap(kit.inst), blurb: `Offer on a ${kit.inst}`, offerHint: '$300 OFF', timesHint: 'Booked from next week' })
+  out.push({ id: 'quote', label: 'Free quote', blurb: 'Invite people to ask for a price', offerHint: '$50 OFF', timesHint: 'Visits Mon to Sat' })
+  out.push({ id: 'repair', label: cap(kit.rep), blurb: `Fast help with a ${kit.rep}`, offerHint: '$50 OFF', timesHint: 'Same-day call-outs, 7am to 5pm' })
+  return out
+}
+
+/** Only air conditioning has a choice of system type; for other trades the box is hidden. */
+export const promoHasSystems = (industry?: string | null) => !industry || industry === 'hvac'
+
+/** Everything in the email for a non-HVAC trade, built from that trade's kit and the few things the person fills in. */
+function buildFromKit(i: PromoInputs, brand: string, kit: PromoKit): PromoCampaign {
+  const offer = offerText(i) || (i.offerType === 'percent' ? '[X% OFF]' : '[$X OFF]')
+  const end = niceDateYear(i.deadline)
+  const begin = niceDateYear(i.start)
+  const endsBase = end ? (begin ? `Offer runs ${begin} to ${end}.` : `Offer ends ${end}.`) : 'Offer ends [DATE].'
+  const times = i.times.trim()
+  const area = i.area.trim()
+  const common = {
+    preheader: `${offer}. ${endsBase}`,
+    offerValue: offer,
+    limitedLabel: 'LIMITED-TIME OFFER',
+    // The photos supplied are for air conditioning, so other trades send without a photo until they have their own
+    heroImage: '',
+    heroImageAlt: '',
+    includedHeading: 'What’s included?',
+    endsText: times ? `${endsBase} We are available ${times}.` : endsBase,
+    footerTagline: area ? `Your local ${kit.tag} in ${area}` : `Your local ${kit.tag}`,
+  }
+  const licensed = { icon: 'shield' as const, label: kit.lic }
+  const reliable = { icon: 'people' as const, label: 'Reliable service' }
+  const satisfaction = { icon: 'thumbs' as const, label: 'Satisfaction guaranteed' }
+
+  if (i.kind === 'installation' && kit.inst) {
+    return {
+      ...common,
+      subject: `Thinking about a ${kit.inst}?`,
+      badge: 'NEW INSTALL OFFER',
+      offerLine: `On your ${kit.inst}`,
+      headline: `A ${kit.inst},\ndone properly.`,
+      intro: `${brand} will help you choose the right option, then do the ${kit.work} neatly and check it before we leave.`,
+      buttonText: 'GET YOUR INSTALL QUOTE',
+      whyHeading: 'Why choose a professional install?',
+      whyIntro: 'The right product, fitted correctly the first time, saves hassle and money later.',
+      benefits: [
+        { icon: 'wrench', title: 'Done properly', text: 'Fitted by people who do this every day.' },
+        { icon: 'clipboard', title: 'Right for you', text: 'Matched to your home and budget.' },
+        { icon: 'coins', title: 'Clear pricing', text: 'Know the cost before we start.' },
+      ],
+      includedIntro: 'A complete job, from advice to the final walkthrough.',
+      included: ['Free advice and measure-up', 'Professional installation', 'Testing and walkthrough', 'Tidy site when we finish'],
+      trust: [licensed, { icon: 'wrench', label: 'Quality workmanship' }, satisfaction],
+    }
+  }
+
+  if (i.kind === 'quote') {
+    return {
+      ...common,
+      subject: `Get a free quote for your ${kit.work}`,
+      badge: 'FREE QUOTE',
+      offerLine: 'No obligation',
+      headline: `Get a clear price\nfor your ${kit.work}.`,
+      intro: `Tell ${brand} what you have in mind and we will send a straightforward quote, with no pressure and no surprises.`,
+      buttonText: 'REQUEST A FREE QUOTE',
+      whyHeading: 'How your free quote works',
+      whyIntro: 'Three simple steps, and you stay in control the whole way.',
+      benefits: [
+        { icon: 'clipboard', title: 'Tell us what you need', text: 'A quick call or reply is all it takes.' },
+        { icon: 'home', title: 'We take a look', text: 'We check the job and talk through options.' },
+        { icon: 'coins', title: 'Clear written price', text: 'Know the cost before you decide.' },
+      ],
+      includedIntro: 'Everything you need to make a confident decision.',
+      included: ['Friendly visit or call', 'Advice on the best option', 'Clear written quote', 'No pressure, no obligation'],
+      trust: [licensed, reliable, satisfaction],
+    }
+  }
+
+  if (i.kind === 'repair') {
+    return {
+      ...common,
+      subject: `Need a ${kit.rep}? We can help`,
+      badge: 'REPAIR SPECIAL',
+      offerLine: `Off your ${kit.rep}`,
+      headline: kit.repHead,
+      intro: `If something is not right, ${brand} will find the cause and explain your options and the price before any work begins.`,
+      buttonText: 'BOOK A REPAIR',
+      whyHeading: 'Why fix it early?',
+      whyIntro: 'Small problems tend to grow. A quick look now can save a lot of hassle later.',
+      benefits: [
+        { icon: 'wrench', title: 'Find the cause', text: 'We diagnose it properly the first time.' },
+        { icon: 'clock', title: 'Quicker fix', text: 'Get back to normal sooner.' },
+        { icon: 'coins', title: 'Avoid bigger bills', text: 'Catch problems before they get costly.' },
+      ],
+      includedIntro: 'A straightforward repair with no surprises.',
+      included: ['Full diagnosis', 'Clear explanation and price before work', 'Repair by qualified people', 'Tested when finished'],
+      trust: [licensed, { icon: 'clock', label: 'Prompt service' }, satisfaction],
+    }
+  }
+
+  return {
+    ...common,
+    subject: `Book your ${kit.svc}`,
+    badge: kit.season,
+    offerLine: `Your ${kit.svc}`,
+    headline: kit.head,
+    intro: `Keep your ${kit.thing} in top shape with a professional ${kit.svc} from ${brand}. Book a time that suits you.`,
+    buttonText: 'BOOK YOUR SERVICE',
+    whyHeading: `Why book a ${kit.svc}?`,
+    whyIntro: `Regular care catches small problems early, so everything keeps working when you need it most.`,
+    benefits: kit.benefits,
+    includedIntro: `What your ${kit.svc} covers.`,
+    included: kit.checks,
+    trust: [licensed, reliable, satisfaction],
+  }
+}

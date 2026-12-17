@@ -71,8 +71,9 @@ export function sanitizePromoCampaign(value: unknown): PromoCampaign | null {
     includedHeading: text(v.includedHeading, 90), includedIntro: text(v.includedIntro, 300), endsText: text(v.endsText, 120), footerTagline: text(v.footerTagline, 90),
   }
   if (Object.values(f).some(x => x === null) || !f.subject || !f.headline || !f.buttonText) return null
-  const heroImage = typeof v.heroImage === 'string' && PROMO_HERO_ASSETS.has(v.heroImage) ? v.heroImage : ''
-  if (!heroImage) return null
+  // An empty value means no photo (used by trades that have no photo of their own yet)
+  const heroImage = typeof v.heroImage === 'string' && (v.heroImage === '' || PROMO_HERO_ASSETS.has(v.heroImage)) ? v.heroImage : null
+  if (heroImage === null) return null
   if (!Array.isArray(v.benefits) || v.benefits.length > 3 || !Array.isArray(v.included) || v.included.length > 6 || !Array.isArray(v.trust) || v.trust.length > 3) return null
   const benefits: PromoBenefit[] = []
   for (const b of v.benefits as Record<string, unknown>[]) {
@@ -166,7 +167,7 @@ export function renderPromoCampaign(raw: PromoCampaign, sender: EmailSender, opt
     ? `<a href="${esc(opts.unsubscribeUrl)}" style="color:#FFFFFF;text-decoration:underline;">Unsubscribe</a>`
     : 'Reply to this email to unsubscribe'
 
-  const sceneUrl = asset(c.heroImage, origin)
+  const sceneUrl = c.heroImage ? asset(c.heroImage, origin) : ''
   const notch = (side: 'left' | 'right') => `<td width="15" valign="middle" align="${side}" bgcolor="${BLUE}" style="width:15px;background:${BLUE};padding:0;border-radius:${side === 'left' ? '10px 0 0 10px' : '0 10px 10px 0'};"><img src="${esc(asset(`/promo/notch-${side}.png`, origin))}" width="15" height="30" alt="" style="display:block;border:0;width:15px;height:30px;"></td>`
 
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="x-apple-disable-message-reformatting"><title>${esc(c.subject)}</title>
@@ -196,7 +197,7 @@ export function renderPromoCampaign(raw: PromoCampaign, sender: EmailSender, opt
           <td valign="middle" align="center" style="padding:0 12px;font-family:${FONT};font-size:14px;line-height:20px;font-weight:700;letter-spacing:.24em;color:${NAVY};white-space:nowrap;text-transform:uppercase;">${esc(c.limitedLabel)}</td>
           <td valign="middle" width="23%" style="width:23%;">${blueRule}</td></tr></table></td></tr>
 
-        <tr><td class="scene" align="center" bgcolor="#FFFFFF" background="${esc(sceneUrl)}" style="background:#FFFFFF url('${esc(sceneUrl)}') no-repeat center bottom;background-size:100% auto;padding:8px 24px 125px;font-family:${FONT};color:${NAVY};">
+        <tr><td class="scene" align="center" bgcolor="#FFFFFF" ${sceneUrl ? `background="${esc(sceneUrl)}" ` : ''}style="background:#FFFFFF${sceneUrl ? ` url('${esc(sceneUrl)}') no-repeat center bottom;background-size:100% auto` : ''};padding:8px 24px ${sceneUrl ? 125 : 30}px;font-family:${FONT};color:${NAVY};">
           <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:380px;margin:0 auto;"><tr><td align="center">
             <div class="hl" style="font-size:42px;line-height:44px;font-weight:800;letter-spacing:-.03em;color:${NAVY};">${lines(c.headline)}</div>
             <table role="presentation" cellspacing="0" cellpadding="0" border="0" align="center" style="margin-top:8px;"><tr><td width="150" height="4" bgcolor="${BLUE}" style="width:150px;height:4px;background:${BLUE};font-size:0;line-height:0;">&nbsp;</td></tr></table>
