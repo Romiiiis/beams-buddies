@@ -81,7 +81,7 @@ export async function POST(request: Request) {
 
   const [{ data: customer }, { data: business }, { data: settings }] = await Promise.all([
     supabase.from('customers').select('id, first_name, last_name, email').eq('id', String(customerId || '')).eq('business_id', businessId).single(),
-    supabase.from('businesses').select('name, phone, email, logo_url, email_domain, email_domain_verified').eq('id', businessId).single(),
+    supabase.from('businesses').select('name, phone, email, logo_url, email_domain, email_domain_verified, industry').eq('id', businessId).single(),
     supabase.from('business_settings').select('*').eq('business_id', businessId).maybeSingle(),
   ])
 
@@ -107,10 +107,10 @@ export async function POST(request: Request) {
       .limit(1)
       .maybeSingle()
     resourceMissing = !job
-    baseContent = job ? serviceContent(job, sender, bookingUrl(job.id)) : undefined
+    baseContent = job ? serviceContent(job, sender, bookingUrl(job.id), (business as any)?.industry) : undefined
   } else if (template === 'review') {
     const reviewUrl = String((settings as any)?.google_review_url || '').trim()
-    baseContent = reviewContent(recipient, sender, /^https:\/\//i.test(reviewUrl) ? reviewUrl : '')
+    baseContent = reviewContent(recipient, sender, /^https:\/\//i.test(reviewUrl) ? reviewUrl : '', (business as any)?.industry)
   } else if (template === 'new_quote') {
     const { data: quotes } = await supabase
       .from('quotes')

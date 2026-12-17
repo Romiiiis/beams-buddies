@@ -12,6 +12,7 @@ import { LockedCard } from '@/components/LockedCard'
 import { FEATURE_PLAN_HINT, lockedMessage, type FeatureKey } from '@/lib/entitlements'
 import { renderEmail, sampleContent, type EmailKind } from '@/lib/email-theme'
 import { nextServiceDate, toYMD } from '@/lib/service'
+import { automationProfile } from '@/lib/industry-automation'
 import { AUTOMATION_DAY_OPTIONS, AUTOMATION_DEFAULT_DAYS, AUTOMATION_WHEN, dayWord, overdueDue, quoteDue, reviewDue, serviceDue, visitDue, type AutomationKind } from '@/lib/automation-rules'
 import { Select } from '@/components/Select'
 import { applyCopy, COPY_LIMITS, type EmailCopy } from '@/lib/email-copy'
@@ -91,7 +92,12 @@ export default function MarketingPage() {
   const [sel, setSel] = useState('service')
   const [mobileOpen, setMobileOpen] = useState<string | null>(null)
   const [enabled, setEnabled] = useState<Record<string, boolean>>({})
-  const { entitlements } = useBusinessData()
+  const { entitlements, business: ctxBusiness } = useBusinessData()
+  // What the repeat visit is called depends on the trade: a service, a treatment, a clean, a safety check...
+  const word = automationProfile(ctxBusiness?.industry).word
+  const Word = word.charAt(0).toUpperCase() + word.slice(1)
+  const automations = useMemo(() => AUTOMATIONS.map(a => (a.id === 'service' ? { ...a, name: `${Word} reminder`, blurb: `Emails customers before their ${word} is due, so they can book in.` } : a)), [word, Word])
+  const whenAfter = (id: string) => (id === 'service' ? `days before a ${word} is due` : AUTOMATION_WHEN[id as AutomationKind].after)
   // Which plan feature each automation needs. Locked ones cannot be switched on (the server checks too).
   const needsFeature: Record<string, FeatureKey> = { service: 'service_reminders', visit: 'service_reminders', overdue: 'overdue_reminders', quote: 'document_emails', review: 'review_requests' }
   const isLocked = (kind: string) => !entitlements.has(needsFeature[kind])
@@ -161,7 +167,7 @@ export default function MarketingPage() {
   const sender = useMemo(() => senderFrom(business), [business])
 
   // The preview uses an example customer with your real business name, logo and contact details
-  const cur = AUTOMATIONS.find(a => a.id === sel) || AUTOMATIONS[0]
+  const cur = automations.find(a => a.id === sel) || automations[0]
   const liveCopy = editing && draft ? draft : copySaved[cur.id]
   const content = useMemo(() => applyCopy(sampleContent(cur.id as EmailKind, sender), sender, liveCopy), [cur.id, sender, liveCopy])
   const standard = useMemo(() => sampleContent(cur.id as EmailKind, sender), [cur.id, sender])
@@ -244,7 +250,7 @@ export default function MarketingPage() {
     return jobs.filter(j => hasEmail(j.customers) && reviewDue(j, d) && !alreadySent.has(`review:${j.id}:`)).length
   }
 
-  const KIND_LABEL: Record<string, string> = { service: 'Service reminder', visit: 'Visit reminder', overdue: 'Overdue invoice', quote: 'Quote follow-up', review: 'Review request', on_the_way: 'On my way', moved: 'Visit moved' }
+  const KIND_LABEL: Record<string, string> = { service: `${Word} reminder`, visit: 'Visit reminder', overdue: 'Overdue invoice', quote: 'Quote follow-up', review: 'Review request', on_the_way: 'On my way', moved: 'Visit moved' }
 
   /** Open or close a message; its wording is fetched the first time it is opened. */
   async function toggleMessage(m: RecentMessage) {
@@ -300,7 +306,7 @@ export default function MarketingPage() {
             >
               {Array.from(new Set([...AUTOMATION_DAY_OPTIONS[a.id as AutomationKind], daysOf(a.id)])).sort((x, y) => x - y).map(n => <option key={n} value={n}>{dayWord(n)}</option>)}
             </Select>
-            <span>{AUTOMATION_WHEN[a.id as AutomationKind].after.replace(/^days /, '')}</span>
+            <span>{whenAfter(a.id).replace(/^days /, '')}</span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '11px 14px', borderTop: `1px solid ${BORDER}`, fontSize: 13, background: '#FBFCFD' }}>
             <span style={{ width: 44, color: TEXT3, fontWeight: 600, flexShrink: 0 }}>Next</span>
@@ -393,7 +399,7 @@ export default function MarketingPage() {
                 <div style={cardTitle}>Automations</div>
                 <div style={{ marginTop: 3, fontSize: 12, color: TEXT3 }}>{isMobile ? 'Tap one to see how it works.' : 'Pick one to see when it sends and what it says.'}</div>
               </div>
-              {AUTOMATIONS.map((a, idx) => {
+              {automations.map((a, idx) => {
                 const active = sel === a.id && (!isMobile || mobileOpen === a.id)
                 const on = !!enabled[a.id]
                 return (
@@ -410,7 +416,7 @@ export default function MarketingPage() {
                       <div style={{ minWidth: 0, flex: 1 }}>
                         <div style={{ fontSize: 15, fontWeight: 800, color: TEXT, letterSpacing: '-0.01em' }}>{a.name}</div>
                         <div style={{ fontSize: 12, color: TEXT3, marginTop: 2, lineHeight: 1.4 }}>
-                          {isLocked(a.id) ? `${FEATURE_PLAN_HINT[needsFeature[a.id]] ?? 'Upgrade'} feature` : on ? `On · ${dayWord(daysOf(a.id))} ${AUTOMATION_WHEN[a.id as AutomationKind].after.replace(/^days /, '')}` : 'Off'}
+                          {isLocked(a.id) ? `${FEATURE_PLAN_HINT[needsFeature[a.id]] ?? 'Upgrade'} feature` : on ? `On · ${dayWord(daysOf(a.id))} ${whenAfter(a.id).replace(/^days /, '')}` : 'Off'}
                         </div>
                       </div>
                       <Switch on={on} locked={isLocked(a.id)} label={`${a.name} automation`} onChange={() => toggle(a.id)} />

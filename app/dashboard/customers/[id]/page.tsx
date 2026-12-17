@@ -13,6 +13,7 @@ import { HeaderToolbar } from '@/components/HeaderToolbar'
 import { ContactDrawer } from '@/components/ContactDrawer'
 import { CustomerEmails } from '@/components/CustomerEmails'
 import { useBusinessData } from '@/lib/business-context'
+import { intervalOptions } from '@/lib/industry-automation'
 import { getIndustry, getEquipmentLabel, formatCapacity } from '@/lib/industry-config'
 import { AppIcon } from '@/components/AppIcon'
 import { Select } from '@/components/Select'
@@ -1061,10 +1062,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
                               <div>
                                 <label style={labelStyle}>Service interval</label>
                                 <Select style={inputStyle} value={f.service_interval_months || 12} onChange={e => setJobField(job.id, 'service_interval_months', e.target.value)}>
-                                  <option value="6">Every 6 months</option>
-                                  <option value="12">Every 12 months</option>
-                                  <option value="18">Every 18 months</option>
-                                  <option value="24">Every 24 months</option>
+                                  {intervalOptions(f.service_interval_months || 12).map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                                 </Select>
                               </div>
                               <div>

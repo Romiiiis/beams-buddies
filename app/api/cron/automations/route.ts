@@ -59,7 +59,7 @@ export async function GET(request: Request) {
 
   for (const [businessId, kinds] of byBusiness) {
     const [{ data: business }, { data: settings }] = await Promise.all([
-      db.from('businesses').select('name, phone, email, logo_url, email_domain, email_domain_verified, timezone').eq('id', businessId).single(),
+      db.from('businesses').select('name, phone, email, logo_url, email_domain, email_domain_verified, timezone, industry').eq('id', businessId).single(),
       db.from('business_settings').select('*').eq('business_id', businessId).single(),
     ])
     if (!business) continue
@@ -133,14 +133,14 @@ export async function GET(request: Request) {
         if (kinds.has('service')) {
           if (serviceDue(job, days('service'))) {
             const next = nextServiceDate(job)
-            await deliver('service', job.id, next ? toYMD(next) : '', to, renderAutomation(applyCopy(serviceContent(job, sender, bookingUrl(job.id)), sender, copyOf('service')), sender))
+            await deliver('service', job.id, next ? toYMD(next) : '', to, renderAutomation(applyCopy(serviceContent(job, sender, bookingUrl(job.id), business.industry), sender, copyOf('service')), sender))
           }
         }
 
         if (kinds.has('review')) {
           const url = String(settings?.google_review_url || '').trim()
           if (/^https:\/\//i.test(url) && reviewDue(job, days('review'))) {
-            await deliver('review', job.id, '', to, renderAutomation(applyCopy(reviewContent(job, sender, url), sender, copyOf('review')), sender))
+            await deliver('review', job.id, '', to, renderAutomation(applyCopy(reviewContent(job, sender, url, business.industry), sender, copyOf('review')), sender))
           }
         }
       }

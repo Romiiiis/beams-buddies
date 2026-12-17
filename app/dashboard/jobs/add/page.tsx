@@ -8,6 +8,7 @@ import { HeaderToolbar } from '@/components/HeaderToolbar'
 import { createCustomer, createJob } from '@/lib/queries'
 import { useBusinessData } from '@/lib/business-context'
 import { getEquipmentLabel, getIndustry } from '@/lib/industry-config'
+import { automationProfile, intervalOptions } from '@/lib/industry-automation'
 import { formatDate, parseDateLocal } from '@/lib/service'
 import { StatStrip } from '@/components/StatStrip'
 import { AppIcon } from '@/components/AppIcon'
@@ -105,6 +106,11 @@ export default function AddJobPage() {
       setForm(prev => prev.equipment_type ? prev : { ...prev, equipment_type: industryConfig.equipmentTypes[0].value })
     }
   }, [industryConfig])
+  // The usual time between visits depends on the trade (pest control every 6 months, a septic tank every 3 years...)
+  useEffect(() => {
+    const months = String(automationProfile(bizContext?.industry).months)
+    setForm(prev => (prev.service_interval_months === '12' ? { ...prev, service_interval_months: months } : prev))
+  }, [bizContext?.industry])
   const [error, setError] = useState('')
   const [form, setForm] = useState<FormState>({
     first_name: '',
@@ -524,10 +530,7 @@ export default function AddJobPage() {
                     <div>
                       <label style={labelStyle}>Service interval</label>
                       <Select style={inputStyle} value={form.service_interval_months} onChange={e => set('service_interval_months', e.target.value)}>
-                        <option value="6">Every 6 months</option>
-                        <option value="12">Every 12 months</option>
-                        <option value="18">Every 18 months</option>
-                        <option value="24">Every 24 months</option>
+                        {intervalOptions(form.service_interval_months).map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                       </Select>
                     </div>
 

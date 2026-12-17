@@ -16,6 +16,7 @@ import { DataList, PersonCell, TitleCell, TextCell, StatusPill } from '@/compone
 import { Status, type StatusTone } from '@/components/Status'
 import { DrawerHeader } from '@/components/DrawerHeader'
 import { useBusinessData } from '@/lib/business-context'
+import { intervalOptions } from '@/lib/industry-automation'
 import { getIndustry, getEquipmentLabel, formatCapacity } from '@/lib/industry-config'
 import { daysUntilService, nextServiceDate, serviceBucket, formatDate, timingText, SERVICE_LABEL } from '@/lib/service'
 import { Select } from '@/components/Select'
@@ -396,10 +397,7 @@ function JobDrawer({
                   <div>
                     <div style={{ ...TYPE.label, marginBottom: '6px' }}>Service interval</div>
                     <Select style={inputStyle} value={form.service_interval_months} onChange={e => setForm(p => ({ ...p, service_interval_months: e.target.value }))}>
-                      <option value="6">Every 6 months</option>
-                      <option value="12">Every 12 months</option>
-                      <option value="18">Every 18 months</option>
-                      <option value="24">Every 24 months</option>
+                      {intervalOptions(form.service_interval_months).map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </Select>
                   </div>
                   <div>

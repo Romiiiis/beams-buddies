@@ -1,6 +1,7 @@
 // Turns database rows into the emails the automations send, in the style the business uses (Classic).
 // The wording and layout live in lib/email-theme.ts; this file only prepares the facts.
 import { getEquipmentLabel } from '@/lib/industry-config'
+import { automationProfile } from '@/lib/industry-automation'
 import {
   buildOverdue,
   buildInvoice,
@@ -70,10 +71,13 @@ function lines(items: any): { description: string; qty: number; unit: number }[]
 
 const daysFromToday = (d: Date | null) => (d ? Math.round((d.getTime() - startOfDay(new Date()).getTime()) / DAY) : null)
 
-export function serviceContent(job: any, s: EmailSender, bookUrl?: string): EmailContent {
+export function serviceContent(job: any, s: EmailSender, bookUrl?: string, industry?: string | null): EmailContent {
+  const profile = automationProfile(industry)
   return buildService(
     {
       first: clean(job?.customers?.first_name),
+      word: profile.word,
+      why: profile.why,
       what: equipment(job),
       due: nextServiceDate(job),
       days: daysUntilService(job),
@@ -169,8 +173,8 @@ export function invoiceContent(inv: any, s: EmailSender, settings?: any, invoice
   }, s)
 }
 
-export function reviewContent(job: any, s: EmailSender, url: string): EmailContent {
-  return buildReview({ first: clean(job?.customers?.first_name), what: equipment(job), url }, s)
+export function reviewContent(job: any, s: EmailSender, url: string, industry?: string | null): EmailContent {
+  return buildReview({ first: clean(job?.customers?.first_name), what: equipment(job), url, hope: automationProfile(industry).hope }, s)
 }
 
 export type RenderedEmail = { subject: string; html: string; text: string }

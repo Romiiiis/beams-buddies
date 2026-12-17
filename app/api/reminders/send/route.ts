@@ -61,7 +61,7 @@ export async function POST(request: Request) {
       .eq('id', jobId)
       .eq('business_id', businessId)
       .single(),
-    supabase.from('businesses').select('name, phone, email, logo_url, email_domain, email_domain_verified').eq('id', businessId).single(),
+    supabase.from('businesses').select('name, phone, email, logo_url, email_domain, email_domain_verified, industry').eq('id', businessId).single(),
   ])
   if (!job) return json({ error: 'not_found', message: 'Job not found.' }, 404)
 
@@ -69,7 +69,7 @@ export async function POST(request: Request) {
   if (!EMAIL.test(to)) return json({ error: 'no_email', message: 'This customer has no valid email address saved.' }, 400)
 
   const sender = senderFrom(business)
-  const rendered = renderAutomation(serviceContent(job, sender, bookingUrl(job.id)), sender)
+  const rendered = renderAutomation(serviceContent(job, sender, bookingUrl(job.id), (business as any)?.industry), sender)
   if (mode === 'preview') return json({ ok: true, html: rendered.html, text: rendered.text, subject: rendered.subject, to }, 200)
 
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()

@@ -131,6 +131,10 @@ function replyHref(s: EmailSender) {
 
 export type ServiceInput = {
   first: string
+  /** What the repeat visit is called for this trade: "service" (the default), "treatment", "clean"... */
+  word?: string
+  /** The sentence about why regular visits matter. */
+  why?: string
   what: string
   due: Date | null
   /** Days until the service is due (negative when overdue). */
@@ -143,6 +147,10 @@ export type ServiceInput = {
 
 export function buildService(i: ServiceInput, s: EmailSender): EmailContent {
   const first = firstName(i.first)
+  const word = i.word || 'service'
+  const Word = word.charAt(0).toUpperCase() + word.slice(1)
+  const an = /^[aeiou]/i.test(word) ? 'an' : 'a'
+  const why = i.why || 'Regular servicing keeps everything running efficiently and helps avoid unexpected breakdowns.'
   const biz = s.name || 'our team'
   const overdue = i.days !== null && i.days < 0
   const due = dateMid(i.due)
@@ -162,27 +170,27 @@ export function buildService(i: ServiceInput, s: EmailSender): EmailContent {
   return {
     kind: 'service',
     subject: overdue
-      ? `Service reminder: your ${i.what} is overdue | ${biz}`
-      : `Service reminder: your ${i.what}${i.due ? ` is due ${dateShort(i.due)}` : ' is due soon'} | ${biz}`,
+      ? `${Word} reminder: your ${i.what} is overdue | ${biz}`
+      : `${Word} reminder: your ${i.what}${i.due ? ` is due ${dateShort(i.due)}` : ' is due soon'} | ${biz}`,
     preheader: overdue
-      ? `Your ${i.what} is overdue for its regular service. Reply to book a time.`
-      : `Your ${i.what} is due for its regular service${i.due ? ` on ${dateShort(i.due)}` : ''}. Reply to book a time.`,
-    label: 'Service reminder',
-    headline: overdue ? `Hi ${first}, your ${i.what} is overdue for a service` : `Hi ${first}, your ${i.what} is due for a service`,
+      ? `Your ${i.what} is overdue for its regular ${word}. Reply to book a time.`
+      : `Your ${i.what} is due for its regular ${word}${i.due ? ` on ${dateShort(i.due)}` : ''}. Reply to book a time.`,
+    label: `${Word} reminder`,
+    headline: overdue ? `Hi ${first}, your ${i.what} is overdue for ${an} ${word}` : `Hi ${first}, your ${i.what} is due for ${an} ${word}`,
     greeting: `Hi ${first},`,
     paragraphs: [
       overdue
-        ? `This is a friendly reminder from ${biz} that your ${i.what} is now overdue for its regular service.`
-        : `This is a friendly reminder from ${biz} that your ${i.what} is due for its regular service.`,
+        ? `This is a friendly reminder from ${biz} that your ${i.what} is now overdue for its regular ${word}.`
+        : `This is a friendly reminder from ${biz} that your ${i.what} is due for its regular ${word}.`,
     ],
-    highlight: i.due ? { label: overdue ? 'Service was due' : 'Service due', value: due, chip } : undefined,
+    highlight: i.due ? { label: overdue ? `${Word} was due` : `${Word} due`, value: due, chip } : undefined,
     facts,
     closing: [
       i.bookUrl
-        ? `Regular servicing keeps everything running efficiently and helps avoid unexpected breakdowns. Tap the button below to choose a time that suits you. You can also reply to this email${callUs}.`
-        : `Regular servicing keeps everything running efficiently and helps avoid unexpected breakdowns. To book a time, simply reply to this email${callUs}.`,
+        ? `${why} Tap the button below to choose a time that suits you. You can also reply to this email${callUs}.`
+        : `${why} To book a time, simply reply to this email${callUs}.`,
     ],
-    button: bookHref ? { text: i.bookUrl ? 'Book my service' : 'Call to book', href: bookHref } : undefined,
+    button: bookHref ? { text: i.bookUrl ? `Book my ${word}` : 'Call to book', href: bookHref } : undefined,
     signoff: 'Kind regards,',
   }
 }
@@ -344,7 +352,7 @@ export function buildInvoice(i: InvoiceInput, s: EmailSender): EmailContent {
   }
 }
 
-export type ReviewInput ={ first: string; what: string; url: string }
+export type ReviewInput ={ first: string; what: string; url: string; hope?: string }
 
 export function buildReview(i: ReviewInput, s: EmailSender): EmailContent {
   const first = firstName(i.first)
@@ -356,7 +364,7 @@ export function buildReview(i: ReviewInput, s: EmailSender): EmailContent {
     label: 'Thank you',
     headline: `Thanks for choosing ${biz}, ${first}`,
     greeting: `Hi ${first},`,
-    paragraphs: [`Thank you for choosing ${biz}${i.what ? ` for your ${i.what}` : ''}. We hope everything is working exactly as it should.`],
+    paragraphs: [`Thank you for choosing ${biz}${i.what ? ` for your ${i.what}` : ''}. ${i.hope || 'We hope everything is working exactly as it should.'}`],
     highlight: { label: 'How did we do?', value: '★★★★★', sub: 'It only takes a minute', stars: true },
     closing: [
       'If you were happy with the work, a quick review helps other customers find a team they can trust. If anything was not right, just reply to this email and we will make it right.',
