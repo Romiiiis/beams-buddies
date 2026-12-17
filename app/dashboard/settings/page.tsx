@@ -97,6 +97,9 @@ export default function SettingsPage() {
     phone: '',
     logo_url: '',
     industry: 'hvac',
+    website: '',
+    abn: '',
+    address: '',
   })
 
   const [userProfile, setUserProfile] = useState({
@@ -255,6 +258,9 @@ export default function SettingsPage() {
           phone: businessRes.data.phone || '',
           logo_url: businessRes.data.logo_url || '',
           industry: businessRes.data.industry === 'med_spa' ? 'general_trade' : businessRes.data.industry || 'hvac',
+          website: businessRes.data.website || '',
+          abn: businessRes.data.abn || '',
+          address: businessRes.data.address || '',
         })
         setLogoOriginalUrl(businessRes.data.logo_original_url || '')
       }
@@ -421,6 +427,9 @@ export default function SettingsPage() {
           phone: business.phone,
           email: business.email,
           industry: business.industry,
+          website: business.website.trim() || null,
+          abn: business.abn.trim() || null,
+          address: business.address.trim() || null,
         })
         .eq('id', businessId),
 
@@ -751,6 +760,21 @@ export default function SettingsPage() {
                   <div style={{ gridColumn: isMobile ? 'span 1' : 'span 2' }}>
                     <label style={label}>Email</label>
                     <input style={input} value={business.email} onChange={e => setBiz('email', e.target.value)} placeholder="hello@yourbusiness.com" />
+                  </div>
+
+                  <div>
+                    <label style={label}>Website</label>
+                    <input style={input} value={business.website} onChange={e => setBiz('website', e.target.value)} placeholder="www.yourbusiness.com.au" inputMode="url" />
+                  </div>
+
+                  <div>
+                    <label style={label}>ABN</label>
+                    <input style={input} value={business.abn} onChange={e => setBiz('abn', e.target.value)} placeholder="00 000 000 000" inputMode="numeric" />
+                  </div>
+
+                  <div style={{ gridColumn: isMobile ? 'span 1' : 'span 2' }}>
+                    <label style={label}>Business address</label>
+                    <input style={input} value={business.address} onChange={e => setBiz('address', e.target.value)} placeholder="Suburb, state" />
                   </div>
 
                   <div style={{ gridColumn: isMobile ? 'span 1' : 'span 2' }}>
