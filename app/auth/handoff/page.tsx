@@ -63,15 +63,16 @@ function Handoff() {
       const session = data.session
       if (!session) { router.replace('/login'); return }
 
-      // Same server-side function the Settings page uses; it only ever creates a brand new business
-      const { data: row } = await supabase.from('users').select('business_id').eq('id', session.user.id).maybeSingle()
+      // New business and owner row are created server-side the first time (it only ever makes a brand new business).
+      // Anyone whose business has no name yet (Google / Apple sign-ups) answers the three setup pages first.
+      let { data: row } = await supabase.from('users').select('business_id').eq('id', session.user.id).maybeSingle()
       if (!row) {
         const { error: setupError } = await supabase.rpc('bootstrap_my_business')
         if (setupError) { setError(`Account setup failed: ${setupError.message}`); return }
-        router.replace('/dashboard/settings')
-        return
+        row = (await supabase.from('users').select('business_id').eq('id', session.user.id).maybeSingle()).data
       }
-      router.replace('/dashboard')
+      const { data: biz } = row ? await supabase.from('businesses').select('name').eq('id', row.business_id).maybeSingle() : { data: null }
+      router.replace(biz?.name ? '/dashboard' : '/auth/welcome')
     }
 
     run()
