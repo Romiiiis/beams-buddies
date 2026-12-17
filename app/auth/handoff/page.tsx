@@ -39,6 +39,15 @@ function Handoff() {
         // means the person just pressed the button: never reuse a session already on this device. Sign out first and
         // send them through Google's / Apple's own account choice and consent screen.
         await supabase.auth.signOut()
+        // If the provider is not switched on yet, say so here instead of landing on a raw error page
+        try {
+          const res = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '' } })
+          const settings = await res.json()
+          if (settings?.external && settings.external[provider] === false) {
+            setError(`${provider === 'google' ? 'Google' : 'Apple'} sign-up is not switched on yet. Please use your email and password.`)
+            return
+          }
+        } catch { /* fall through and let the sign-in attempt report any problem */ }
         const { error: oauthError } = await supabase.auth.signInWithOAuth({
           provider,
           options: {
