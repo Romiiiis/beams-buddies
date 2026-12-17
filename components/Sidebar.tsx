@@ -65,6 +65,7 @@ const SETTINGS_NAV = { label: 'Settings', href: '/dashboard/settings' }
 
 const PROMO_NAV = { label: 'Promotions', href: '/dashboard/promotions' }
 const INBOX_NAV = { label: 'Inbox', href: '/dashboard/inbox' }
+const ADMIN_NAV = { label: 'Admin', href: '/dashboard/admin' }
 const PROMO_ACCOUNT = 'ramizarib@hotmail.com'
 
 const mobilePrimaryTabs = [
@@ -134,6 +135,7 @@ const icons: Record<string, React.ReactElement> = {
   '/dashboard/marketing': <AppIcon name="message" size={20} />,
   '/dashboard/promotions': <AppIcon name="percent" size={20} />,
   '/dashboard/inbox': <AppIcon name="mail" size={20} />,
+  '/dashboard/admin': <AppIcon name="shield" size={20} />,
   '/dashboard/calendar': <AppIcon name="clock" size={20} />,
   '/dashboard/qrcodes': <QrCodesIcon />,
   '/dashboard/reports': <ReportsIcon />,
@@ -160,6 +162,11 @@ export function Sidebar({ active }: { active: string }) {
   const [isCollapsed, setIsCollapsed] = useState(false)
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [showPromo, setShowPromo] = useState(false)
+  // The Admin tab is only for the Jobyra owner. The database decides who that is; anyone else just never sees it.
+  const [showAdmin, setShowAdmin] = useState(false)
+  useEffect(() => {
+    supabase.rpc('is_platform_admin').then(({ data }) => setShowAdmin(data === true))
+  }, [])
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setShowPromo(String(data.session?.user?.email || '').trim().toLowerCase() === PROMO_ACCOUNT))
   }, [])
@@ -172,7 +179,7 @@ export function Sidebar({ active }: { active: string }) {
 
   // Browser tab and history show which page you are on, e.g. "Invoices · Jobyra"
   useEffect(() => {
-    const all = [...navMain, ...navFinance, ...navManage, PROMO_NAV, INBOX_NAV]
+    const all = [...navMain, ...navFinance, ...navManage, PROMO_NAV, INBOX_NAV, ADMIN_NAV]
     const label = all.find(i => i.href === active)?.label
     document.title = label ? `${label} · Jobyra` : 'Jobyra'
   }, [active])
@@ -543,7 +550,7 @@ export function Sidebar({ active }: { active: string }) {
                 padding: '6px 0',
               }}
             >
-              {[...menuGroups, { items: [SETTINGS_NAV] }].map((group, gi) => (
+              {[...menuGroups, { items: showAdmin ? [ADMIN_NAV, SETTINGS_NAV] : [SETTINGS_NAV] }].map((group, gi) => (
                 <React.Fragment key={group.label || 'main'}>
                   {group.label && (
                     <div
@@ -907,6 +914,7 @@ export function Sidebar({ active }: { active: string }) {
 
             <div style={{ flex: 1 }} />
 
+            {showAdmin && renderNavItem(ADMIN_NAV)}
             {renderNavItem(SETTINGS_NAV)}
           </div>
 

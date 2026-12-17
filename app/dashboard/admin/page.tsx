@@ -2,7 +2,6 @@
 
 import React, { useCallback, useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
-import { Sidebar } from '@/components/Sidebar'
 import { PageSkeleton } from '@/components/Skeleton'
 
 // Jobyra owner only. Change a customer's plan and add-ons. The database checks that the signed-in user is
@@ -82,7 +81,6 @@ export default function AdminPage() {
   if (state === 'loading') {
     return (
       <div style={{ display: 'flex', minHeight: '100vh', background: BG, fontFamily: FONT }}>
-        <Sidebar active="/dashboard/settings" />
         <PageSkeleton variant="list" label="Loading customers" />
       </div>
     )
@@ -90,7 +88,6 @@ export default function AdminPage() {
 
   return (
     <div style={{ display: 'flex', minHeight: '100vh', background: BG, fontFamily: FONT }}>
-      <Sidebar active="/dashboard/settings" />
       <div style={{ flex: 1, minWidth: 0, padding: '24px 20px 80px', maxWidth: 1100 }}>
         <h1 style={{ margin: 0, fontSize: 24, fontWeight: 800, color: TEXT, letterSpacing: '-0.02em' }}>Plans and add-ons</h1>
         {state === 'denied' ? (
