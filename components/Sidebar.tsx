@@ -4,6 +4,7 @@ import { disablePush } from '@/lib/push-client'
 import React, { useEffect, useLayoutEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
+import { trialState } from '@/lib/trial'
 import { clearPageCache } from '@/lib/page-cache'
 import { useBusinessData } from '@/lib/business-context'
 import { AppIcon } from '@/components/AppIcon'
@@ -157,7 +158,7 @@ function CloseIcon() {
 
 export function Sidebar({ active }: { active: string }) {
   const router = useRouter()
-  const { business, loading, entitlements } = useBusinessData()
+  const { business, loading, entitlements, trialEndsAt } = useBusinessData()
   const [isMobile, setIsMobile] = useState(false)
   const [isCollapsed, setIsCollapsed] = useState(false)
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
@@ -176,7 +177,7 @@ export function Sidebar({ active }: { active: string }) {
   const growItems = [
     ...(hasMarketing ? [MARKETING_NAV] : []),
     ...(entitlements.has('marketing_emails') ? [PROMO_NAV] : []),
-    ...(showPromo ? [INBOX_NAV] : []),
+    ...(showPromo || trialState(trialEndsAt).onTrial ? [INBOX_NAV] : []),
   ]
   const menuGroups: { label?: string; items: { label: string; href: string }[] }[] = [
     { items: [DASHBOARD_NAV] },

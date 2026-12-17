@@ -7,6 +7,8 @@ import { getUserRow } from '@/lib/session'
 import { BusinessContext } from '@/lib/business-context'
 import { buildEntitlements, type Entitlement, type Entitlements } from '@/lib/entitlements'
 import { Sidebar } from '@/components/Sidebar'
+import { TourProvider } from '@/components/Tour'
+import { TrialBar } from '@/components/TrialBar'
 
 const CACHE_KEY = 'jobyra_business'
 
@@ -25,6 +27,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [loading, setLoading] = useState(true)
   const [tick, setTick] = useState(0)
   const [plan, setPlan] = useState('business')
+  const [trialEndsAt, setTrialEndsAt] = useState<string | null>(null)
   const [entitlements, setEntitlements] = useState<Entitlements>(() => buildEntitlements(null))
 
   function refresh() { setTick(t => t + 1) }
@@ -65,8 +68,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       // What the plan includes. If the plan tables are not installed yet, everything shows as on.
       const { data: ent, error: entError } = await supabase.rpc('business_entitlements', { p_business: userData.business_id })
       setEntitlements(buildEntitlements(entError ? null : (ent as Entitlement[] | null)))
-      const { data: planRow } = await supabase.from('businesses').select('plan').eq('id', userData.business_id).maybeSingle()
+      const { data: planRow } = await supabase.from('businesses').select('plan, trial_ends_at').eq('id', userData.business_id).maybeSingle()
       if (planRow && (planRow as { plan?: string }).plan) setPlan((planRow as { plan: string }).plan)
+      setTrialEndsAt((planRow as { trial_ends_at?: string | null } | null)?.trial_ends_at ?? null)
 
       if (bizData) {
         const data = {
@@ -88,11 +92,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }, [tick])
 
   return (
-    <BusinessContext.Provider value={{ business, loading, refresh, plan, entitlements }}>
+    <BusinessContext.Provider value={{ business, loading, refresh, plan, entitlements, trialEndsAt }}>
+      <TourProvider>
       <div style={{ display: 'flex', minHeight: '100vh', background: '#FAFAFA' }}>
         <Sidebar active={active} />
-        <div className="jb-route">{children}</div>
+        <div className="jb-route"><TrialBar />{children}</div>
       </div>
+      </TourProvider>
     </BusinessContext.Provider>
   )
 }

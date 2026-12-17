@@ -19,6 +19,8 @@ type BusinessContextType = {
   refresh: () => void
   plan: string
   entitlements: Entitlements
+  /** When the free trial ends (ISO). null = this business is not on a trial. */
+  trialEndsAt: string | null
 }
 
 export const BusinessContext = createContext<BusinessContextType>({
@@ -27,6 +29,7 @@ export const BusinessContext = createContext<BusinessContextType>({
   refresh: () => {},
   plan: 'business',
   entitlements: buildEntitlements(null),
+  trialEndsAt: null,
 })
 
 export function useBusinessData() {

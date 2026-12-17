@@ -16,7 +16,12 @@ export type Db = NonNullable<ReturnType<typeof adminDb>>
 /** The signed-in person behind a request, and the business they belong to. Email is a test feature: only the test account passes. */
 export const EMAIL_TESTER = 'ramizarib@hotmail.com'
 
-export async function whoIs(request: Request): Promise<{ userId: string; businessId: string; email: string } | null> {
+/** Email is open to the test account, and to any business while it is on its free trial. */
+export function emailAllowed(who: { email: string; onTrial?: boolean }): boolean {
+  return who.email === EMAIL_TESTER || who.onTrial === true
+}
+
+export async function whoIs(request: Request): Promise<{ userId: string; businessId: string; email: string; onTrial: boolean } | null> {
   const token = request.headers.get('authorization')?.replace(/^Bearer\s+/i, '')
   if (!token) return null
   const anon = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL ?? '', process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '', {
@@ -26,7 +31,11 @@ export async function whoIs(request: Request): Promise<{ userId: string; busines
   const { data, error } = await anon.auth.getUser(token)
   if (error || !data.user) return null
   const { data: row } = await anon.from('users').select('business_id').eq('id', data.user.id).single()
-  return row?.business_id ? { userId: data.user.id, businessId: row.business_id as string, email: String(data.user.email || '').trim().toLowerCase() } : null
+  if (!row?.business_id) return null
+  // Email is open to the test account and to any business on its free trial
+  const { data: biz } = await anon.from('businesses').select('trial_ends_at').eq('id', row.business_id).maybeSingle()
+  const trialEnds = (biz as { trial_ends_at?: string | null } | null)?.trial_ends_at
+  return { userId: data.user.id, businessId: row.business_id as string, email: String(data.user.email || '').trim().toLowerCase(), onTrial: !!trialEnds && new Date(trialEnds).getTime() > Date.now() }
 }
 
 export type Account = { id: string; business_id: string; provider: Provider; email: string }

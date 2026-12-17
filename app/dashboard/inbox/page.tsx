@@ -75,7 +75,13 @@ export default function InboxPage() {
     ;(async () => {
       const { data: { session } } = await supabase.auth.getSession()
       if (!session) { router.push('/login'); return }
-      if (String(session.user.email || '').trim().toLowerCase() !== 'ramizarib@hotmail.com') { router.replace('/dashboard'); return }
+      if (String(session.user.email || '').trim().toLowerCase() !== 'ramizarib@hotmail.com') {
+        // Everyone else gets the inbox while on their free trial
+        const { data: u } = await supabase.from('users').select('business_id').eq('id', session.user.id).maybeSingle()
+        const { data: b } = u ? await supabase.from('businesses').select('trial_ends_at').eq('id', u.business_id).maybeSingle() : { data: null }
+        const ends = (b as { trial_ends_at?: string | null } | null)?.trial_ends_at
+        if (!ends || new Date(ends).getTime() <= Date.now()) { router.replace('/dashboard'); return }
+      }
       const { count } = await supabase.from('email_accounts').select('id', { count: 'exact', head: true }).eq('status', 'active')
       setAccounts(count || 0)
       await load()
