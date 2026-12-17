@@ -157,7 +157,7 @@ function CloseIcon() {
 
 export function Sidebar({ active }: { active: string }) {
   const router = useRouter()
-  const { business, loading } = useBusinessData()
+  const { business, loading, entitlements } = useBusinessData()
   const [isMobile, setIsMobile] = useState(false)
   const [isCollapsed, setIsCollapsed] = useState(false)
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
@@ -170,11 +170,19 @@ export function Sidebar({ active }: { active: string }) {
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setShowPromo(String(data.session?.user?.email || '').trim().toLowerCase() === PROMO_ACCOUNT))
   }, [])
+  // The marketing emails add-on opens Promotions and Marketing. Marketing also stays for plans that include
+  // reminder automations (Pro and Business). A tab nobody can use is hidden, not greyed out.
+  const hasMarketing = entitlements.has('marketing_emails') || entitlements.has('service_reminders') || entitlements.has('overdue_reminders') || entitlements.has('review_requests')
+  const growItems = [
+    ...(hasMarketing ? [MARKETING_NAV] : []),
+    ...(showPromo && entitlements.has('marketing_emails') ? [PROMO_NAV] : []),
+    ...(showPromo ? [INBOX_NAV] : []),
+  ]
   const menuGroups: { label?: string; items: { label: string; href: string }[] }[] = [
     { items: [DASHBOARD_NAV] },
     { label: 'Work', items: navWork },
     { label: 'Money', items: navMoney },
-    { label: 'Grow', items: showPromo ? [MARKETING_NAV, PROMO_NAV, INBOX_NAV] : [MARKETING_NAV] },
+    ...(growItems.length ? [{ label: 'Grow', items: growItems }] : []),
   ]
 
   // Browser tab and history show which page you are on, e.g. "Invoices · Jobyra"

@@ -8,6 +8,7 @@ import { PageSkeleton } from '@/components/Skeleton'
 import { HeaderToolbar } from '@/components/HeaderToolbar'
 import { EMAIL_STYLE, senderFrom } from '@/lib/automation-email'
 import { useBusinessData } from '@/lib/business-context'
+import { LockedCard } from '@/components/LockedCard'
 import { FEATURE_PLAN_HINT, lockedMessage, type FeatureKey } from '@/lib/entitlements'
 import { renderEmail, sampleContent, type EmailKind } from '@/lib/email-theme'
 import { nextServiceDate, toYMD } from '@/lib/service'
@@ -351,6 +352,15 @@ export default function MarketingPage() {
     )
   }
 
+  // Marketing needs the marketing emails add-on, or a plan that includes reminder automations
+  if (!(entitlements.has('marketing_emails') || entitlements.has('service_reminders') || entitlements.has('overdue_reminders') || entitlements.has('review_requests'))) {
+    return (
+      <div style={{ display: 'flex', minHeight: '100vh', background: BG, fontFamily: FONT }}>
+        <div style={{ flex: 1, minWidth: 0 }}><LockedCard feature="marketing_emails" title="Marketing" /></div>
+      </div>
+    )
+  }
+
   if (loading) {
     return (
       <div style={{ display: 'flex', minHeight: '100vh', background: BG, fontFamily: FONT }}>
@@ -424,7 +434,7 @@ export default function MarketingPage() {
             )}
           </div>
 
-          {promoEnabled && <div style={card}>
+          {promoEnabled && entitlements.has('marketing_emails') && <div style={card}>
             <div style={{ padding: '16px 18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
               <div>
                 <div style={cardTitle}>Promotions</div>
