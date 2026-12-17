@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { checkFeature, lockedMessage } from '@/lib/entitlements'
 import { NextResponse } from 'next/server'
 import { senderFrom } from '@/lib/automation-email'
 import { hasCampaignPlaceholder, renderPromoCampaign, renderPromoCampaignText, sanitizePromoCampaign } from '@/lib/promo-campaign'
@@ -46,6 +47,7 @@ export async function POST(request: Request) {
   const { data: userRow } = await db.from('users').select('business_id').eq('id', auth.user.id).single()
   if (!userRow?.business_id) return json({ error: 'forbidden', message: 'No business found for this account.' }, 403)
   const businessId = userRow.business_id as string
+  if (!(await checkFeature(db, businessId, 'marketing_emails'))) return json({ error: 'feature_locked', message: lockedMessage('marketing_emails') }, 403)
 
   // Who would receive it
   const audience = p.audience?.type === 'selected' ? 'selected' : 'all'

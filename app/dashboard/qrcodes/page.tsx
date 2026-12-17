@@ -9,6 +9,7 @@ import { StatStrip } from '@/components/StatStrip'
 import { HeaderToolbar } from '@/components/HeaderToolbar'
 import QRCode from 'qrcode'
 import { useBusinessData } from '@/lib/business-context'
+import { LockedCard } from '@/components/LockedCard'
 import { formatCapacity } from '@/lib/industry-config'
 import { AppIcon } from '@/components/AppIcon'
 import { Status } from '@/components/Status'
@@ -81,7 +82,7 @@ function IconExternalLink({ size = 14 }: { size?: number }) {
 export default function QRCodesPage() {
   const router = useRouter()
   const isMobile = useIsMobile()
-  const { business } = useBusinessData()
+  const { business, entitlements } = useBusinessData()
   const [jobs, setJobs] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [qrUrls, setQrUrls] = useState<Record<string, string>>({})
@@ -295,6 +296,14 @@ export default function QRCodesPage() {
     return (
       <div style={{ display: 'flex', minHeight: '100vh', background: BG, fontFamily: FONT }}>
         <PageSkeleton variant="list" label="Loading QR codes" />
+      </div>
+    )
+  }
+
+  if (!entitlements.has('qr_assets')) {
+    return (
+      <div style={{ display: 'flex', minHeight: '100vh', background: BG, fontFamily: FONT }}>
+        <div style={{ flex: 1, minWidth: 0 }}><LockedCard feature="qr_assets" title="QR asset records" /></div>
       </div>
     )
   }

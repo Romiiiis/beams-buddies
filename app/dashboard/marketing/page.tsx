@@ -7,6 +7,8 @@ import { getUserRow } from '@/lib/session'
 import { PageSkeleton } from '@/components/Skeleton'
 import { HeaderToolbar } from '@/components/HeaderToolbar'
 import { EMAIL_STYLE, senderFrom } from '@/lib/automation-email'
+import { useBusinessData } from '@/lib/business-context'
+import { FEATURE_PLAN_HINT, lockedMessage, type FeatureKey } from '@/lib/entitlements'
 import { renderEmail, sampleContent, type EmailKind } from '@/lib/email-theme'
 import { nextServiceDate, toYMD } from '@/lib/service'
 import { AUTOMATION_DAY_OPTIONS, AUTOMATION_DEFAULT_DAYS, AUTOMATION_WHEN, dayWord, overdueDue, quoteDue, reviewDue, serviceDue, visitDue, type AutomationKind } from '@/lib/automation-rules'
@@ -54,7 +56,7 @@ function Pill({ children, tone }: { children: React.ReactNode; tone: 'live' | 's
   return <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 8px', borderRadius: 8, background: t.bg, color: t.fg, whiteSpace: 'nowrap' }}>{children}</span>
 }
 
-function Switch({ on, label, onChange }: { on: boolean; label: string; onChange: () => void }) {
+function Switch({ on, label, onChange, locked }: { on: boolean; label: string; onChange: () => void; locked?: boolean }) {
   return (
     <button
       type="button"
@@ -62,7 +64,7 @@ function Switch({ on, label, onChange }: { on: boolean; label: string; onChange:
       aria-checked={on}
       aria-label={label}
       onClick={e => { e.stopPropagation(); onChange() }}
-      style={{ width: 44, height: 26, borderRadius: 13, border: 'none', padding: 3, background: on ? TEAL : '#CBD5E1', cursor: 'pointer', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: on ? 'flex-end' : 'flex-start' }}
+      style={{ width: 44, height: 26, borderRadius: 13, border: 'none', padding: 3, background: on && !locked ? TEAL : '#CBD5E1', opacity: locked ? 0.55 : 1, cursor: locked ? 'not-allowed' : 'pointer', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: on ? 'flex-end' : 'flex-start' }}
     >
       <span style={{ width: 20, height: 20, borderRadius: 10, background: WHITE, display: 'block' }} />
     </button>
@@ -88,6 +90,10 @@ export default function MarketingPage() {
   const [sel, setSel] = useState('service')
   const [mobileOpen, setMobileOpen] = useState<string | null>(null)
   const [enabled, setEnabled] = useState<Record<string, boolean>>({})
+  const { entitlements } = useBusinessData()
+  // Which plan feature each automation needs. Locked ones cannot be switched on (the server checks too).
+  const needsFeature: Record<string, FeatureKey> = { service: 'service_reminders', visit: 'service_reminders', overdue: 'overdue_reminders', quote: 'document_emails', review: 'review_requests' }
+  const isLocked = (kind: string) => !entitlements.has(needsFeature[kind])
   const [daysSel, setDaysSel] = useState<Record<string, number>>({})
   const [bizId, setBizId] = useState('')
   const [promoEnabled, setPromoEnabled] = useState(false)
@@ -195,6 +201,7 @@ export default function MarketingPage() {
   }
 
   function toggle(kind: string) {
+    if (isLocked(kind)) { setSaveError(lockedMessage(needsFeature[kind])); return }
     const next = !enabled[kind]
     setEnabled(prev => ({ ...prev, [kind]: next }))
     save(kind, next, daysOf(kind), () => setEnabled(prev => ({ ...prev, [kind]: !next })))
@@ -272,9 +279,10 @@ export default function MarketingPage() {
             <div style={{ minWidth: 0 }}>
               <div style={{ fontSize: 17, fontWeight: 900, color: TEXT, letterSpacing: '-0.035em' }}>{a.name}</div>
               <div style={{ fontSize: 13, color: TEXT3, marginTop: 3, lineHeight: 1.5 }}>{a.blurb}</div>
+              {isLocked(a.id) && <div style={{ marginTop: 8, display: 'inline-block', fontSize: 11, fontWeight: 800, color: TEAL_DARK, background: TEAL_LIGHT, borderRadius: 999, padding: '3px 10px' }}>{FEATURE_PLAN_HINT[needsFeature[a.id]] ?? 'Upgrade'} feature</div>}
             </div>
             <div style={{ display: 'grid', justifyItems: 'center', gap: 4 }}>
-              <Switch on={!!enabled[a.id]} label={`${a.name} automation`} onChange={() => toggle(a.id)} />
+              <Switch on={!!enabled[a.id]} locked={isLocked(a.id)} label={`${a.name} automation`} onChange={() => toggle(a.id)} />
               <span style={{ fontSize: 11, fontWeight: 800, color: enabled[a.id] ? TEAL_DARK : TEXT3 }}>{enabled[a.id] ? 'ON' : 'OFF'}</span>
             </div>
           </div>
@@ -392,10 +400,10 @@ export default function MarketingPage() {
                       <div style={{ minWidth: 0, flex: 1 }}>
                         <div style={{ fontSize: 15, fontWeight: 800, color: TEXT, letterSpacing: '-0.01em' }}>{a.name}</div>
                         <div style={{ fontSize: 12, color: TEXT3, marginTop: 2, lineHeight: 1.4 }}>
-                          {on ? `On · ${dayWord(daysOf(a.id))} ${AUTOMATION_WHEN[a.id as AutomationKind].after.replace(/^days /, '')}` : 'Off'}
+                          {isLocked(a.id) ? `${FEATURE_PLAN_HINT[needsFeature[a.id]] ?? 'Upgrade'} feature` : on ? `On · ${dayWord(daysOf(a.id))} ${AUTOMATION_WHEN[a.id as AutomationKind].after.replace(/^days /, '')}` : 'Off'}
                         </div>
                       </div>
-                      <Switch on={on} label={`${a.name} automation`} onChange={() => toggle(a.id)} />
+                      <Switch on={on} locked={isLocked(a.id)} label={`${a.name} automation`} onChange={() => toggle(a.id)} />
                       {isMobile && (
                         <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke={TEXT3} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ transform: mobileOpen === a.id ? 'rotate(180deg)' : 'none', transition: 'transform 0.15s', flexShrink: 0 }}>
                           <path d="m6 9 6 6 6-6" />

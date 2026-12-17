@@ -4,6 +4,7 @@ import { overdueContent, publicInvoiceUrl, publicQuoteUrl, quoteContent, renderA
 import { applyCopy, type EmailCopy } from '@/lib/email-copy'
 import { bookingUrl } from '@/lib/booking-token'
 import { nextServiceDate, toYMD } from '@/lib/service'
+import { buildEntitlements, type Entitlement, type FeatureKey } from '@/lib/entitlements'
 import { AUTOMATION_DEFAULT_DAYS, overdueDue, quoteDue, reviewDue, serviceDue, visitDue } from '@/lib/automation-rules'
 
 // Runs once a day (see vercel.json). For every business with an automation switched on, sends the
@@ -62,12 +63,25 @@ export async function GET(request: Request) {
       db.from('business_settings').select('*').eq('business_id', businessId).single(),
     ])
     if (!business) continue
+
+    // Plan check: only send the kinds this business's plan includes. If the check fails, send nothing.
+    const { data: entRows, error: entError } = await db.rpc('business_entitlements', { p_business: businessId })
+    if (entError || !Array.isArray(entRows)) {
+      console.error('Entitlement check failed, skipping business:', businessId, entError)
+      continue
+    }
+    const ent = buildEntitlements(entRows as Entitlement[])
+    const needs: Record<Kind, FeatureKey> = { service: 'service_reminders', overdue: 'overdue_reminders', review: 'review_requests', visit: 'service_reminders', quote: 'document_emails' }
+    for (const k of Array.from(kinds)) if (!ent.has(needs[k])) kinds.delete(k)
+    if (kinds.size === 0) continue
+    const ownWording = ent.has('custom_email_wording')
+
     const sender = senderFrom(business)
     const replyTo = sender.email && EMAIL.test(sender.email) ? sender.email : undefined
     const ownDomain = String((business as any).email_domain || '').trim().toLowerCase()
     const sendDomain = (business as any).email_domain_verified && DOMAIN.test(ownDomain) ? ownDomain : DEFAULT_SEND_DOMAIN
     let budget = PER_BUSINESS_LIMIT
-    const copyOf = (k: Kind) => copyFor.get(`${businessId}:${k}`)
+    const copyOf = (k: Kind) => (ownWording ? copyFor.get(`${businessId}:${k}`) : undefined)
     const days = (k: Kind) => daysFor.get(`${businessId}:${k}`) ?? AUTOMATION_DEFAULT_DAYS[k]
 
     // Claims the right to send (unique key stops duplicates), sends, and releases the claim if sending fails

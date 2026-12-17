@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { checkFeature, lockedMessage, type FeatureKey } from '@/lib/entitlements'
 import { NextResponse } from 'next/server'
 import { bookingUrl } from '@/lib/booking-token'
 import {
@@ -74,6 +75,9 @@ export async function POST(request: Request) {
   const { data: userRow } = await supabase.from('users').select('business_id').eq('id', authData.user.id).single()
   if (!userRow?.business_id) return json({ error: 'forbidden', message: 'No business found for this account.' }, 403)
   const businessId = userRow.business_id as string
+  const gated: Partial<Record<string, FeatureKey>> = { service_reminder: 'service_reminders', outstanding: 'overdue_reminders', review: 'review_requests' }
+  const needs = gated[template as string]
+  if (needs && !(await checkFeature(supabase, businessId, needs))) return json({ error: 'feature_locked', message: lockedMessage(needs) }, 403)
 
   const [{ data: customer }, { data: business }, { data: settings }] = await Promise.all([
     supabase.from('customers').select('id, first_name, last_name, email').eq('id', String(customerId || '')).eq('business_id', businessId).single(),

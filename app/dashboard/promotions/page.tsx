@@ -11,6 +11,8 @@ import { AppIcon } from '@/components/AppIcon'
 import { senderFrom } from '@/lib/automation-email'
 import { renderPromoCampaign, hasCampaignPlaceholder, type PromoCampaign } from '@/lib/promo-campaign'
 import { buildPromo, offerText, promoNeedsConfirm, DEFAULT_PROMO_INPUTS, PROMO_KINDS, PROMO_SYSTEMS, type PromoInputs, type PromoKind, type PromoSystem } from '@/lib/promo-presets'
+import { useBusinessData } from '@/lib/business-context'
+import { LockedCard } from '@/components/LockedCard'
 import { BTN, ConfirmDialog, FIELD, FIELD_TEXTAREA, LABEL, LINE, TEXT, TEXT2, TEXT3, TEAL, TEAL_LIGHT, WHITE, FONT, useIsPhone } from '@/components/forms'
 
 const BG = '#FAFAFA'
@@ -44,6 +46,7 @@ const EDIT_FIELDS: { key: keyof Edits; label: string; long?: boolean; hint?: str
 type Saved = { inputs: PromoInputs; edits: Record<string, Edits> }
 
 export default function PromotionsPage() {
+  const { entitlements } = useBusinessData()
   const router = useRouter()
   const isMobile = useIsPhone()
   const [loading, setLoading] = useState(true)
@@ -182,6 +185,15 @@ export default function PromotionsPage() {
   }
 
   const canSend = !unfinished && !!counts && counts.eligible > 0 && !counts.over_limit
+
+  // Marketing emails pack: an add-on, switched on from the admin page
+  if (!entitlements.has('marketing_emails')) {
+    return (
+      <div style={{ display: 'flex', fontFamily: FONT, background: BG, minHeight: '100vh' }}>
+        <div style={{ flex: 1, minWidth: 0 }}><LockedCard feature="marketing_emails" title="Marketing emails pack" /></div>
+      </div>
+    )
+  }
 
   if (loading) {
     return (

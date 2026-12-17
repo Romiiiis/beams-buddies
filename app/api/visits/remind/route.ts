@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { checkFeature, lockedMessage } from '@/lib/entitlements'
 import { NextResponse } from 'next/server'
 import { buildMoved, buildOnTheWay, buildVisit, renderEmail, renderText, type EmailContent, type EmailSender } from '@/lib/email-theme'
 import { EMAIL_STYLE, emailLogoUrl, formatPhone } from '@/lib/automation-email'
@@ -62,6 +63,7 @@ export async function POST(request: Request) {
   const { data: userRow } = await supabase.from('users').select('business_id').eq('id', authData.user.id).single()
   if (!userRow?.business_id) return json({ error: 'forbidden', message: 'No business found for this account.' }, 403)
   const businessId = userRow.business_id as string
+  { const feature = (kind === 'reminder' ? 'service_reminders' : 'visit_messages') as 'service_reminders' | 'visit_messages'; if (!(await checkFeature(supabase, businessId, feature))) return json({ error: 'feature_locked', message: lockedMessage(feature) }, 403) }
 
   const [{ data: visit }, { data: business }] = await Promise.all([
     supabase

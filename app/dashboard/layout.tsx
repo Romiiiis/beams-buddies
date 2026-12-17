@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { getUserRow } from '@/lib/session'
 import { BusinessContext } from '@/lib/business-context'
+import { buildEntitlements, type Entitlement, type Entitlements } from '@/lib/entitlements'
 import { Sidebar } from '@/components/Sidebar'
 
 const CACHE_KEY = 'jobyra_business'
@@ -23,6 +24,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [business, setBusiness] = useState<BusinessData | null>(null)
   const [loading, setLoading] = useState(true)
   const [tick, setTick] = useState(0)
+  const [plan, setPlan] = useState('business')
+  const [entitlements, setEntitlements] = useState<Entitlements>(() => buildEntitlements(null))
 
   function refresh() { setTick(t => t + 1) }
 
@@ -59,6 +62,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         .eq('id', userData.business_id)
         .single()
 
+      // What the plan includes. If the plan tables are not installed yet, everything shows as on.
+      const { data: ent, error: entError } = await supabase.rpc('business_entitlements', { p_business: userData.business_id })
+      setEntitlements(buildEntitlements(entError ? null : (ent as Entitlement[] | null)))
+      const { data: planRow } = await supabase.from('businesses').select('plan').eq('id', userData.business_id).maybeSingle()
+      if (planRow && (planRow as { plan?: string }).plan) setPlan((planRow as { plan: string }).plan)
+
       if (bizData) {
         const data = {
           name: bizData.name,
@@ -79,7 +88,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }, [tick])
 
   return (
-    <BusinessContext.Provider value={{ business, loading, refresh }}>
+    <BusinessContext.Provider value={{ business, loading, refresh, plan, entitlements }}>
       <div style={{ display: 'flex', minHeight: '100vh', background: '#FAFAFA' }}>
         <Sidebar active={active} />
         <div className="jb-route">{children}</div>
