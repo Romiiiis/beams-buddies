@@ -35,15 +35,19 @@ function Handoff() {
 
       const provider = params.get('provider')
       if (provider === 'google' || provider === 'apple') {
-        const { data } = await supabase.auth.getSession()
-        if (!data.session) {
-          const { error: oauthError } = await supabase.auth.signInWithOAuth({
-            provider,
-            options: { redirectTo: `${window.location.origin}/auth/handoff` },
-          })
-          if (oauthError) setError(`${provider === 'google' ? 'Google' : 'Apple'} sign-up is not switched on yet. Use your email and password instead.`)
-          return
-        }
+        // Coming back from Google / Apple the URL carries a code or tokens and no ?provider. Arriving WITH ?provider
+        // means the person just pressed the button: never reuse a session already on this device. Sign out first and
+        // send them through Google's / Apple's own account choice and consent screen.
+        await supabase.auth.signOut()
+        const { error: oauthError } = await supabase.auth.signInWithOAuth({
+          provider,
+          options: {
+            redirectTo: `${window.location.origin}/auth/handoff`,
+            queryParams: provider === 'google' ? { prompt: 'select_account consent' } : undefined,
+          },
+        })
+        if (oauthError) setError(`${provider === 'google' ? 'Google' : 'Apple'} sign-up is not switched on yet. Use your email and password instead.`)
+        return
       }
 
       const { data } = await supabase.auth.getSession()
