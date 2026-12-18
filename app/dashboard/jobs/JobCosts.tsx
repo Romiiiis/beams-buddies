@@ -71,6 +71,8 @@ export function JobCosts({ job, isMobile, refresh = 0 }: { job: any; isMobile: b
   }
 
   const profitColour = result.profit < 0 ? RED : TEAL_DARK
+  // The whole price of the job: every invoice for it that has not been cancelled, drafts included, without GST
+  const price = invoices.filter(i => i.status !== 'cancelled').reduce((sum, i) => sum + Number(i.subtotal || 0), 0)
   const notCounted = invoices.filter(i => !BILLED_STATUSES.includes(i.status) && i.status !== 'cancelled').length
   const empty = invoices.length === 0 && expenses.length === 0 && visits.length === 0
 
@@ -86,14 +88,18 @@ export function JobCosts({ job, isMobile, refresh = 0 }: { job: any; isMobile: b
         <div style={{ fontSize: 13, color: TEXT3 }}>Loading...</div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
+            <div style={tile}>
+              <div style={tileLabel}>Job price</div>
+              <div style={{ fontSize: isMobile ? 15 : 17, fontWeight: 900, letterSpacing: '-0.03em', color: price > 0 ? TEXT : TEXT3 }}>{money(price)}</div>
+            </div>
             <div style={tile}>
               <div style={tileLabel}>Profit</div>
-              <div style={{ fontSize: isMobile ? 18 : 20, fontWeight: 900, letterSpacing: '-0.04em', color: empty ? TEXT3 : profitColour }}>{money(result.profit)}</div>
+              <div style={{ fontSize: isMobile ? 15 : 17, fontWeight: 900, letterSpacing: '-0.03em', color: empty ? TEXT3 : profitColour }}>{money(result.profit)}</div>
             </div>
             <div style={tile}>
               <div style={tileLabel}>Margin</div>
-              <div style={{ fontSize: isMobile ? 18 : 20, fontWeight: 900, letterSpacing: '-0.04em', color: result.margin === null ? TEXT3 : profitColour }}>{result.margin === null ? '-' : `${result.margin}%`}</div>
+              <div style={{ fontSize: isMobile ? 15 : 17, fontWeight: 900, letterSpacing: '-0.03em', color: result.margin === null ? TEXT3 : profitColour }}>{result.margin === null ? '-' : `${result.margin}%`}</div>
             </div>
           </div>
 
@@ -101,8 +107,12 @@ export function JobCosts({ job, isMobile, refresh = 0 }: { job: any; isMobile: b
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div style={rowStyle}>
-              <span style={{ fontWeight: 800, color: TEXT }}>Billed, without GST</span>
-              <span style={{ fontWeight: 800, color: TEXT }}>{money(result.income)}</span>
+              <span style={{ fontWeight: 800, color: TEXT }}>Job price, without GST</span>
+              <span style={{ fontWeight: 800, color: TEXT }}>{money(price)}</span>
+            </div>
+            <div style={{ ...rowStyle, color: TEXT2, paddingLeft: 10 }}>
+              <span>Billed so far</span>
+              <span>{money(result.income)}</span>
             </div>
             {notCounted > 0 && (
               <div style={{ fontSize: 12, color: TEXT3, lineHeight: 1.5, paddingLeft: 10 }}>
