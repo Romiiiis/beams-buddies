@@ -7,7 +7,7 @@
 
 export type EmailKind = 'service' | 'overdue' | 'quote' | 'review' | 'visit'
 /** Every kind of message the app can send. The two after 'visit' are one-off messages about a booked visit. */
-export type MailKind = EmailKind | 'on_the_way' | 'moved' | 'invoice'
+export type MailKind = EmailKind | 'on_the_way' | 'moved' | 'invoice' | 'custom'
 export type EmailStyleId = 'classic' | 'banner' | 'letter' | 'summary' | 'bold' | 'split'
 export type Tone = 'neutral' | 'good' | 'warn' | 'danger'
 
@@ -370,6 +370,25 @@ export function buildReview(i: ReviewInput, s: EmailSender): EmailContent {
       'If you were happy with the work, a quick review helps other customers find a team they can trust. If anything was not right, just reply to this email and we will make it right.',
     ],
     button: i.url ? { text: 'Leave a review', href: i.url } : s.phone ? { text: 'Call us', href: replyHref(s)! } : undefined,
+    signoff: 'Kind regards,',
+  }
+}
+
+/** A time-based email the business wrote itself. {first}, {business} and {phone} are filled in. */
+export function buildCustom(i: { first: string; subject: string; body: string }, s: EmailSender): EmailContent {
+  const first = firstName(i.first)
+  const fill = (t: string) => t.replace(/\{(first|business|phone)\}/gi, (_m, k: string) => ({ first, business: s.name || 'our team', phone: s.phone || '' } as Record<string, string>)[k.toLowerCase()] ?? '')
+  const paras = fill(i.body).split(/\n{2,}/).map(p => p.replace(/\s*\n\s*/g, ' ').trim()).filter(Boolean)
+  return {
+    kind: 'custom',
+    subject: fill(i.subject).replace(/\s+/g, ' ').trim(),
+    preheader: (paras[0] || '').slice(0, 110),
+    label: s.name || 'A message',
+    headline: fill(i.subject).replace(/\s+/g, ' ').trim(),
+    greeting: `Hi ${first},`,
+    paragraphs: paras.length ? paras : [''],
+    closing: [],
+    button: s.phone ? { text: 'Call us', href: replyHref(s)! } : undefined,
     signoff: 'Kind regards,',
   }
 }

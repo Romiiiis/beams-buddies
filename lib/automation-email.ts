@@ -6,6 +6,7 @@ import {
   buildOverdue,
   buildInvoice,
   buildQuote,
+  buildCustom,
   buildReview,
   buildVisit,
   buildService,
@@ -208,4 +209,9 @@ export function visitContent(v: any, s: EmailSender, timeZone: string): EmailCon
     { first: clean(c.first_name), when: day, time: `${clock(start)} to ${clock(end)}`, length, what: kinds[v?.kind] || 'Visit', equipment: [v?.jobs?.brand, v?.jobs?.model].map(clean).filter(Boolean).join(' ') || undefined, address: address || undefined, tech: tech || undefined },
     s
   )
+}
+
+/** A custom automation's own email: the business's subject and message, in the same look as the others. */
+export function customContent(c: any, a: { subject: string; body: string }, s: EmailSender): EmailContent {
+  return buildCustom({ first: clean(c?.first_name), subject: a.subject, body: a.body }, s)
 }

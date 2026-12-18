@@ -5,6 +5,8 @@ import { applyCopy, type EmailCopy } from '@/lib/email-copy'
 import { bookingUrl } from '@/lib/booking-token'
 import { nextServiceDate, toYMD } from '@/lib/service'
 import { buildEntitlements, type Entitlement, type FeatureKey } from '@/lib/entitlements'
+import { customContent } from '@/lib/automation-email'
+import { jobDoneDue, lastJobDue, quoteSentDue } from '@/lib/custom-automation'
 import { AUTOMATION_DEFAULT_DAYS, overdueDue, quoteDue, reviewDue, serviceDue, visitDue } from '@/lib/automation-rules'
 
 // Runs once a day (see vercel.json). For every business with an automation switched on, sends the
@@ -20,7 +22,8 @@ const DOMAIN = /^(?!-)[a-z0-9-]+(\.[a-z0-9-]+)+$/i
 const EMAIL = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/
 const PER_BUSINESS_LIMIT = 30
 
-type Kind = 'service' | 'overdue' | 'quote' | 'review' | 'visit'
+type Kind = 'service' | 'overdue' | 'quote' | 'review' | 'visit' | 'custom'
+type BuiltIn = Exclude<Kind, 'custom'>
 
 function safeDisplayName(name: string) {
   return name.replace(/[\r\n<>"\\]/g, '').trim().slice(0, 80) || 'Jobyra'
@@ -44,18 +47,29 @@ export async function GET(request: Request) {
   // they have switched on in Marketing (e.g. Avalanche Air / info@avalancheair.com.au for now)
   const { data: pausedRows } = await db.from('businesses').select('id').eq('auto_reminders_enabled', false)
   const paused = new Set((pausedRows || []).map(b => b.id as string))
-  const byBusiness = new Map<string, Set<Kind>>()
+  const byBusiness = new Map<string, Set<BuiltIn>>()
   const daysFor = new Map<string, number>()
   const copyFor = new Map<string, EmailCopy>()
   for (const r of enabledRows || []) {
     if (paused.has(r.business_id)) continue
     if (!byBusiness.has(r.business_id)) byBusiness.set(r.business_id, new Set())
-    byBusiness.get(r.business_id)!.add(r.kind as Kind)
+    byBusiness.get(r.business_id)!.add(r.kind as BuiltIn)
     copyFor.set(`${r.business_id}:${r.kind}`, { subject: r.subject, intro: r.intro, closing: r.closing })
-    daysFor.set(`${r.business_id}:${r.kind}`, Number(r.days) > 0 ? Number(r.days) : AUTOMATION_DEFAULT_DAYS[r.kind as Kind])
+    daysFor.set(`${r.business_id}:${r.kind}`, Number(r.days) > 0 ? Number(r.days) : AUTOMATION_DEFAULT_DAYS[r.kind as BuiltIn])
   }
 
-  const summary: Record<string, number> = { service: 0, overdue: 0, quote: 0, review: 0, visit: 0, failed: 0 }
+  // Custom automations the businesses wrote themselves
+  type Custom = { id: string; business_id: string; trigger: 'job_done' | 'quote_sent' | 'last_job'; days: number; subject: string; body: string }
+  const { data: customRows } = await db.from('custom_automations').select('id, business_id, trigger, days, subject, body').eq('enabled', true)
+  const customsFor = new Map<string, Custom[]>()
+  for (const r of (customRows || []) as Custom[]) {
+    if (paused.has(r.business_id)) continue
+    if (!customsFor.has(r.business_id)) customsFor.set(r.business_id, [])
+    customsFor.get(r.business_id)!.push(r)
+    if (!byBusiness.has(r.business_id)) byBusiness.set(r.business_id, new Set())
+  }
+
+  const summary: Record<string, number> = { service: 0, overdue: 0, quote: 0, review: 0, visit: 0, custom: 0, failed: 0 }
 
   for (const [businessId, kinds] of byBusiness) {
     const [{ data: business }, { data: settings }] = await Promise.all([
@@ -71,9 +85,10 @@ export async function GET(request: Request) {
       continue
     }
     const ent = buildEntitlements(entRows as Entitlement[])
-    const needs: Record<Kind, FeatureKey> = { service: 'service_reminders', overdue: 'overdue_reminders', review: 'review_requests', visit: 'service_reminders', quote: 'document_emails' }
+    const needs: Record<BuiltIn, FeatureKey> = { service: 'service_reminders', overdue: 'overdue_reminders', review: 'review_requests', visit: 'service_reminders', quote: 'document_emails' }
     for (const k of Array.from(kinds)) if (!ent.has(needs[k])) kinds.delete(k)
-    if (kinds.size === 0) continue
+    const myCustoms = ent.has('custom_email_wording') ? customsFor.get(businessId) || [] : []
+    if (kinds.size === 0 && myCustoms.length === 0) continue
     const ownWording = ent.has('custom_email_wording')
 
     const sender = senderFrom(business)
@@ -81,8 +96,8 @@ export async function GET(request: Request) {
     const ownDomain = String((business as any).email_domain || '').trim().toLowerCase()
     const sendDomain = (business as any).email_domain_verified && DOMAIN.test(ownDomain) ? ownDomain : DEFAULT_SEND_DOMAIN
     let budget = PER_BUSINESS_LIMIT
-    const copyOf = (k: Kind) => (ownWording ? copyFor.get(`${businessId}:${k}`) : undefined)
-    const days = (k: Kind) => daysFor.get(`${businessId}:${k}`) ?? AUTOMATION_DEFAULT_DAYS[k]
+    const copyOf = (k: BuiltIn) => (ownWording ? copyFor.get(`${businessId}:${k}`) : undefined)
+    const days = (k: BuiltIn) => daysFor.get(`${businessId}:${k}`) ?? AUTOMATION_DEFAULT_DAYS[k]
 
     // Claims the right to send (unique key stops duplicates), sends, and releases the claim if sending fails
     async function deliver(kind: Kind, refId: string, cycle: string, to: string, mail: { subject: string; html: string; text: string }) {
@@ -206,6 +221,42 @@ export async function GET(request: Request) {
         const to = emailOf(q.customers)
         if (to && quoteDue(q, days('quote'))) {
           await deliver('quote', q.id, '', to, renderAutomation(applyCopy(quoteContent(q, sender, publicQuoteUrl(q.public_token)), sender, copyOf('quote')), sender))
+        }
+      }
+    }
+
+    if (myCustoms.length) {
+      const wantJobs = myCustoms.some(c => c.trigger === 'job_done' || c.trigger === 'last_job')
+      const wantQuotes = myCustoms.some(c => c.trigger === 'quote_sent')
+      const { data: cJobs } = wantJobs
+        ? await db.from('jobs').select('id, customer_id, install_date, customers(first_name, email)').eq('business_id', businessId).not('install_date', 'is', null)
+        : { data: [] as any[] }
+      const { data: cQuotes } = wantQuotes
+        ? await db.from('quotes').select('id, status, created_at, customers(first_name, email)').eq('business_id', businessId).eq('status', 'sent')
+        : { data: [] as any[] }
+      // Each customer's most recent job date, for the "since their last job" trigger
+      const lastJob = new Map<string, { date: string; customer: any }>()
+      for (const j of (cJobs || []) as any[]) {
+        const d = String(j.install_date || '')
+        if (j.customer_id && d && (!lastJob.has(j.customer_id) || d > lastJob.get(j.customer_id)!.date)) lastJob.set(j.customer_id, { date: d, customer: j.customers })
+      }
+      for (const a of myCustoms) {
+        const send = (customer: any) => renderAutomation(customContent(customer, a, sender), sender)
+        if (a.trigger === 'job_done') {
+          for (const j of (cJobs || []) as any[]) {
+            const to = emailOf(j.customers)
+            if (to && jobDoneDue(j, a.days)) await deliver('custom', j.id, a.id, to, send(j.customers))
+          }
+        } else if (a.trigger === 'quote_sent') {
+          for (const q of (cQuotes || []) as any[]) {
+            const to = emailOf(q.customers)
+            if (to && quoteSentDue(q, a.days)) await deliver('custom', q.id, a.id, to, send(q.customers))
+          }
+        } else {
+          for (const [customerId, last] of lastJob) {
+            const to = emailOf(last.customer)
+            if (to && lastJobDue(last.date, a.days)) await deliver('custom', customerId, `${a.id}:${last.date}`, to, send(last.customer))
+          }
         }
       }
     }

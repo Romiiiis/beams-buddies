@@ -10,7 +10,7 @@ import { Select } from '@/components/Select'
 import { AppIcon } from '@/components/AppIcon'
 import { senderFrom } from '@/lib/automation-email'
 import { renderPromoCampaign, hasCampaignPlaceholder, type PromoCampaign } from '@/lib/promo-campaign'
-import { buildPromo, offerText, promoNeedsConfirm, DEFAULT_PROMO_INPUTS, promoKindsFor, promoHasSystems, PROMO_SYSTEMS, type PromoInputs, type PromoKind, type PromoSystem } from '@/lib/promo-presets'
+import { buildPromo, CUSTOM_PROMO_REQUIRED, offerText, promoNeedsConfirm, DEFAULT_PROMO_INPUTS, promoKindsFor, promoHasSystems, PROMO_SYSTEMS, type PromoInputs, type PromoKind, type PromoSystem } from '@/lib/promo-presets'
 import { useBusinessData } from '@/lib/business-context'
 import { LockedCard } from '@/components/LockedCard'
 import { BTN, ConfirmDialog, FIELD, FIELD_TEXTAREA, LABEL, LINE, TEXT, TEXT2, TEXT3, TEAL, TEAL_LIGHT, WHITE, FONT, useIsPhone } from '@/components/forms'
@@ -107,6 +107,7 @@ export default function PromotionsPage() {
   // Changing an input refills the email; anything the person has typed over stays as they wrote it
   const kindEdits = useMemo(() => edits[inputs.kind] || {}, [edits, inputs.kind])
   const auto = useMemo(() => buildPromo(inputs, sender.name || 'our team', industry), [inputs, sender.name, industry])
+  useEffect(() => { if (inputs.kind === 'custom') setShowEdit(true) }, [inputs.kind])
   // A saved draft may use a type this trade does not offer, so move it to the first one that does
   useEffect(() => {
     if (!kinds.some(k => k.id === inputs.kind)) setInputs(p => ({ ...p, kind: kinds[0].id }))
@@ -126,9 +127,11 @@ export default function PromotionsPage() {
     return out
   }, [auto, kindEdits])
   const doc = useMemo(() => renderPromoCampaign(content, sender, { assetOrigin: '', unsubscribeUrl: '#' }), [content, sender])
-  const unfinished = hasCampaignPlaceholder(content)
+  const customMissing = inputs.kind === 'custom' ? CUSTOM_PROMO_REQUIRED.filter(k => !String(content[k] || '').trim()) : []
+  const unfinished = hasCampaignPlaceholder(content) || customMissing.length > 0
   const need = promoNeedsConfirm(inputs)
   const kindInfo = kinds.find(k => k.id === inputs.kind) || kinds[0]
+  const isCustom = inputs.kind === 'custom'
 
   const set = <K extends keyof PromoInputs>(k: K, v: PromoInputs[K]) => setInputs(p => ({ ...p, [k]: v }))
   const setEdit = (k: keyof Edits, v: string) => setEdits(p => ({ ...p, [inputs.kind]: { ...p[inputs.kind], [k]: v } }))
@@ -237,7 +240,7 @@ export default function PromotionsPage() {
                 <div style={cardHead}>2. Confirm the details</div>
                 <div style={{ padding: 16, display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 14 }}>
                   <div style={{ fontSize: 12, color: TEXT3, lineHeight: 1.5 }}>
-                    Everything in the email is already written for a {kindInfo.label.toLowerCase()} promotion. Only the two boxes marked <b style={{ color: TEXT }}>Confirm</b> need your answer. The rest is optional.
+                    {isCustom ? <>Add the discount and end date here, then write the email in step 3. The two boxes marked <b style={{ color: TEXT }}>Confirm</b> need your answer.</> : <>Everything in the email is already written for a {kindInfo.label.toLowerCase()} promotion. Only the two boxes marked <b style={{ color: TEXT }}>Confirm</b> need your answer. The rest is optional.</>}
                   </div>
                   <div>
                     <label style={LABEL} htmlFor="promo-offer-type">Discount type <span style={CONFIRM_TAG}>{need.offer ? '· Confirm' : ''}</span></label>
@@ -288,7 +291,7 @@ export default function PromotionsPage() {
               <div style={card}>
                 <button type="button" onClick={() => setShowEdit(v => !v)} aria-expanded={showEdit}
                   style={{ ...cardHead, width: '100%', border: 'none', borderBottom: showEdit ? `1px solid ${LINE}` : 'none', background: WHITE, textAlign: 'left', cursor: 'pointer', fontFamily: FONT, display: 'flex', justifyContent: 'space-between' }}>
-                  <span>3. Change any wording {hasEdits ? '(edited)' : ''}</span>
+                  <span>{isCustom ? '3. Write your email' : `3. Change any wording ${hasEdits ? '(edited)' : ''}`}</span>
                   <span style={{ color: TEXT3, fontWeight: 600 }}>{showEdit ? 'Hide' : 'Show'}</span>
                 </button>
                 {showEdit && (
@@ -308,10 +311,18 @@ export default function PromotionsPage() {
                         : String(content[f.key as keyof PromoCampaign] ?? '')
                       return (
                         <div key={f.key}>
-                          <label style={LABEL} htmlFor={`edit-${f.key}`}>{f.label}</label>
-                          {f.long
-                            ? <textarea id={`edit-${f.key}`} style={{ ...FIELD_TEXTAREA, minHeight: f.hint ? 96 : 84 }} value={value} onChange={e => setEdit(f.key, e.target.value)} />
-                            : <input id={`edit-${f.key}`} style={FIELD} value={value} onChange={e => setEdit(f.key, e.target.value)} />}
+                          {(() => {
+                            const req = isCustom && (CUSTOM_PROMO_REQUIRED as readonly string[]).includes(f.key)
+                            const empty = req && !value.trim()
+                            return (
+                              <>
+                                <label style={LABEL} htmlFor={`edit-${f.key}`}>{f.label} {req ? <span style={CONFIRM_TAG}>{empty ? '· Required' : ''}</span> : isCustom ? <span style={{ color: TEXT3, fontWeight: 600 }}>(optional)</span> : null}</label>
+                                {f.long
+                                  ? <textarea id={`edit-${f.key}`} style={{ ...FIELD_TEXTAREA, minHeight: f.hint ? 96 : 84, ...(empty ? CONFIRM_FIELD : {}) }} value={value} onChange={e => setEdit(f.key, e.target.value)} />
+                                  : <input id={`edit-${f.key}`} style={{ ...FIELD, ...(empty ? CONFIRM_FIELD : {}) }} value={value} onChange={e => setEdit(f.key, e.target.value)} />}
+                              </>
+                            )
+                          })()}
                           {f.hint && <div style={{ marginTop: 4, fontSize: 11, color: TEXT3 }}>{f.hint}</div>}
                         </div>
                       )
@@ -368,7 +379,7 @@ export default function PromotionsPage() {
                   </div>
                   <div style={{ fontSize: 12, color: TEXT3, lineHeight: 1.5 }}>Every email includes an unsubscribe link. Customers who unsubscribe are never sent promotions again.</div>
 
-                  {unfinished && <div style={{ fontSize: 12, color: WARN }}>Confirm the discount and end date above before sending.</div>}
+                  {unfinished && <div style={{ fontSize: 12, color: WARN }}>{customMissing.length ? 'Fill in the subject line, main heading and button text in step 3 before sending.' : 'Confirm the discount and end date above before sending.'}</div>}
                   {sendMsg && <div role="status" style={{ fontSize: 13, color: sendMsg.ok ? '#166534' : '#B91C1C' }}>{sendMsg.text}</div>}
 
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -391,7 +402,7 @@ export default function PromotionsPage() {
                 <div style={{ maxWidth: 640, margin: '0 auto 10px', fontSize: 12, color: TEXT3 }}>
                   Subject: <b style={{ color: TEXT2 }}>{content.subject}</b>
                 </div>
-                {unfinished && <div style={{ maxWidth: 640, margin: '0 auto 10px', fontSize: 12, color: WARN }}>The offer or date still shows a [placeholder]. Fill both in before sending.</div>}
+                {unfinished && <div style={{ maxWidth: 640, margin: '0 auto 10px', fontSize: 12, color: WARN }}>{customMissing.length ? 'Fill in the subject line, main heading and button text before sending.' : 'The offer or date still shows a [placeholder]. Fill both in before sending.'}</div>}
                 <div style={{ width: '100%', maxWidth: 640, margin: '0 auto', overflow: 'hidden', background: WHITE, border: `1px solid ${LINE}` }}>
                   <iframe title="Promotion preview" srcDoc={doc} sandbox="" scrolling="yes" style={{ width: '100%', height: isMobile ? 650 : 780, border: 'none', display: 'block', background: WHITE }} />
                 </div>

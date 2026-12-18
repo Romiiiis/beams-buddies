@@ -18,6 +18,7 @@ import { Select } from '@/components/Select'
 import { applyCopy, COPY_LIMITS, type EmailCopy } from '@/lib/email-copy'
 import { FIELD, FIELD_TEXTAREA } from '@/components/forms'
 import { useIsMobile } from '@/lib/use-is-mobile'
+import { CustomAutomations } from '@/components/CustomAutomations'
 
 const TEAL = '#2AA198'
 const TEAL_DARK = '#1F857C'
@@ -248,7 +249,7 @@ export default function MarketingPage() {
     return jobs.filter(j => hasEmail(j.customers) && reviewDue(j, d) && !alreadySent.has(`review:${j.id}:`)).length
   }
 
-  const KIND_LABEL: Record<string, string> = { service: `${Word} reminder`, visit: 'Visit reminder', overdue: 'Overdue invoice', quote: 'Quote follow-up', review: 'Review request', on_the_way: 'On my way', moved: 'Visit moved' }
+  const KIND_LABEL: Record<string, string> = { custom: 'Custom automation', service: `${Word} reminder`, visit: 'Visit reminder', overdue: 'Overdue invoice', quote: 'Quote follow-up', review: 'Review request', on_the_way: 'On my way', moved: 'Visit moved' }
 
   /** Open or close a message; its wording is fetched the first time it is opened. */
   async function toggleMessage(m: RecentMessage) {
@@ -437,6 +438,8 @@ export default function MarketingPage() {
               </div>
             )}
           </div>
+
+          <CustomAutomations bizId={bizId} isMobile={isMobile} card={card} cardTitle={cardTitle} />
 
           {entitlements.has('marketing_emails') && <div style={card}>
             <div style={{ padding: '16px 18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>

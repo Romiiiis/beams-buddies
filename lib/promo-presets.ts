@@ -2,13 +2,14 @@ import type { PromoCampaign } from '@/lib/promo-campaign'
 import { kitFor, type PromoKit } from '@/lib/promo-kits'
 
 /** The kinds of promotion a business can send. Each one starts from its own wording and benefits. */
-export type PromoKind = 'service' | 'installation' | 'quote' | 'repair'
+export type PromoKind = 'service' | 'installation' | 'quote' | 'repair' | 'custom'
 
 export const PROMO_KINDS: { id: PromoKind; label: string; blurb: string; offerHint: string; timesHint: string }[] = [
   { id: 'service', label: 'Service', blurb: 'Seasonal tune-up or yearly service', offerHint: '$50 OFF', timesHint: 'Mon to Fri, 7am to 5pm' },
   { id: 'installation', label: 'Installation', blurb: 'New split, ducted or multi-head system', offerHint: '$300 OFF', timesHint: 'Installs booked from next week' },
   { id: 'quote', label: 'Free quote', blurb: 'Invite people to ask for a price', offerHint: '$50 OFF', timesHint: 'Visits Mon to Sat' },
   { id: 'repair', label: 'Repair', blurb: 'Fast help when a system stops working', offerHint: '$50 OFF', timesHint: 'Same-day call-outs, 7am to 5pm' },
+  { id: 'custom', label: 'Custom promotion', blurb: 'Your own promotion in the same email design. You write each section.', offerHint: '$50 OFF', timesHint: 'Mon to Fri, 7am to 5pm' },
 ]
 
 export type PromoSystem = 'any' | 'split' | 'ducted' | 'multi'
@@ -51,6 +52,7 @@ const HERO = { src: '/promo/hero-scene.jpg', alt: 'A bright, comfortable living 
 
 /** Builds the whole email from the type and the few things the person fills in. */
 export function buildPromo(i: PromoInputs, brand = 'our team', industry?: string | null): PromoCampaign {
+  if (i.kind === 'custom') return buildCustomPromo(i)
   // Air conditioning keeps the detailed wording below; every other trade is written from its own kit
   if (industry && industry !== 'hvac') return buildFromKit(i, brand, kitFor(industry))
   const sys = PROMO_SYSTEMS.find(s => s.id === i.system) || PROMO_SYSTEMS[0]
@@ -180,8 +182,29 @@ export function promoKindsFor(industry?: string | null): typeof PROMO_KINDS {
   if (kit.inst) out.push({ id: 'installation', label: cap(kit.inst), blurb: `Offer on a ${kit.inst}`, offerHint: '$300 OFF', timesHint: 'Booked from next week' })
   out.push({ id: 'quote', label: 'Free quote', blurb: 'Invite people to ask for a price', offerHint: '$50 OFF', timesHint: 'Visits Mon to Sat' })
   out.push({ id: 'repair', label: cap(kit.rep), blurb: `Fast help with a ${kit.rep}`, offerHint: '$50 OFF', timesHint: 'Same-day call-outs, 7am to 5pm' })
+  out.push(PROMO_KINDS[PROMO_KINDS.length - 1])
   return out
 }
+
+/** A promotion with nothing pre-written: the same email design, and the business fills in each section itself. */
+function buildCustomPromo(i: PromoInputs): PromoCampaign {
+  const offer = offerText(i) || (i.offerType === 'percent' ? '[X% OFF]' : '[$X OFF]')
+  const end = niceDateYear(i.deadline)
+  const begin = niceDateYear(i.start)
+  const endsBase = end ? (begin ? `Offer runs ${begin} to ${end}.` : `Offer ends ${end}.`) : 'Offer ends [DATE].'
+  const times = i.times.trim()
+  const area = i.area.trim()
+  return {
+    subject: '', preheader: `${offer}. ${endsBase}`, badge: '', offerValue: offer, offerLine: '', limitedLabel: 'LIMITED-TIME OFFER',
+    headline: '', intro: '', buttonText: '', heroImage: '', heroImageAlt: '',
+    whyHeading: '', whyIntro: '', benefits: [], includedHeading: '', includedIntro: '', included: [], trust: [],
+    endsText: times ? `${endsBase} We are available ${times}.` : endsBase,
+    footerTagline: area ? `Serving ${area}` : '',
+  }
+}
+
+/** The three boxes a custom promotion must have before it can be sent. */
+export const CUSTOM_PROMO_REQUIRED = ['subject', 'headline', 'buttonText'] as const
 
 /** Only air conditioning has a choice of system type; for other trades the box is hidden. */
 export const promoHasSystems = (industry?: string | null) => !industry || industry === 'hvac'

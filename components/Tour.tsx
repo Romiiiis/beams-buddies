@@ -142,7 +142,7 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
     <Ctx.Provider value={{ start, hasTour: !!steps }}>
       {children}
       {prompt && !running && trial.onTrial && (
-        <div role="dialog" aria-label="Page guide" style={{ position: 'fixed', zIndex: 2500, right: 20, bottom: mobile ? 88 : 20, left: mobile ? 12 : undefined, width: mobile ? undefined : 330, background: '#0B1220', border: '1px solid #1F2937', borderRadius: 14, padding: 16, boxShadow: '0 16px 40px -12px rgba(15,23,42,.5)', fontFamily: FONT }}>
+        <div role="dialog" aria-label="Page guide" style={{ position: 'fixed', zIndex: 900, right: 20, bottom: mobile ? 88 : 20, left: mobile ? 12 : undefined, width: mobile ? undefined : 330, background: '#0B1220', border: '1px solid #1F2937', borderRadius: 14, padding: 16, boxShadow: '0 16px 40px -12px rgba(15,23,42,.5)', fontFamily: FONT }}>
           <div style={{ fontSize: 15, fontWeight: 800, color: '#FFFFFF' }}>Want a quick guide to this page?</div>
           <div style={{ fontSize: 13, color: '#B6C0CF', margin: '4px 0 12px', lineHeight: 1.5 }}>It takes under a minute and you can skip it any time.</div>
           <div style={{ display: 'flex', gap: 8 }}>
