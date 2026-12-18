@@ -30,6 +30,7 @@ type Props = {
   statusControl: React.ReactNode
   onClose: () => void
   onDelete: () => void
+  onEdit: () => void
 }
 
 const MONO = 'ui-monospace, SFMono-Regular, Menlo, monospace'
@@ -41,7 +42,7 @@ const longDate = (v?: string | null) => {
 }
 
 /** The quote as a document: who it is for, the lines, the totals and the notes. Same layout as the invoice view. */
-export function QuoteView({ quote, business, isMobile, statusControl, onClose, onDelete }: Props) {
+export function QuoteView({ quote, business, isMobile, statusControl, onClose, onDelete, onEdit }: Props) {
   const c = quote.customers
   const items = quote.line_items || []
   const name = `${c?.first_name || ''} ${c?.last_name || ''}`.trim()
@@ -59,6 +60,7 @@ export function QuoteView({ quote, business, isMobile, statusControl, onClose, o
       }
       headerExtra={
         <>
+          <button type="button" onClick={onEdit} style={{ ...BTN.secondary, ...BTN_SM }}>Edit</button>
           <button type="button" onClick={onDelete} style={{ ...BTN.danger, ...BTN_SM }}>Delete</button>
           {!isMobile && (
             <button type="button" onClick={() => printElement('quote-print', quote.quote_number)} style={{ ...BTN.secondary, ...BTN_SM }}>Print</button>

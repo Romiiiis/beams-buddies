@@ -160,6 +160,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
   const [history, setHistory] = useState<{ visits: HistoryVisit[]; invoices: HistoryInvoice[]; quotes: HistoryQuote[] }>({ visits: [], invoices: [], quotes: [] })
   const [servicing, setServicing] = useState<any>(null)
   const [removingService, setRemovingService] = useState<{ id: string; jobId: string } | null>(null)
+  const [editingService, setEditingService] = useState<{ job: any; record: any } | null>(null)
   const [serviceBusy, setServiceBusy] = useState(false)
   const editingRef = useRef<{ customer: boolean; jobId: string | null }>({ customer: false, jobId: null })
   useEffect(() => {
@@ -1165,9 +1166,14 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
                                     {sr.cost ? <div style={{ ...TYPE.bodySm, marginTop: '4px' }}>{money(sr.cost)}</div> : null}
                                     {/* One entered by hand can be taken back; one from a visit follows that visit */}
                                     {!sr.visit_id && (
-                                      <button type="button" onClick={() => setRemovingService({ id: sr.id, jobId: job.id })} style={{ border: 'none', background: 'none', padding: '4px 0 0', cursor: 'pointer', fontFamily: FONT, fontSize: 12, fontWeight: 700, color: TEXT3 }}>
-                                        Remove
-                                      </button>
+                                      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 14 }}>
+                                        <button type="button" onClick={() => setEditingService({ job, record: sr })} style={{ border: 'none', background: 'none', padding: '4px 0 0', cursor: 'pointer', fontFamily: FONT, fontSize: 12, fontWeight: 700, color: TEXT3 }}>
+                                          Edit
+                                        </button>
+                                        <button type="button" onClick={() => setRemovingService({ id: sr.id, jobId: job.id })} style={{ border: 'none', background: 'none', padding: '4px 0 0', cursor: 'pointer', fontFamily: FONT, fontSize: 12, fontWeight: 700, color: TEXT3 }}>
+                                          Remove
+                                        </button>
+                                      </div>
                                     )}
                                   </div>
                                 </div>
@@ -1249,6 +1255,19 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
           onSaved={() => {
             const jobId = servicing.id
             setServicing(null)
+            reloadJob(jobId)
+          }}
+        />
+      )}
+
+      {editingService && (
+        <MarkServicedModal
+          job={editingService.job}
+          record={editingService.record}
+          onClose={() => setEditingService(null)}
+          onSaved={() => {
+            const jobId = editingService.job.id
+            setEditingService(null)
             reloadJob(jobId)
           }}
         />

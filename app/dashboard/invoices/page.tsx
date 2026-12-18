@@ -16,7 +16,7 @@ import { AppIcon } from '@/components/AppIcon'
 import { DataList, PersonCell, TextCell, StatusSelect } from '@/components/DataList'
 import { Status, type StatusTone } from '@/components/Status'
 import { useBusinessData } from '@/lib/business-context'
-import { getLineItemPlaceholder } from '@/lib/industry-config'
+import { getEquipmentLabel, getLineItemPlaceholder } from '@/lib/industry-config'
 import { Select } from '@/components/Select'
 import { money, moneyWhole } from '@/lib/format'
 import { isOverdue as invoiceIsOverdue, owing as invoiceOwing } from '@/lib/report-data'
@@ -122,8 +122,17 @@ const FILTER_TABS = [
 
 type LineItem = { description: string; qty: number; unit_price: number }
 
+type JobOption = { id: string; customer_id: string; equipment_type: string | null; brand: string | null; model: string | null; install_location: string | null }
+
+// How a job is named in lists: the make and model, or the kind of equipment, plus where it is
+function jobLabel(j: JobOption) {
+  const what = [j.brand, j.model].filter(Boolean).join(' ') || getEquipmentLabel(j.equipment_type) || 'Job'
+  return j.install_location ? `${what} · ${j.install_location}` : what
+}
+
 type Invoice = {
   id: string
+  job_id?: string | null
   invoice_number: string
   payment_reported_at?: string | null
   status: string
@@ -199,6 +208,8 @@ export default function InvoicesPage() {
   const lineItemPlaceholder = getLineItemPlaceholder(business?.industry)
   const [invoices, setInvoices] = useState<Invoice[]>([])
   const [customers, setCustomers] = useState<any[]>([])
+  const [jobs, setJobs] = useState<JobOption[]>([])
+  const [editing, setEditing] = useState<Invoice | null>(null)
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
   const [viewingInvoice, setViewingInvoice] = useState<Invoice | null>(null)
@@ -218,6 +229,7 @@ export default function InvoicesPage() {
 
   const [form, setForm] = useState({
     customer_id: '',
+    job_id: '',
     due_date: '',
     notes: '',
     tax_rate: '10',
@@ -229,16 +241,17 @@ export default function InvoicesPage() {
   useCachedStart<any>('invoices', cached => {
     setInvoices(cached.invoices)
     setCustomers(cached.customers)
+    setJobs(cached.jobs || [])
     setBusinessSettings(cached.settings)
     setBusinessInfo(cached.info)
     setLoading(false)
   })
 
   useEffect(() => {
-    if (!loading && uid.current) writeCache('invoices', uid.current, { invoices, customers, settings: businessSettings, info: businessInfo })
-  }, [loading, invoices, customers, businessSettings, businessInfo])
+    if (!loading && uid.current) writeCache('invoices', uid.current, { invoices, customers, jobs, settings: businessSettings, info: businessInfo })
+  }, [loading, invoices, customers, jobs, businessSettings, businessInfo])
 
-  const live = useLiveTick(['invoices', 'customers'])
+  const live = useLiveTick(['invoices', 'customers', 'jobs'])
   useEffect(() => {
     async function load() {
       const {
@@ -249,10 +262,11 @@ export default function InvoicesPage() {
         return
       }
       uid.current = session.user.id
-      const cached = readCache<{ invoices: Invoice[]; customers: any[]; settings: any; info: any }>('invoices', session.user.id)
+      const cached = readCache<{ invoices: Invoice[]; customers: any[]; jobs?: JobOption[]; settings: any; info: any }>('invoices', session.user.id)
       if (cached) {
         setInvoices(cached.invoices)
         setCustomers(cached.customers)
+        setJobs(cached.jobs || [])
         setBusinessSettings(cached.settings)
         setBusinessInfo(cached.info)
         setLoading(false)
@@ -260,9 +274,10 @@ export default function InvoicesPage() {
       const { data: userData } = await getUserRow(session.user.id)
       if (!userData) return
       setBusinessId(userData.business_id)
-      const [invoicesRes, customersRes, settingsRes, businessRes] = await Promise.all([
+      const [invoicesRes, customersRes, jobsRes, settingsRes, businessRes] = await Promise.all([
         supabase.from('invoices').select('*, customers(id, first_name, last_name, suburb, phone, email, address)').eq('business_id', userData.business_id).order('created_at', { ascending: false }),
         supabase.from('customers').select('id, first_name, last_name, suburb').eq('business_id', userData.business_id).order('first_name'),
+        supabase.from('jobs').select('id, customer_id, equipment_type, brand, model, install_location').eq('business_id', userData.business_id).order('created_at', { ascending: false }),
         supabase.from('business_settings').select('*').eq('business_id', userData.business_id).maybeSingle(),
         supabase.from('businesses').select('*').eq('id', userData.business_id).single(),
       ])
@@ -272,6 +287,7 @@ export default function InvoicesPage() {
       }
       setInvoices((invoicesRes.data as Invoice[]) || [])
       setCustomers(customersRes.data || [])
+      setJobs((jobsRes.data as JobOption[]) || [])
       setBusinessSettings(settingsRes.data)
       setBusinessInfo(businessRes.data)
       setLoading(false)
@@ -294,10 +310,43 @@ export default function InvoicesPage() {
     const query = new URLSearchParams(window.location.search)
     const customerId = query.get('customer_id')
     if (query.get('new') !== '1' || !customerId) return
-    setForm(current => ({ ...current, customer_id: customerId }))
+    setForm(current => ({ ...current, customer_id: customerId, job_id: query.get('job_id') || '' }))
     setShowForm(true)
     router.replace('/dashboard/invoices', { scroll: false })
   }, [router])
+
+  const blankForm = { customer_id: '', job_id: '', due_date: '', notes: '', tax_rate: '10', line_items: [{ description: '', qty: 1, unit_price: 0 }] as LineItem[] }
+  const prefilledFor = useRef('')
+
+  // Picking a job fills the first line, if it has not been typed on yet
+  useEffect(() => {
+    if (!showForm || editing || !form.job_id || prefilledFor.current === form.job_id) return
+    const job = jobs.find(j => j.id === form.job_id)
+    if (!job) return
+    prefilledFor.current = form.job_id
+    setForm(f => (f.line_items.length === 1 && !f.line_items[0].description && !f.line_items[0].unit_price ? { ...f, line_items: [{ ...f.line_items[0], description: `Service - ${jobLabel(job)}` }] } : f))
+  }, [showForm, editing, form.job_id, jobs])
+
+  function closeForm() {
+    setShowForm(false)
+    setEditing(null)
+    prefilledFor.current = ''
+    setForm(blankForm)
+  }
+
+  function openEdit(inv: Invoice) {
+    setEditing(inv)
+    setForm({
+      customer_id: (inv as any).customer_id || inv.customers?.id || '',
+      job_id: inv.job_id || '',
+      due_date: inv.due_date ? String(inv.due_date).slice(0, 10) : '',
+      notes: inv.notes || '',
+      tax_rate: String(inv.tax_rate ?? 10),
+      line_items: (inv.line_items?.length ? inv.line_items : blankForm.line_items).map(l => ({ description: l.description || '', qty: Number(l.qty) || 0, unit_price: Number(l.unit_price) || 0 })),
+    })
+    setViewingInvoice(null)
+    setShowForm(true)
+  }
 
   function calcTotals(items: LineItem[], taxRate: number) {
     const subtotal = items.reduce((s, i) => s + i.qty * i.unit_price, 0)
@@ -328,6 +377,47 @@ export default function InvoicesPage() {
     const taxRate = parseFloat(form.tax_rate) || 10
     const { subtotal, tax_amount, total } = calcTotals(form.line_items, taxRate)
 
+    if (editing) {
+      // A paid invoice is a record of money received, so only its notes can change
+      const locked = editing.status === 'paid'
+      const payload: any = locked
+        ? { notes: form.notes }
+        : {
+            job_id: form.job_id || null,
+            line_items: form.line_items,
+            subtotal,
+            tax_rate: taxRate,
+            tax_amount,
+            total,
+            notes: form.notes,
+            due_date: form.due_date || null,
+            ...(editing.status === 'draft' ? { customer_id: form.customer_id } : {}),
+          }
+      if (!locked && Number(editing.amount_paid) > total + 0.005) {
+        setErrorNotice('The new total is less than the amount already paid on this invoice.')
+        setSaving(false)
+        return
+      }
+      const res = await supabase
+        .from('invoices')
+        .update(payload)
+        .eq('id', editing.id)
+        .select('*, customers(id, first_name, last_name, suburb, phone, email, address)')
+        .single()
+      if (res.error || !res.data) {
+        setErrorNotice('The invoice could not be saved. Please try again.')
+        setSaving(false)
+        return
+      }
+      const updated = res.data as Invoice
+      setInvoices(prev => prev.map(i => (i.id === updated.id ? updated : i)))
+      setViewingInvoice(updated)
+      setNotice(`${updated.invoice_number} saved`)
+      closeForm()
+      setSaving(false)
+      return
+    }
+
     // The number follows the highest one the business already has (so deleting an invoice never causes a
     // repeat). The database also refuses repeats; if it says a number is taken, the next one is tried.
     const highestLoaded = invoices.reduce((max, inv) => Math.max(max, parseInt((inv.invoice_number || '').match(/(\d{1,9})$/)?.[1] || '0', 10) || 0), 0)
@@ -341,6 +431,7 @@ export default function InvoicesPage() {
         .insert({
           business_id: businessId,
           customer_id: form.customer_id,
+          job_id: form.job_id || null,
           invoice_number,
           status: 'draft',
           line_items: form.line_items,
@@ -370,8 +461,7 @@ export default function InvoicesPage() {
 
     const saved = data
     setInvoices(prev => [saved, ...prev])
-    setShowForm(false)
-    setForm({ customer_id: '', due_date: '', notes: '', tax_rate: '10', line_items: [{ description: '', qty: 1, unit_price: 0 }] })
+    closeForm()
     setSaving(false)
   }
 
@@ -611,7 +701,10 @@ export default function InvoicesPage() {
             loadingText="Loading..."
             emptyText={search ? `No results for "${search}"` : 'No invoices found. Create your first invoice to get started.'}
             onRowClick={inv => setViewingInvoice(inv)}
-            rowActions={() => [{ label: 'Delete invoice', danger: true, onClick: inv => handleDeleteInvoice(inv.id) }]}
+            rowActions={() => [
+              { label: 'Edit invoice', onClick: inv => openEdit(inv) },
+              { label: 'Delete invoice', danger: true, onClick: inv => handleDeleteInvoice(inv.id) },
+            ]}
             tabs={FILTER_TABS.map(t => ({ ...t, count: countByStatus(t.value) }))}
             activeTab={filterStatus}
             onTabChange={setFilterStatus}
@@ -686,43 +779,66 @@ export default function InvoicesPage() {
 
       {showForm && (
         <Modal
-          title="New invoice"
+          title={editing ? `Edit ${editing.invoice_number}` : 'New invoice'}
           size="lg"
           busy={saving || savingCustomer}
-          onClose={() => setShowForm(false)}
+          onClose={closeForm}
           footer={
             <>
-              <button type="button" onClick={() => setShowForm(false)} style={BTN.secondary}>Cancel</button>
+              <button type="button" onClick={closeForm} style={BTN.secondary}>Cancel</button>
               <button type="button" onClick={handleSave} disabled={saving || savingCustomer || !form.customer_id} style={{ ...BTN.primary, ...(saving || savingCustomer || !form.customer_id ? BTN.disabled : {}) }}>
-                {saving ? 'Saving...' : 'Create invoice'}
+                {saving ? 'Saving...' : editing ? 'Save changes' : 'Create invoice'}
               </button>
             </>
           }
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
 
-              <CustomerPicker
-                customers={customers}
-                value={form.customer_id}
-                onChange={id => setForm(f => ({ ...f, customer_id: id }))}
-                businessId={businessId}
-                onCreated={c => setCustomers(prev => [...prev, c].sort((a, b) => String(a.first_name).localeCompare(String(b.first_name))))}
-                isMobile={isMobile}
-                onBusy={setSavingCustomer}
-              />
+              {editing && editing.status !== 'draft' ? (
+                <div>
+                  <label style={lbl}>Customer</label>
+                  <div style={{ ...inp, display: 'flex', alignItems: 'center', background: '#F8FAFC', color: TEXT2 }}>{[editing.customers?.first_name, editing.customers?.last_name].filter(Boolean).join(' ') || 'Unknown customer'}</div>
+                </div>
+              ) : (
+                <CustomerPicker
+                  customers={customers}
+                  value={form.customer_id}
+                  onChange={id => setForm(f => ({ ...f, customer_id: id, job_id: jobs.some(j => j.id === f.job_id && j.customer_id === id) ? f.job_id : '' }))}
+                  businessId={businessId}
+                  onCreated={c => setCustomers(prev => [...prev, c].sort((a, b) => String(a.first_name).localeCompare(String(b.first_name))))}
+                  isMobile={isMobile}
+                  onBusy={setSavingCustomer}
+                />
+              )}
+
+              {(() => {
+                const options = jobs.filter(j => j.customer_id === form.customer_id)
+                if (!form.customer_id || options.length === 0 || editing?.status === 'paid') return null
+                return (
+                  <div>
+                    <label style={lbl}>For job</label>
+                    <Select style={inp} value={form.job_id} onChange={e => setForm(f => ({ ...f, job_id: e.target.value }))}>
+                      <option value="">Not linked to a job</option>
+                      {options.map(j => (
+                        <option key={j.id} value={j.id}>{jobLabel(j)}</option>
+                      ))}
+                    </Select>
+                  </div>
+                )
+              })()}
 
               <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: '12px' }}>
                 <div>
                   <label style={lbl}>Due date</label>
-                  <input type="date" style={inp} value={form.due_date} onChange={e => setForm(f => ({ ...f, due_date: e.target.value }))} />
+                  <input type="date" style={inp} disabled={editing?.status === 'paid'} value={form.due_date} onChange={e => setForm(f => ({ ...f, due_date: e.target.value }))} />
                 </div>
                 <div>
                   <label style={lbl}>GST rate (%)</label>
-                  <input type="number" style={inp} value={form.tax_rate} onChange={e => setForm(f => ({ ...f, tax_rate: e.target.value }))} placeholder="10" />
+                  <input type="number" style={inp} disabled={editing?.status === 'paid'} value={form.tax_rate} onChange={e => setForm(f => ({ ...f, tax_rate: e.target.value }))} placeholder="10" />
                 </div>
               </div>
 
-              <div>
+              <fieldset disabled={editing?.status === 'paid'} style={{ border: 'none', padding: 0, margin: 0, minWidth: 0, opacity: editing?.status === 'paid' ? 0.55 : 1 }}>
                 <label style={lbl}>Line items</label>
                 <div style={{ border: `1px solid ${BORDER}`, borderRadius: '12px', overflow: 'hidden' }}>
                   <div style={{ display: isMobile ? 'none' : 'grid', gridTemplateColumns: '1fr 60px 90px 32px', background: '#F8FAFC', padding: '10px 12px', borderBottom: `1px solid ${BORDER}` }}>
@@ -758,7 +874,9 @@ export default function InvoicesPage() {
                     </button>
                   </div>
                 </div>
-              </div>
+              </fieldset>
+
+              {editing?.status === 'paid' && <div style={{ fontSize: 12.5, color: TEXT3 }}>This invoice is paid, so only the notes can be changed.</div>}
 
               {(() => {
                 const taxRate = parseFloat(form.tax_rate) || 10
@@ -816,6 +934,7 @@ export default function InvoicesPage() {
               {viewingInvoice.customers && (
                 <button type="button" onClick={() => setShowContact(true)} style={{ ...BTN.secondary, ...BTN_SM }}>Contact</button>
               )}
+              <button type="button" onClick={() => openEdit(viewingInvoice)} style={{ ...BTN.secondary, ...BTN_SM }}>Edit</button>
               <button
                 type="button"
                 onClick={() => handleDeleteInvoice(viewingInvoice.id)}
@@ -845,6 +964,7 @@ export default function InvoicesPage() {
                 const facts: [string, string][] = [['Invoice', inv.invoice_number], ['Issued', fmt(inv.created_at)]]
                 if (inv.due_date) facts.push(['Due', fmt(inv.due_date)])
                 if (what) facts.push(['For', what])
+                const linkedJob = inv.job_id ? jobs.find(j => j.id === inv.job_id) : undefined
                 const row = (k: string, v: string, strong = false, color = TEXT) => (
                   <div key={k} style={{ display: 'flex', justifyContent: 'space-between', gap: 14, padding: strong ? '10px 0 0' : '8px 0 0', marginTop: strong ? 10 : 0, borderTop: strong ? `1px solid ${BORDER}` : 'none', fontSize: strong ? 15 : 14, fontWeight: strong ? 800 : 600, color }}>
                     <span style={{ color: strong ? color : TEXT3, fontWeight: strong ? 800 : 400 }}>{k}</span><span style={{ whiteSpace: 'nowrap' }}>{v}</span>
@@ -880,6 +1000,14 @@ export default function InvoicesPage() {
                             <span style={{ color: TEXT3 }}>{k}</span><span style={{ color: TEXT, fontWeight: 700, textAlign: 'right', overflowWrap: 'anywhere' }}>{v}</span>
                           </div>
                         ))}
+                        {linkedJob && (
+                          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 14, padding: '5px 0', fontSize: 14 }}>
+                            <span style={{ color: TEXT3 }}>Job</span>
+                            <button type="button" onClick={() => router.push(`/dashboard/jobs?open=${linkedJob.id}`)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontFamily: FONT, fontSize: 14, fontWeight: 700, color: TEAL_DARK, textAlign: 'right', overflowWrap: 'anywhere' }}>
+                              {jobLabel(linkedJob)}
+                            </button>
+                          </div>
+                        )}
                       </div>
                     </div>
 

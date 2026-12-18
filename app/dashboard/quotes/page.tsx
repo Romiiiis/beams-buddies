@@ -162,6 +162,7 @@ export default function QuotesPage() {
   const [customers, setCustomers] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [showForm, setShowForm] = useState(false)
+  const [editing, setEditing] = useState<Quote | null>(null)
   const [saving, setSaving] = useState(false)
   const [savingCustomer, setSavingCustomer] = useState(false)
   const [businessId, setBusinessId] = useState('')
@@ -279,6 +280,25 @@ export default function QuotesPage() {
     router.replace('/dashboard/quotes', { scroll: false })
   }, [router])
 
+  function closeForm() {
+    setShowForm(false)
+    setEditing(null)
+    setForm({ customer_id: '', valid_until: '', notes: '', tax_rate: '10', line_items: [{ description: '', qty: 1, unit_price: 0 }] })
+  }
+
+  function openEdit(q: Quote) {
+    setEditing(q)
+    setForm({
+      customer_id: (q as any).customer_id || '',
+      valid_until: q.valid_until ? String(q.valid_until).slice(0, 10) : '',
+      notes: q.notes || '',
+      tax_rate: String(q.tax_rate ?? 10),
+      line_items: q.line_items?.length ? q.line_items.map(l => ({ ...l, qty: Number(l.qty) || 0, unit_price: Number(l.unit_price) || 0 })) : [{ description: '', qty: 1, unit_price: 0 }],
+    })
+    setViewingId(null)
+    setShowForm(true)
+  }
+
   function calcTotals(items: LineItem[], taxRate: number) {
     const subtotal = items.reduce((s, i) => s + i.qty * i.unit_price, 0)
     const tax_amount = subtotal * (taxRate / 100)
@@ -308,6 +328,35 @@ export default function QuotesPage() {
     setSaving(true)
     const taxRate = parseFloat(form.tax_rate) || 10
     const { subtotal, tax_amount, total } = calcTotals(form.line_items, taxRate)
+
+    if (editing) {
+      // An accepted quote is an agreement, so only its notes can change
+      const locked = editing.status === 'accepted'
+      const payload: any = locked
+        ? { notes: form.notes }
+        : {
+            line_items: form.line_items,
+            subtotal,
+            tax_rate: taxRate,
+            tax_amount,
+            total,
+            notes: form.notes,
+            valid_until: form.valid_until || null,
+            ...(editing.status === 'draft' ? { customer_id: form.customer_id } : {}),
+          }
+      const res = await supabase.from('quotes').update(payload).eq('id', editing.id).select(QUOTE_SELECT).single()
+      if (res.error || !res.data) {
+        setNotice('The quote could not be saved. Please try again.')
+        setSaving(false)
+        return
+      }
+      const updated = res.data as Quote
+      setQuotes(prev => prev.map(q => (q.id === updated.id ? updated : q)))
+      setViewingId(updated.id)
+      closeForm()
+      setSaving(false)
+      return
+    }
     // A random number that no other quote has. The database also refuses repeats; if it ever says a number is
     // taken, another is tried.
     const taken = quotes.map(q => q.quote_number)
@@ -348,14 +397,7 @@ export default function QuotesPage() {
       return
     }
 
-    setShowForm(false)
-    setForm({
-      customer_id: '',
-      valid_until: '',
-      notes: '',
-      tax_rate: '10',
-      line_items: [{ description: '', qty: 1, unit_price: 0 }],
-    })
+    closeForm()
     setSaving(false)
   }
 
@@ -619,6 +661,7 @@ export default function QuotesPage() {
               onRowClick={q => setViewingId(q.id)}
               rowActions={() => [
                 { label: 'Open quote', onClick: q => setViewingId(q.id) },
+                { label: 'Edit quote', onClick: q => openEdit(q) },
                 { label: 'Delete quote', danger: true, onClick: q => setDeleteTarget(q) },
               ]}
               tabs={quoteTabs}
@@ -678,30 +721,37 @@ export default function QuotesPage() {
 
       {showForm && (
         <Modal
-          title="New quote"
+          title={editing ? `Edit ${editing.quote_number}` : 'New quote'}
           size="lg"
           busy={saving || savingCustomer}
-          onClose={() => setShowForm(false)}
+          onClose={closeForm}
           footer={
             <>
-              <button type="button" onClick={() => setShowForm(false)} style={BTN.secondary}>Cancel</button>
+              <button type="button" onClick={closeForm} style={BTN.secondary}>Cancel</button>
               <button type="button" onClick={handleSave} disabled={saving || savingCustomer || !form.customer_id} style={{ ...BTN.primary, ...(saving || savingCustomer || !form.customer_id ? BTN.disabled : {}) }}>
-                {saving ? 'Saving...' : 'Create quote'}
+                {saving ? 'Saving...' : editing ? 'Save changes' : 'Create quote'}
               </button>
             </>
           }
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
 
-              <CustomerPicker
-                customers={customers}
-                value={form.customer_id}
-                onChange={id => setForm(f => ({ ...f, customer_id: id }))}
-                businessId={businessId}
-                onCreated={c => setCustomers(prev => [...prev, c].sort((a, b) => String(a.first_name).localeCompare(String(b.first_name))))}
-                isMobile={isMobile}
-                onBusy={setSavingCustomer}
-              />
+              {editing && editing.status !== 'draft' ? (
+                <div>
+                  <label style={lbl}>Customer</label>
+                  <div style={{ ...inp, display: 'flex', alignItems: 'center', background: '#F8FAFC', color: TEXT2 }}>{[editing.customers?.first_name, editing.customers?.last_name].filter(Boolean).join(' ') || 'Unknown customer'}</div>
+                </div>
+              ) : (
+                <CustomerPicker
+                  customers={customers}
+                  value={form.customer_id}
+                  onChange={id => setForm(f => ({ ...f, customer_id: id }))}
+                  businessId={businessId}
+                  onCreated={c => setCustomers(prev => [...prev, c].sort((a, b) => String(a.first_name).localeCompare(String(b.first_name))))}
+                  isMobile={isMobile}
+                  onBusy={setSavingCustomer}
+                />
+              )}
 
               <div
                 style={{
@@ -712,16 +762,16 @@ export default function QuotesPage() {
               >
                 <div>
                   <label style={lbl}>Valid until</label>
-                  <input type="date" style={inp} value={form.valid_until} onChange={e => setForm(f => ({ ...f, valid_until: e.target.value }))} />
+                  <input type="date" style={inp} disabled={editing?.status === 'accepted'} value={form.valid_until} onChange={e => setForm(f => ({ ...f, valid_until: e.target.value }))} />
                 </div>
 
                 <div>
                   <label style={lbl}>GST rate (%)</label>
-                  <input type="number" style={inp} value={form.tax_rate} onChange={e => setForm(f => ({ ...f, tax_rate: e.target.value }))} placeholder="10" />
+                  <input type="number" style={inp} disabled={editing?.status === 'accepted'} value={form.tax_rate} onChange={e => setForm(f => ({ ...f, tax_rate: e.target.value }))} placeholder="10" />
                 </div>
               </div>
 
-              <div>
+              <fieldset disabled={editing?.status === 'accepted'} style={{ border: 'none', padding: 0, margin: 0, minWidth: 0, opacity: editing?.status === 'accepted' ? 0.55 : 1 }}>
                 <label style={lbl}>Line items</label>
 
                 <div
@@ -819,7 +869,9 @@ export default function QuotesPage() {
                     </button>
                   </div>
                 </div>
-              </div>
+              </fieldset>
+
+              {editing?.status === 'accepted' && <div style={{ fontSize: 12.5, color: TEXT3 }}>This quote is accepted, so only the notes can be changed.</div>}
 
               <div
                 style={{
@@ -888,6 +940,7 @@ export default function QuotesPage() {
           }
           onClose={() => setViewingId(null)}
           onDelete={() => setDeleteTarget(viewing)}
+          onEdit={() => openEdit(viewing)}
         />
       )}
 

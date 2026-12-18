@@ -23,6 +23,7 @@ import { Select } from '@/components/Select'
 import { BTN, FIELD, FIELD_TEXTAREA, LABEL, Modal } from '@/components/forms'
 // Loaded when a job is opened, not with the list
 const JobCosts = dynamic(() => import('./JobCosts').then(m => m.JobCosts), { ssr: false, loading: () => <div style={{ minHeight: 120 }} /> })
+const JobInvoices = dynamic(() => import('./JobInvoices').then(m => m.JobInvoices), { ssr: false, loading: () => <div style={{ minHeight: 120 }} /> })
 import { customerAddress, type Site } from '@/lib/schedule'
 import { useIsMobile } from '@/lib/use-is-mobile'
 import { useCachedStart } from '@/lib/use-cached-start'
@@ -97,6 +98,7 @@ function JobDrawer({
   const [saved, setSaved] = useState(false)
   const [showContact, setShowContact] = useState(false)
   const [servicing, setServicing] = useState(false)
+  const [invoiceTick, setInvoiceTick] = useState(0)
   const [siteOptions, setSiteOptions] = useState<Site[]>([])
   const [form, setForm] = useState({
     site_id: job.site_id || '',
@@ -325,7 +327,9 @@ function JobDrawer({
                 </div>
               </div>
 
-              <JobCosts job={job} isMobile={isMobile} />
+              <JobInvoices job={job} isMobile={isMobile} onChanged={() => setInvoiceTick(t => t + 1)} />
+
+              <JobCosts job={job} isMobile={isMobile} refresh={invoiceTick} />
 
               <div style={fieldBox}>
                 <div style={{ ...TYPE.label, marginBottom: '10px' }}>Notes</div>
@@ -717,6 +721,11 @@ export default function JobsPage() {
   useLinkParam('tab', jobs, tab => {
     setStatusTab(tab)
     return true
+  })
+  useLinkParam('open', jobs, id => {
+    const found = jobs.find(j => j.id === id)
+    if (found) setSelectedJob(found)
+    return !!found
   })
   useEffect(() => {
     async function load() {
