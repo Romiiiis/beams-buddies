@@ -18,8 +18,8 @@ const TEXT3 = '#64748B'
 const BORDER = '#E8EDF2'
 const BG = '#FAFAFA'
 const WHITE = '#FFFFFF'
-const AMBER = '#92400E'
-const AMBER_BG = '#FEF3C7'
+const AMBER = '#B91C1C'
+const AMBER_BG = '#FEF2F2'
 const RED = '#B91C1C'
 const RED_BG = '#FEF2F2'
 const FONT = 'var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
@@ -103,15 +103,10 @@ function Tick({ on }: { on: boolean }) {
   )
 }
 
+// A small flat text tag (no pill or background)
 function Chip({ children, tone = 'plain' }: { children: React.ReactNode; tone?: 'plain' | 'teal' | 'amber' | 'red' | 'dark' }) {
-  const t = {
-    plain: { bg: '#F1F5F9', fg: TEXT2 },
-    teal: { bg: TEAL_LIGHT, fg: TEAL_DARK },
-    amber: { bg: AMBER_BG, fg: AMBER },
-    red: { bg: RED_BG, fg: RED },
-    dark: { bg: TEXT, fg: WHITE },
-  }[tone]
-  return <span style={{ fontSize: 12, fontWeight: 700, padding: '3px 10px', borderRadius: 999, background: t.bg, color: t.fg, whiteSpace: 'nowrap' }}>{children}</span>
+  const fg = { plain: TEXT3, teal: TEAL_DARK, amber: RED, red: RED, dark: TEXT }[tone]
+  return <span style={{ fontSize: 12.5, fontWeight: 700, color: fg, whiteSpace: 'nowrap' }}>{children}</span>
 }
 
 function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: readonly { id: T; label: string }[]; onChange: (v: T) => void; label: string }) {
@@ -342,18 +337,8 @@ export default function AdminPage() {
                 aria-label="Search customers"
                 style={{ ...selectStyle, width: 'auto', flex: '1 1 220px', maxWidth: 360 }}
               />
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                {(['all', 'starter', 'pro', 'business'] as const).map(p => (
-                  <button
-                    key={p}
-                    type="button"
-                    onClick={() => setPlanFilter(p)}
-                    aria-pressed={planFilter === p}
-                    style={{ height: 36, padding: '0 14px', borderRadius: 999, border: `1px solid ${planFilter === p ? TEXT : BORDER}`, background: planFilter === p ? TEXT : WHITE, color: planFilter === p ? WHITE : TEXT2, fontFamily: FONT, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}
-                  >
-                    {p === 'all' ? 'All plans' : PLANS.find(x => x.id === p)?.label}
-                  </button>
-                ))}
+              <div style={{ minWidth: 280 }}>
+                <Segmented label="Filter by plan" value={planFilter} options={[{ id: 'all', label: 'All plans' }, ...PLANS.map(p => ({ id: p.id, label: p.label }))] as readonly { id: 'all' | 'starter' | 'pro' | 'business'; label: string }[]} onChange={v => setPlanFilter(v)} />
               </div>
             </div>
 
@@ -391,12 +376,10 @@ export default function AdminPage() {
                 const gained = features.filter(f => access[f.key]?.on && !before[f.key]?.on).map(f => f.label)
                 const lost = features.filter(f => !access[f.key]?.on && before[f.key]?.on).map(f => f.label)
                 const isOpen = !!open[r.id]
-                const planInfo = PLANS.find(p => p.id === r.plan)
                 const band = BANDS.find(b => b.id === r.team_band)
                 const statusInfo = STATUSES.find(s => s.id === r.plan_status)
                 const smsAllowance = access['sms_monthly']?.limit ?? 0
                 const confirming = confirmId === r.id
-                const initial = (r.name.trim()[0] || '?').toUpperCase()
                 const grouped = GROUPS.map(g => ({ title: g.title, keys: g.keys.filter(k => features.some(f => f.key === k)) }))
                 const known = new Set(GROUPS.flatMap(g => g.keys))
                 const other = features.filter(f => !known.has(f.key)).map(f => f.key)
@@ -410,21 +393,23 @@ export default function AdminPage() {
                       aria-expanded={isOpen}
                       style={{ display: 'flex', alignItems: 'center', gap: 14, width: '100%', padding: '16px 18px', background: 'transparent', border: 'none', textAlign: 'left', cursor: 'pointer', fontFamily: FONT }}
                     >
-                      <span aria-hidden="true" style={{ width: 44, height: 44, borderRadius: 12, background: TEAL_LIGHT, color: TEAL_DARK, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, fontWeight: 900, flexShrink: 0 }}>{initial}</span>
                       <span style={{ flex: 1, minWidth: 0 }}>
                         <span style={{ display: 'block', fontSize: 17, fontWeight: 800, color: TEXT, letterSpacing: '-0.02em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name.trim() || 'Unnamed business'}</span>
                         <span style={{ display: 'block', fontSize: 13, color: TEXT3, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {r.owner_email || 'No owner email'}{base.created_at ? ` · Joined ${fmtDate(base.created_at)}` : ''}
                         </span>
-                        <span style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
-                          <Chip tone="dark">{PLANS.find(p => p.id === base.plan)?.label}</Chip>
-                          <Chip tone={base.plan_status === 'active' ? 'teal' : base.plan_status === 'past_due' ? 'amber' : 'red'}>{STATUSES.find(s => s.id === base.plan_status)?.label}</Chip>
-                          <Chip>{BANDS.find(b => b.id === base.team_band)?.label}</Chip>
-                          {st?.industry && <Chip>{getIndustry(st.industry).label}</Chip>}
-                          <Chip>{base.billing_interval === 'annual' ? 'Annual' : 'Monthly'}</Chip>
-                          {base.addons.map(a => <Chip key={a} tone="teal">{ADDONS.find(x => x.id === a)?.label || a}</Chip>)}
-                          {dirty && <Chip tone="amber">Unsaved changes</Chip>}
+                        <span style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 2, marginTop: 8, fontSize: 13.5, color: TEXT2 }}>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 800, color: base.plan_status === 'active' ? TEAL_DARK : RED }}>
+                            <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 4, background: base.plan_status === 'active' ? TEAL : RED }} />
+                            {STATUSES.find(s => s.id === base.plan_status)?.label}
+                          </span>
+                          <span aria-hidden="true" style={{ color: '#CBD5E1' }}>|</span>
+                          <span style={{ fontWeight: 800, color: TEXT }}>{PLANS.find(p => p.id === base.plan)?.label}</span>
+                          <span aria-hidden="true" style={{ color: '#CBD5E1' }}>|</span>
+                          <span>{[BANDS.find(b => b.id === base.team_band)?.label, st?.industry ? getIndustry(st.industry).label : '', base.billing_interval === 'annual' ? 'Annual' : 'Monthly'].filter(Boolean).join(' · ')}</span>
+                          {dirty && <><span aria-hidden="true" style={{ color: '#CBD5E1' }}>|</span><span style={{ fontWeight: 800, color: RED }}>Unsaved changes</span></>}
                         </span>
+                        {base.addons.length > 0 && <span style={{ display: 'block', fontSize: 13, color: TEXT3, marginTop: 3 }}>Add-ons: {base.addons.map(a => ADDONS.find(x => x.id === a)?.label || a).join(', ')}</span>}
                       </span>
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={TEXT3} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ transform: isOpen ? 'rotate(180deg)' : 'none', flexShrink: 0 }}>
                         <path d="m6 9 6 6 6-6" />
@@ -437,7 +422,6 @@ export default function AdminPage() {
                           <div>
                             <h2 style={sectionTitle}>Plan</h2>
                             <Segmented label="Plan" value={r.plan as 'starter' | 'pro' | 'business'} options={PLANS} onChange={v => patch(r.id, { plan: v })} />
-                            <div style={{ fontSize: 13, color: TEXT3, marginTop: 8, lineHeight: 1.5 }}>{planInfo?.blurb}</div>
                           </div>
 
                           <div>
@@ -468,7 +452,6 @@ export default function AdminPage() {
                                   <div key={a.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', border: `1px solid ${on ? TEAL : BORDER}`, borderRadius: 12, background: on ? '#F7FCFB' : WHITE }}>
                                     <div style={{ flex: 1, minWidth: 0 }}>
                                       <div style={{ fontSize: 14, fontWeight: 800, color: TEXT }}>{a.label}</div>
-                                      <div style={{ fontSize: 12, color: TEXT3, marginTop: 2 }}>Unlocks: {a.unlocks}</div>
                                     </div>
                                     <Switch on={on} label={a.label} onChange={() => patch(r.id, { addons: on ? r.addons.filter(x => x !== a.id) : [...r.addons, a.id] })} />
                                   </div>
