@@ -74,7 +74,7 @@ export const TOURS: Record<string, TourStep[]> = {
     { title: 'Your own wording', text: 'Wording', body: 'Edit what each email says. Custom wording is part of the Business plan.' },
   ],
   '/dashboard/promotions': [
-    { title: 'Promotions', body: 'Send a special offer to your customers in a few steps. Promotions are the marketing emails add-on.' },
+    { title: 'Promotions', body: 'Send a special offer to your customers in a few steps. Promotions are part of the Marketing add-on.' },
     { title: 'Send yourself a test', text: 'Send me a test', body: 'See exactly what your customers will get before anyone else does.' },
   ],
   '/dashboard/settings': [

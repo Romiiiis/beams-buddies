@@ -194,11 +194,11 @@ export default function PromotionsPage() {
 
   const canSend = !unfinished && !!counts && counts.eligible > 0 && !counts.over_limit
 
-  // Marketing emails pack: an add-on, switched on from the admin page
+  // Marketing add-on: an add-on, switched on from the admin page
   if (!entitlements.has('marketing_emails')) {
     return (
       <div style={{ display: 'flex', fontFamily: FONT, background: BG, minHeight: '100vh' }}>
-        <div style={{ flex: 1, minWidth: 0 }}><LockedCard feature="marketing_emails" title="Marketing emails pack" /></div>
+        <div style={{ flex: 1, minWidth: 0 }}><LockedCard feature="marketing_emails" title="Marketing" /></div>
       </div>
     )
   }

@@ -99,7 +99,7 @@ export function TrialBar() {
                 </div>
               ))}
             </div>
-            <div style={{ fontSize: 13, color: '#64748B', marginTop: 12, lineHeight: 1.5 }}>Marketing emails and the AI receptionist can be added to any plan. Prices go up with team size.</div>
+            <div style={{ fontSize: 13, color: '#64748B', marginTop: 12, lineHeight: 1.5 }}>Marketing and the AI receptionist can be added to any plan. Prices go up with team size.</div>
             <a href={`${SITE}/pricing`} target="_blank" rel="noopener noreferrer" style={{ display: 'block', marginTop: 12, textAlign: 'center', height: 44, lineHeight: '44px', borderRadius: 10, border: '1px solid #2AA198', color: '#1F857C', fontWeight: 800, fontSize: 14.5, textDecoration: 'none' }}>See full pricing and features</a>
             <button type="button" onClick={() => setPlansOpen(false)} style={{ marginTop: 16, width: '100%', height: 44, border: 'none', borderRadius: 10, background: '#0B1220', color: '#fff', fontWeight: 800, fontSize: 14.5, cursor: 'pointer', fontFamily: FONT }}>Close</button>
           </div>

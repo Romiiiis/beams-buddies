@@ -43,7 +43,7 @@ const STATUSES = [
   { id: 'cancelled', label: 'Cancelled', blurb: 'Every feature turns off. Their data is kept.' },
 ] as const
 const ADDONS = [
-  { id: 'marketing_emails', label: 'Marketing emails pack', unlocks: 'Promotions and the Marketing tab' },
+  { id: 'marketing_emails', label: 'Marketing add-on', unlocks: 'Promotions and the Marketing tab' },
   { id: 'ai_receptionist', label: 'AI receptionist', unlocks: 'Call and text answering, leads and bookings' },
   { id: 'sms_credits', label: 'Extra SMS credits', unlocks: 'Text top-ups beyond the plan allowance' },
 ] as const

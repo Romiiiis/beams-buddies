@@ -162,7 +162,7 @@ export default function PlansPage() {
           </div>
         )}
 
-        <div style={{ fontSize: 12.5, color: TEXT3, lineHeight: 1.6 }}>Prices are per month in AUD and go up with team size. Marketing emails and the AI receptionist can be added to any plan.</div>
+        <div style={{ fontSize: 12.5, color: TEXT3, lineHeight: 1.6 }}>Prices are per month in AUD and go up with team size. Marketing and the AI receptionist can be added to any plan.</div>
       </div>
     </div>
   )

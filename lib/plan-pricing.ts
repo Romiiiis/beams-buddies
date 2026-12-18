@@ -20,11 +20,11 @@ export const PLAN_PRICES: Record<PlanId, number[]> = {
 }
 export const PLAN_NAMES: Record<PlanId, string> = { starter: 'Starter', pro: 'Pro', business: 'Business' }
 
-// Add-on monthly prices. The Business plan pays less for the AI receptionist and marketing emails.
+// Add-on monthly prices. The Business plan pays less for the AI receptionist and Marketing.
 // PLACEHOLDER PRICES: confirm these before real customers are charged.
 export const ADDONS: { id: AddonId; name: string; blurb: string; price: number; businessPrice: number }[] = [
   { id: 'ai_receptionist', name: 'AI receptionist', blurb: 'Answers calls and enquiries for you and passes them on as leads.', price: 99, businessPrice: 79 },
-  { id: 'marketing_emails', name: 'Marketing emails', blurb: 'Promotions and custom automated emails to your customers.', price: 39, businessPrice: 29 },
+  { id: 'marketing_emails', name: 'Marketing', blurb: 'Promotions, marketing emails and custom automations for your customers.', price: 59, businessPrice: 49 },
   { id: 'sms_credits', name: 'Extra SMS credits', blurb: '100 more text messages every month on top of your plan.', price: 15, businessPrice: 15 },
 ]
 
