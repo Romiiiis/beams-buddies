@@ -71,6 +71,8 @@ type Row = {
   addons: string[]
   created_at: string | null
 }
+type Req = { id: string; business_id: string; business_name: string; requester_email: string | null; plan: string; team_size: string; billing: string; created_at: string }
+const BAND_OF_SIZE: Record<string, string> = { 'Just me': 'solo', '2-5 people': 'team_2_5', '6-10 people': 'team_6_10', '11-15 people': 'team_11_15', '16+ people': 'team_16_plus' }
 type Stats = { business_id: string; team_members: number; team_limit: number | null; customers: number; sms_used: number; sms_extra: number; overrides: number; industry: string | null }
 type PlanFeature = { plan: string; feature_key: string; enabled: boolean; limit_value: number | null }
 type AddonFeature = { addon: string; feature_key: string; enabled: boolean }
@@ -177,6 +179,7 @@ export default function AdminPage() {
   const [planFeatures, setPlanFeatures] = useState<PlanFeature[]>([])
   const [addonFeatures, setAddonFeatures] = useState<AddonFeature[]>([])
   const [error, setError] = useState('')
+  const [requests, setRequests] = useState<Req[]>([])
   const [savingId, setSavingId] = useState('')
   const [savedAt, setSavedAt] = useState<Record<string, string>>({})
   const [confirmId, setConfirmId] = useState('')
@@ -187,13 +190,15 @@ export default function AdminPage() {
   const load = useCallback(async () => {
     const { data: isAdmin } = await supabase.rpc('is_platform_admin')
     if (!isAdmin) { setState('denied'); return }
-    const [list, st, feat, pf, af] = await Promise.all([
+    const [list, st, feat, pf, af, rq] = await Promise.all([
       supabase.rpc('admin_list_businesses'),
       supabase.rpc('admin_business_stats'),
       supabase.from('features').select('key, label, kind'),
       supabase.from('plan_features').select('plan, feature_key, enabled, limit_value'),
       supabase.from('addon_features').select('addon, feature_key, enabled'),
+      supabase.rpc('admin_list_plan_requests'),
     ])
+    setRequests((rq.data as Req[]) || [])
     if (list.error) setError(list.error.message)
     const data = ((list.data as Row[]) || []).map(r => ({ ...r, addons: r.addons || [] }))
     setRows(data)
@@ -229,6 +234,19 @@ export default function AdminPage() {
     setRows(prev => prev.map(r => (r.id === id ? { ...r, ...change } : r)))
   }
 
+  // A request pre-fills that customer's choices and opens their card, so you see what changes before saving
+  function openRequest(q: Req) {
+    patch(q.business_id, { plan: q.plan, team_band: BAND_OF_SIZE[q.team_size] || 'solo', billing_interval: q.billing, plan_status: 'active' })
+    setOpen(prev => ({ ...prev, [q.business_id]: true }))
+    setSearch(''); setPlanFilter('all')
+    setTimeout(() => document.getElementById(`biz-${q.business_id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
+  }
+  async function closeRequest(id: string) {
+    const { error: e } = await supabase.rpc('admin_close_plan_request', { p_request: id })
+    if (e) { setError(e.message); return }
+    setRequests(prev => prev.filter(x => x.id !== id))
+  }
+
   function discard(id: string) {
     setConfirmId('')
     setRows(prev => prev.map(r => (r.id === id ? saved[id] : r)))
@@ -250,6 +268,8 @@ export default function AdminPage() {
       const { error: addonErr } = await supabase.rpc('admin_set_addon', { p_business: r.id, p_addon: a.id, p_on: now })
       if (addonErr) { setError(addonErr.message); setSavingId(''); return }
     }
+    // A saved plan that matches a waiting request settles it
+    for (const q of requests.filter(x => x.business_id === r.id && x.plan === r.plan && (BAND_OF_SIZE[x.team_size] || 'solo') === r.team_band)) await closeRequest(q.id)
     setSaved(prev => ({ ...prev, [r.id]: { ...r, addons: [...r.addons] } }))
     setSavedAt(prev => ({ ...prev, [r.id]: new Date().toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }) }))
     setConfirmId('')
@@ -337,6 +357,26 @@ export default function AdminPage() {
               </div>
             </div>
 
+            {requests.length > 0 && (
+              <div style={{ ...card, padding: 16, marginBottom: 20 }}>
+                <h2 style={{ ...sectionTitle, margin: '0 0 6px' }}>Plan requests</h2>
+                <div>
+                  {requests.map((q, i) => (
+                    <div key={q.id} style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', padding: '12px 0', borderTop: i ? `1px solid ${BORDER}` : 'none' }}>
+                      <div style={{ flex: '1 1 260px', minWidth: 0 }}>
+                        <div style={{ fontSize: 15, fontWeight: 800, color: TEXT }}>{q.business_name} wants {PLANS.find(p => p.id === q.plan)?.label}</div>
+                        <div style={{ fontSize: 13, color: TEXT3, marginTop: 2 }}>
+                          {q.team_size} · {q.billing === 'annual' ? 'Annual' : 'Monthly'} · {new Date(q.created_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}{q.requester_email ? ` · ${q.requester_email}` : ''}
+                        </div>
+                      </div>
+                      <button type="button" onClick={() => openRequest(q)} style={{ height: 40, padding: '0 16px', borderRadius: 10, border: 'none', background: TEXT, color: WHITE, fontFamily: FONT, fontSize: 14, fontWeight: 800, cursor: 'pointer' }}>Set up</button>
+                      <button type="button" onClick={() => closeRequest(q.id)} style={{ height: 40, padding: '0 14px', borderRadius: 10, border: `1px solid ${BORDER}`, background: WHITE, color: TEXT, fontFamily: FONT, fontSize: 14, fontWeight: 700, cursor: 'pointer' }}>Dismiss</button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {error && <div role="alert" style={{ padding: '10px 14px', borderRadius: 10, background: RED_BG, color: RED, fontSize: 13, fontWeight: 600, marginBottom: 14 }}>{error}</div>}
 
             {shown.length === 0 && <div style={{ ...card, padding: 28, textAlign: 'center', color: TEXT3, fontSize: 14 }}>No customers match.</div>}
@@ -363,7 +403,7 @@ export default function AdminPage() {
                 if (other.length) grouped.push({ title: 'Other', keys: other })
 
                 return (
-                  <section key={r.id} style={card} aria-label={r.name.trim() || 'Unnamed business'}>
+                  <section key={r.id} id={`biz-${r.id}`} style={{ ...card, scrollMarginTop: 16 }} aria-label={r.name.trim() || 'Unnamed business'}>
                     <button
                       type="button"
                       onClick={() => setOpen(prev => ({ ...prev, [r.id]: !prev[r.id] }))}
