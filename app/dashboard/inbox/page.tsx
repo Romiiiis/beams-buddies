@@ -35,6 +35,7 @@ export default function InboxPage() {
   const [customers, setCustomers] = useState<Record<string, Cust>>({})
   const [accounts, setAccounts] = useState(0)
   const [checking, setChecking] = useState(false)
+  const [connecting, setConnecting] = useState('')
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null)
   const [open, setOpen] = useState<string | null>(null)
   const [composer, setComposer] = useState<{ customerId: string; replyTo: string; subject: string; body: string } | null>(null)
@@ -64,7 +65,7 @@ export default function InboxPage() {
     setChecking(true); setNote(null)
     const r = await authed('/api/email/sync-all', {})
     if (!r.ok) setNote({ ok: false, text: r.data.message || 'Could not check for new emails.' })
-    else if (r.data.accounts === 0) setNote({ ok: false, text: 'No mailbox is connected. Connect Gmail or Outlook in Settings, under Email.' })
+    else if (r.data.accounts === 0) setNote(null)
     else if (r.data.problems?.length) setNote({ ok: false, text: 'Some emails could not be checked. If this keeps happening, reconnect your mailbox in Settings.' })
     else setNote({ ok: true, text: `Checked ${r.data.checked} ${r.data.checked === 1 ? 'customer' : 'customers'}.` })
     await load()
@@ -123,6 +124,14 @@ export default function InboxPage() {
     await load()
   }
 
+  async function connectMailbox(provider: 'google' | 'microsoft') {
+    setConnecting(provider); setNote(null)
+    const r = await authed('/api/email/connect', { provider })
+    if (r.ok && r.data.url) { window.location.href = r.data.url; return }
+    setConnecting('')
+    setNote({ ok: false, text: r.data.message || 'Could not start the connection. Please try again.' })
+  }
+
   if (loading) {
     return (
       <div style={{ display: 'flex', fontFamily: FONT, background: BG, minHeight: '100vh' }}>
@@ -157,8 +166,13 @@ export default function InboxPage() {
             {note && <div role="status" style={{ fontSize: 13, color: note.ok ? TEXT2 : RED, fontWeight: note.ok ? 700 : 500 }}>{note.text}</div>}
 
             {accounts === 0 && (
-              <div style={{ background: WHITE, border: `1px solid ${LINE}`, borderRadius: 14, padding: 18, fontSize: 14, color: TEXT3, lineHeight: 1.6 }}>
-                No mailbox is connected yet. <a href="/dashboard/settings#email-section" style={{ color: TEXT, fontWeight: 800 }}>Connect Gmail or Outlook in Settings</a> to see your customer emails here.
+              <div style={{ background: WHITE, border: `1px solid ${LINE}`, borderRadius: 16, padding: isMobile ? '24px 18px' : '32px 28px', textAlign: 'center', display: 'grid', gap: 14, justifyItems: 'center' }}>
+                <div style={{ fontSize: 19, fontWeight: 900, color: TEXT, letterSpacing: '-0.03em' }}>Connect your Google account or email</div>
+                <div style={{ fontSize: 14, color: TEXT3, lineHeight: 1.6, maxWidth: 440 }}>Link Gmail or Outlook to see your customer emails here and reply without leaving Jobyra. Only mail to or from your saved customers is shown.</div>
+                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center', width: '100%' }}>
+                  <button type="button" disabled={!!connecting} onClick={() => connectMailbox('google')} style={{ ...BTN.primary, minWidth: 190, height: 46 }}>{connecting === 'google' ? 'Opening Google...' : 'Connect Google / Gmail'}</button>
+                  <button type="button" disabled={!!connecting} onClick={() => connectMailbox('microsoft')} style={{ ...BTN.secondary, minWidth: 190, height: 46 }}>{connecting === 'microsoft' ? 'Opening Microsoft...' : 'Connect Outlook'}</button>
+                </div>
               </div>
             )}
 
