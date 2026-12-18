@@ -104,7 +104,9 @@ function Checkout() {
   const info = PLAN_INFO.find(p => p.id === plan)!
   const planPrice = planMonthly(plan, size, annual)
   const was = planWas(plan, size, annual)
-  const chosen = ADDONS.filter(a => addons.includes(a.id))
+  // The Business plan already includes the voice assistant, so it is not offered as an add-on there
+  const offered = ADDONS.filter(a => !(a.id === 'ai_assistant' && plan === 'business'))
+  const chosen = offered.filter(a => addons.includes(a.id))
   const monthlyTotal = planPrice + chosen.reduce((t, a) => t + addonMonthly(a.id, plan, annual), 0)
   const dueNow = annual ? monthlyTotal * 12 : monthlyTotal
   const gst = Math.round((dueNow / 11) * 100) / 100
@@ -164,7 +166,7 @@ function Checkout() {
 
           <section style={{ ...card, overflow: 'hidden' }} aria-label="Plan add-ons">
             <div style={{ padding: isPhone ? '16px 16px 6px' : '18px 22px 8px', fontSize: 17, fontWeight: 900, color: TEXT, letterSpacing: '-0.03em' }}>Plan add-ons</div>
-            {ADDONS.map(a => {
+            {offered.map(a => {
               const on = addons.includes(a.id)
               return (
                 <div key={a.id} onClick={() => toggle(a.id)} style={{ display: 'flex', gap: 14, alignItems: 'center', padding: isPhone ? '14px 16px' : '16px 22px', borderTop: `1px solid ${LINE}`, cursor: 'pointer', background: on ? '#F7FCFB' : WHITE }}>

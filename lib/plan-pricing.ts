@@ -2,7 +2,7 @@
 // used by the Plans page, the checkout page and the server, so what is shown is always what is charged.
 
 export type PlanId = 'starter' | 'pro' | 'business'
-export type AddonId = 'ai_receptionist' | 'marketing_emails' | 'sms_credits'
+export type AddonId = 'ai_receptionist' | 'marketing_emails' | 'sms_credits' | 'ai_assistant'
 
 export const SIZES = [
   { label: 'Just me', users: '1', band: 'solo' },
@@ -24,6 +24,7 @@ export const PLAN_NAMES: Record<PlanId, string> = { starter: 'Starter', pro: 'Pr
 // PLACEHOLDER PRICES: confirm these before real customers are charged.
 export const ADDONS: { id: AddonId; name: string; blurb: string; price: number; businessPrice: number }[] = [
   { id: 'ai_receptionist', name: 'AI receptionist', blurb: 'Answers calls and enquiries for you and passes them on as leads.', price: 99, businessPrice: 79 },
+  { id: 'ai_assistant', name: 'Voice assistant', blurb: 'Speak or type to add and update customers, jobs, quotes, invoices and visits. Included in Business.', price: 39, businessPrice: 0 },
   { id: 'marketing_emails', name: 'Marketing', blurb: 'Promotions, marketing emails and custom automations for your customers.', price: 59, businessPrice: 49 },
   { id: 'sms_credits', name: 'Extra SMS credits', blurb: '100 more text messages every month on top of your plan.', price: 15, businessPrice: 15 },
 ]

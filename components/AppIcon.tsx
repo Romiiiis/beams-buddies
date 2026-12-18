@@ -3,7 +3,7 @@ import {
   Add, ArrowDown2, ArrowLeft, ArrowLeft2, ArrowRight, ArrowRight2, Calendar1, Calendar2, CalendarTick,
   Call, Category, Chart, Chart2, ClipboardText, Clock, CloseCircle, Danger, DocumentDownload, DocumentText,
   DocumentUpload, DollarCircle, Edit2, ExportSquare, Eye, Filter, Home2, Location, LogoutCurve, MagicStar,
-  Message, MessageText, Notification, People, PercentageCircle, Printer, ProfileAdd, Receipt, ReceiptText,
+  Message, MessageText, Microphone2, Notification, People, PercentageCircle, Printer, ProfileAdd, Receipt, ReceiptText,
   Repeat, Ruler, ScanBarcode, SearchNormal1, Setting2, ShieldTick, Sms, TickCircle, Trash, TrendDown, TrendUp,
   type Icon,
 } from 'iconsax-reactjs'
@@ -41,6 +41,7 @@ const ICONS = {
   mail: Sms,
   menu: Category,
   message: Message,
+  mic: Microphone2,
   percent: PercentageCircle,
   print: Printer,
   qrcode: ScanBarcode,

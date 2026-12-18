@@ -45,6 +45,7 @@ const STATUSES = [
 const ADDONS = [
   { id: 'marketing_emails', label: 'Marketing add-on', unlocks: 'Promotions and the Marketing tab' },
   { id: 'ai_receptionist', label: 'AI receptionist', unlocks: 'Call and text answering, leads and bookings' },
+  { id: 'ai_assistant', label: 'Voice assistant', unlocks: 'The Assistant page (included in Business)' },
   { id: 'sms_credits', label: 'Extra SMS credits', unlocks: 'Text top-ups beyond the plan allowance' },
 ] as const
 
@@ -55,7 +56,7 @@ const GROUPS: { title: string; keys: string[] }[] = [
   { title: 'Invoices and payments', keys: ['invoices', 'card_payments', 'overdue_reminders', 'accounting_sync'] },
   { title: 'Emails and messages', keys: ['document_emails', 'service_reminders', 'visit_messages', 'review_requests', 'custom_email_wording', 'sms_monthly'] },
   { title: 'Reporting and support', keys: ['reporting_basic', 'reporting_crew', 'email_support', 'priority_support'] },
-  { title: 'Add-on features', keys: ['marketing_emails', 'ai_receptionist'] },
+  { title: 'Add-on features', keys: ['marketing_emails', 'ai_receptionist', 'ai_assistant'] },
 ]
 
 const BAND_LIMIT: Record<string, number | null> = { solo: 1, team_2_5: 5, team_6_10: 10, team_11_15: 15, team_16_plus: null }

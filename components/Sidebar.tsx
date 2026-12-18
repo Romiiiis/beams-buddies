@@ -64,6 +64,7 @@ const navMoney = [
 ]
 const MARKETING_NAV = { label: 'Marketing', href: '/dashboard/marketing' }
 const DASHBOARD_NAV = { label: 'Dashboard', href: '/dashboard' }
+const ASSISTANT_NAV = { label: 'Assistant', href: '/dashboard/assistant' }
 const SETTINGS_NAV = { label: 'Settings', href: '/dashboard/settings' }
 const GET_STARTED_NAV = { label: 'Get started', href: '/dashboard/get-started' }
 const PLANS_NAV = { label: 'Plans', href: '/dashboard/plans' }
@@ -137,6 +138,7 @@ const icons: Record<string, React.ReactElement> = {
   '/dashboard/quotes': <QuotesIcon />,
   '/dashboard/invoices': <InvoicesIcon />,
   '/dashboard/schedule': <ScheduleIcon />,
+  '/dashboard/assistant': <AppIcon name="mic" size={20} />,
   '/dashboard/marketing': <AppIcon name="message" size={20} />,
   '/dashboard/promotions': <AppIcon name="percent" size={20} />,
   '/dashboard/inbox': <AppIcon name="mail" size={20} />,
@@ -190,7 +192,7 @@ export function Sidebar({ active }: { active: string }) {
     ...(showPromo || trialState(trialEndsAt).onTrial ? [INBOX_NAV] : []),
   ]
   const menuGroups: { label?: string; items: { label: string; href: string }[] }[] = [
-    { items: [DASHBOARD_NAV] },
+    { items: [DASHBOARD_NAV, ...(entitlements.has('ai_assistant') ? [ASSISTANT_NAV] : [])] },
     { label: 'Work', items: navWork },
     { label: 'Money', items: navMoney },
     ...(growItems.length ? [{ label: 'Grow', items: growItems }] : []),
@@ -198,7 +200,7 @@ export function Sidebar({ active }: { active: string }) {
 
   // Browser tab and history show which page you are on, e.g. "Invoices · Jobyra"
   useEffect(() => {
-    const all = [...navMain, ...navFinance, ...navManage, PROMO_NAV, INBOX_NAV, ADMIN_NAV, GET_STARTED_NAV, PLANS_NAV, { label: 'Checkout', href: '/dashboard/checkout' }]
+    const all = [...navMain, ...navFinance, ...navManage, ASSISTANT_NAV, PROMO_NAV, INBOX_NAV, ADMIN_NAV, GET_STARTED_NAV, PLANS_NAV, { label: 'Checkout', href: '/dashboard/checkout' }]
     const label = all.find(i => i.href === active)?.label
     document.title = label ? `${label} · Jobyra` : 'Jobyra'
   }, [active])

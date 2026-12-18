@@ -8,7 +8,7 @@ export type FeatureKey =
   | 'service_schedule' | 'invoices' | 'card_payments' | 'document_emails' | 'reporting_basic'
   | 'email_support' | 'qr_assets' | 'service_reminders' | 'visit_messages' | 'overdue_reminders'
   | 'review_requests' | 'accounting_sync' | 'job_templates' | 'custom_email_wording'
-  | 'reporting_crew' | 'priority_support' | 'ai_receptionist' | 'marketing_emails' | 'sms_monthly'
+  | 'reporting_crew' | 'priority_support' | 'ai_receptionist' | 'ai_assistant' | 'marketing_emails' | 'sms_monthly'
 
 export type Entitlement = { feature_key: string; enabled: boolean; limit_value: number | null }
 
@@ -33,14 +33,14 @@ export const FEATURE_PLAN_HINT: Partial<Record<FeatureKey, string>> = {
   qr_assets: 'Pro', service_reminders: 'Pro', visit_messages: 'Pro', overdue_reminders: 'Pro',
   review_requests: 'Pro', accounting_sync: 'Pro',
   job_templates: 'Business', custom_email_wording: 'Business', reporting_crew: 'Business',
-  priority_support: 'Business', ai_receptionist: 'an add-on', marketing_emails: 'an add-on',
+  priority_support: 'Business', ai_receptionist: 'an add-on', ai_assistant: 'Business', marketing_emails: 'an add-on',
 }
 
 export const FEATURE_LABEL: Partial<Record<FeatureKey, string>> = {
   qr_assets: 'QR asset records', service_reminders: 'Service reminders', visit_messages: 'On-my-way and visit-moved messages',
   overdue_reminders: 'Overdue invoice reminders', review_requests: 'Review requests', accounting_sync: 'Xero and MYOB sync',
   job_templates: 'Custom job templates', custom_email_wording: 'Your own email wording', reporting_crew: 'Reporting by crew and job type',
-  priority_support: 'Priority support', ai_receptionist: 'The AI receptionist', marketing_emails: 'Marketing',
+  priority_support: 'Priority support', ai_receptionist: 'The AI receptionist', ai_assistant: 'The voice assistant', marketing_emails: 'Marketing',
   document_emails: 'Quote, invoice and booking emails',
 }
 

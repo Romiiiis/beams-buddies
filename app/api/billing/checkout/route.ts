@@ -20,6 +20,8 @@ export async function POST(request: Request) {
   const size = Number(body?.size)
   const annual = body?.billing === 'annual'
   const addons: string[] = Array.isArray(body?.addons) ? Array.from(new Set(body.addons.map(String))) : []
+  // The Business plan already includes the voice assistant, so it is never charged as an add-on there
+  if (body?.plan === 'business') addons.splice(0, addons.length, ...addons.filter(a => a !== 'ai_assistant'))
   if (!isPlanId(plan) || !Number.isInteger(size) || size < 0 || size >= CUSTOM_SIZE || !addons.every(isAddonId)) return json({ error: 'bad_request', message: 'Invalid request.' }, 400)
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''
