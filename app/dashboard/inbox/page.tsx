@@ -39,6 +39,8 @@ export default function InboxPage() {
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null)
   const [open, setOpen] = useState<string | null>(null)
   const [composer, setComposer] = useState<{ customerId: string; replyTo: string; subject: string; body: string } | null>(null)
+  const [fresh, setFresh] = useState<{ customerId: string; subject: string; body: string } | null>(null)
+  const [pickList, setPickList] = useState<Cust[]>([])
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState('')
   const [search, setSearch] = useState('')
@@ -87,6 +89,8 @@ export default function InboxPage() {
       setAccounts(count || 0)
       await load()
       setLoading(false)
+      const want = new URLSearchParams(window.location.search).get('new')
+      if (want && (count || 0) > 0) openNew(want)
       if ((count || 0) > 0) checkAll()
     })()
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -113,6 +117,25 @@ export default function InboxPage() {
   }, [msgs, customers, search])
   const spamThreads = useMemo(() => allThreads.filter(t => t.list.some(m => m.is_spam)), [allThreads])
   const threads = view === 'spam' ? spamThreads : allThreads
+
+  async function openNew(customerId = '') {
+    setSendError(''); setComposer(null); setNote(null)
+    setFresh({ customerId, subject: '', body: '' })
+    if (!pickList.length) {
+      const { data } = await supabase.from('customers').select('id, first_name, last_name, email').not('email', 'is', null).neq('email', '').order('first_name').limit(1000)
+      setPickList((data || []) as Cust[])
+    }
+  }
+
+  async function sendNew() {
+    if (!fresh || !fresh.customerId) return
+    setSending(true); setSendError('')
+    const r = await authed('/api/email/send', { customer_id: fresh.customerId, subject: fresh.subject, body: fresh.body })
+    setSending(false)
+    if (!r.ok) { setSendError(r.data.message || 'The email could not be sent.'); return }
+    setFresh(null); setNote({ ok: true, text: `Sent to ${r.data.to}.` })
+    await load()
+  }
 
   async function send() {
     if (!composer) return
@@ -148,7 +171,10 @@ export default function InboxPage() {
           <HeaderToolbar
             isMobile={isMobile}
             search={{ value: search, onChange: setSearch, placeholder: 'Search...' }}
-            items={[{ label: checking ? 'Checking...' : 'Check for new', icon: <AppIcon name="repeat" size={15} />, tone: 'primary', onClick: () => { if (!checking) checkAll() } }]}
+            items={[
+              { label: checking ? 'Checking...' : 'Check for new', icon: <AppIcon name="repeat" size={15} />, onClick: () => { if (!checking) checkAll() } },
+              ...(accounts > 0 ? [{ label: 'New email', icon: <AppIcon name="mail" size={15} />, tone: 'primary' as const, onClick: () => openNew() }] : []),
+            ]}
           />
         </div>
 
@@ -164,6 +190,32 @@ export default function InboxPage() {
             </div>
 
             {note && <div role="status" style={{ fontSize: 13, color: note.ok ? TEXT2 : RED, fontWeight: note.ok ? 700 : 500 }}>{note.text}</div>}
+
+            {fresh && (
+              <div style={{ background: WHITE, border: `1px solid ${LINE}`, borderRadius: 14, padding: 16, display: 'grid', gap: 12 }}>
+                <div style={{ fontSize: 16, fontWeight: 900, color: TEXT, letterSpacing: '-0.02em' }}>New email</div>
+                <div>
+                  <label style={LABEL} htmlFor="ne-to">To</label>
+                  <select id="ne-to" style={{ ...FIELD, width: '100%' }} value={fresh.customerId} onChange={e => setFresh({ ...fresh, customerId: e.target.value })}>
+                    <option value="">Choose a customer</option>
+                    {pickList.map(c => <option key={c.id} value={c.id}>{[c.first_name, c.last_name].filter(Boolean).join(' ') || c.email} ({c.email})</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label style={LABEL} htmlFor="ne-subject">Subject</label>
+                  <input id="ne-subject" style={FIELD} value={fresh.subject} maxLength={300} onChange={e => setFresh({ ...fresh, subject: e.target.value })} />
+                </div>
+                <div>
+                  <label style={LABEL} htmlFor="ne-body">Message</label>
+                  <textarea id="ne-body" style={{ ...FIELD_TEXTAREA, minHeight: 140 }} value={fresh.body} onChange={e => setFresh({ ...fresh, body: e.target.value })} />
+                </div>
+                {sendError && <div style={{ fontSize: 13, color: RED }}>{sendError}</div>}
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <button type="button" onClick={sendNew} disabled={sending || !fresh.customerId || !fresh.subject.trim() || !hasOwnText(fresh.body)} style={{ ...BTN.primary, ...((sending || !fresh.customerId || !fresh.subject.trim() || !hasOwnText(fresh.body)) ? BTN.disabled : {}) }}>{sending ? 'Sending...' : 'Send'}</button>
+                  <button type="button" onClick={() => setFresh(null)} disabled={sending} style={BTN.secondary}>Cancel</button>
+                </div>
+              </div>
+            )}
 
             {accounts === 0 && (
               <div style={{ background: WHITE, border: `1px solid ${LINE}`, borderRadius: 16, padding: isMobile ? '24px 18px' : '32px 28px', textAlign: 'center', display: 'grid', gap: 14, justifyItems: 'center' }}>

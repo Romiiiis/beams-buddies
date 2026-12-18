@@ -133,7 +133,10 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
   const { id } = use(params)
   const router = useRouter()
   const isMobile = useIsMobile()
-  const { business } = useBusinessData()
+  const { business, trialEndsAt } = useBusinessData()
+  const [isTester, setIsTester] = useState(false)
+  useEffect(() => { supabase.auth.getSession().then(({ data }) => setIsTester(String(data.session?.user?.email || '').trim().toLowerCase() === 'ramizarib@hotmail.com')) }, [])
+  const canEmail = isTester || (!!trialEndsAt && new Date(trialEndsAt).getTime() > Date.now())
   const industryConfig = getIndustry(business?.industry)
 
   const [customer, setCustomer] = useState<any>(null)
@@ -548,6 +551,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
               ...(!isMobile
                 ? [
                     { label: 'Contact', icon: <IconPhone size={15} />, onClick: () => setShowContact(true) },
+                    ...(canEmail && customer.email ? [{ label: 'Email', icon: <IconMail size={15} />, onClick: () => router.push(`/dashboard/inbox?new=${customer.id}`) }] : []),
                     { label: 'Edit customer', icon: <IconEdit size={15} />, onClick: () => setEditingCustomer(true) },
                     { label: 'Delete', icon: <IconTrash size={15} />, tone: 'danger' as const, onClick: () => setShowDeleteConfirm(true) },
                   ]
@@ -563,6 +567,11 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
             <button onClick={() => setShowContact(true)} style={{ ...btnOutline, flex: 1 }}>
               <IconPhone size={12} /> Contact
             </button>
+            {canEmail && customer.email && (
+              <button onClick={() => router.push(`/dashboard/inbox?new=${customer.id}`)} style={{ ...btnOutline, flex: 1 }}>
+                <IconMail size={12} /> Email
+              </button>
+            )}
             <button onClick={() => setEditingCustomer(true)} style={{ ...btnOutline, flex: 1 }}>
               <IconEdit size={12} /> Edit
             </button>
