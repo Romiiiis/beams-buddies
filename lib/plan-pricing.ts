@@ -1,0 +1,57 @@
+// Plan and add-on prices, in AUD with GST included. The plan prices match the website's pricing page. This one file is
+// used by the Plans page, the checkout page and the server, so what is shown is always what is charged.
+
+export type PlanId = 'starter' | 'pro' | 'business'
+export type AddonId = 'ai_receptionist' | 'marketing_emails' | 'sms_credits'
+
+export const SIZES = [
+  { label: 'Just me', users: '1', band: 'solo' },
+  { label: '2-5 people', users: 'Up to 5', band: 'team_2_5' },
+  { label: '6-10 people', users: 'Up to 10', band: 'team_6_10' },
+  { label: '11-15 people', users: 'Up to 15', band: 'team_11_15' },
+  { label: '16+ people', users: '16 or more', band: 'team_16_plus' },
+] as const
+export const CUSTOM_SIZE = SIZES.length - 1
+
+export const PLAN_PRICES: Record<PlanId, number[]> = {
+  starter: [49, 89, 149, 199],
+  pro: [79, 129, 219, 289],
+  business: [129, 229, 339, 429],
+}
+export const PLAN_NAMES: Record<PlanId, string> = { starter: 'Starter', pro: 'Pro', business: 'Business' }
+
+// Add-on monthly prices. The Business plan pays less for the AI receptionist and marketing emails.
+// PLACEHOLDER PRICES: confirm these before real customers are charged.
+export const ADDONS: { id: AddonId; name: string; blurb: string; price: number; businessPrice: number }[] = [
+  { id: 'ai_receptionist', name: 'AI receptionist', blurb: 'Answers calls and enquiries for you and passes them on as leads.', price: 99, businessPrice: 79 },
+  { id: 'marketing_emails', name: 'Marketing emails', blurb: 'Promotions and custom automated emails to your customers.', price: 39, businessPrice: 29 },
+  { id: 'sms_credits', name: 'Extra SMS credits', blurb: '100 more text messages every month on top of your plan.', price: 15, businessPrice: 15 },
+]
+
+export const ANNUAL_DISCOUNT = 0.85
+const isPlan = (p: string): p is PlanId => p === 'starter' || p === 'pro' || p === 'business'
+export const isPlanId = isPlan
+export const isAddonId = (a: string): a is AddonId => ADDONS.some(x => x.id === a)
+
+// Monthly price shown for a plan and team size (already reduced when billed annually). 0 when the team is 16 or more.
+export function planMonthly(plan: PlanId, size: number, annual: boolean): number {
+  const base = PLAN_PRICES[plan][size]
+  if (base === undefined) return 0
+  return annual ? Math.round(base * ANNUAL_DISCOUNT) : base
+}
+export function addonMonthly(addon: AddonId, plan: PlanId, annual: boolean): number {
+  const a = ADDONS.find(x => x.id === addon)!
+  const base = plan === 'business' ? a.businessPrice : a.price
+  return annual ? Math.round(base * ANNUAL_DISCOUNT) : base
+}
+
+// Launch offer: each plan is shown with its higher "was" price crossed out beside the price actually charged.
+// Switch it off by setting SALE_ON to false. The same rule is used on the website's pricing page.
+// The "was" price should be a price you have genuinely charged or will charge once the offer ends.
+export const SALE_ON = true
+export function planWas(plan: PlanId, size: number, annual: boolean): number | null {
+  const base = PLAN_PRICES[plan][size]
+  if (!SALE_ON || base === undefined) return null
+  const was = Math.round((base * 1.6) / 10) * 10 - 1
+  return annual ? Math.round(was * ANNUAL_DISCOUNT) : was
+}

@@ -178,9 +178,9 @@ export function Sidebar({ active }: { active: string }) {
   // The marketing emails add-on opens Promotions and Marketing. Marketing also stays for plans that include
   // reminder automations (Pro and Business). A tab nobody can use is hidden, not greyed out.
   const hasMarketing = entitlements.has('marketing_emails') || entitlements.has('service_reminders') || entitlements.has('overdue_reminders') || entitlements.has('review_requests')
-  // Set-up and plans sit at the bottom of the menu while someone is on their free trial (and after it ends)
+  // Plans always sit at the bottom of the menu; Get started joins it while someone is on their free trial (and after it ends)
   const trialNow = trialState(trialEndsAt)
-  const setupItems = trialNow.onTrial || trialNow.ended ? [GET_STARTED_NAV, PLANS_NAV] : []
+  const setupItems = trialNow.onTrial || trialNow.ended ? [GET_STARTED_NAV, PLANS_NAV] : [PLANS_NAV]
   const growItems = [
     ...(hasMarketing ? [MARKETING_NAV] : []),
     ...(entitlements.has('marketing_emails') ? [PROMO_NAV] : []),
@@ -195,7 +195,7 @@ export function Sidebar({ active }: { active: string }) {
 
   // Browser tab and history show which page you are on, e.g. "Invoices · Jobyra"
   useEffect(() => {
-    const all = [...navMain, ...navFinance, ...navManage, PROMO_NAV, INBOX_NAV, ADMIN_NAV, GET_STARTED_NAV, PLANS_NAV]
+    const all = [...navMain, ...navFinance, ...navManage, PROMO_NAV, INBOX_NAV, ADMIN_NAV, GET_STARTED_NAV, PLANS_NAV, { label: 'Checkout', href: '/dashboard/checkout' }]
     const label = all.find(i => i.href === active)?.label
     document.title = label ? `${label} · Jobyra` : 'Jobyra'
   }, [active])
