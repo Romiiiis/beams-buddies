@@ -55,3 +55,10 @@ export function planWas(plan: PlanId, size: number, annual: boolean): number | n
   const was = Math.round((base * 1.6) / 10) * 10 - 1
   return annual ? Math.round(was * ANNUAL_DISCOUNT) : was
 }
+
+// What each plan says about itself, shared by the Plans page and checkout (wording matches the website).
+export const PLAN_INFO: { id: PlanId; name: string; audience: string; lead: string; details: string[] }[] = [
+  { id: 'starter', name: 'Starter', audience: 'Quote, book, do the work and get paid.', lead: 'Includes', details: ['Customer and site records', 'Quotes with online approval', 'Calendar and team scheduling', 'Field app with checklists and photos', 'Invoices and card payment links', 'Booking, quote and invoice emails', 'Email support'] },
+  { id: 'pro', name: 'Pro', audience: 'Save time on reminders, follow-ups and bookkeeping.', lead: 'All Starter features, plus', details: ['QR asset records', 'Service reminders by email and SMS', 'On-my-way and visit-moved texts', 'Overdue invoice reminders', 'Review requests after a job', 'Xero and MYOB sync', '100 SMS credits a month'] },
+  { id: 'business', name: 'Business', audience: 'See how every crew and job type is performing.', lead: 'All Pro features, plus', details: ['Reporting by crew and job type', 'Custom job templates', 'Your own wording on every email', '300 SMS credits a month', 'Lower add-on prices', 'Priority support'] },
+]

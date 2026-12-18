@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { CUSTOM_SIZE, SIZES, planMonthly, planWas, type PlanId } from '@/lib/plan-pricing'
+import { CUSTOM_SIZE, PLAN_INFO, SIZES, planMonthly, planWas, type PlanId } from '@/lib/plan-pricing'
 import { useBusinessData } from '@/lib/business-context'
 import { trialState } from '@/lib/trial'
 import { Select } from '@/components/Select'
@@ -14,11 +14,7 @@ import { BTN, FONT, LABEL, LINE, TEAL, TEAL_DARK, TEXT, TEXT2, TEXT3, WHITE, use
 const SITE = (process.env.NEXT_PUBLIC_MARKETING_URL || 'https://jobrae-preview-live.vercel.app').replace(/\/$/, '')
 const BG = '#FAFAFA'
 
-const PLANS: { id: PlanId; name: string; audience: string; lead: string; details: string[] }[] = [
-  { id: 'starter', name: 'Starter', audience: 'Quote, book, do the work and get paid.', lead: 'Includes', details: ['Customer and site records', 'Quotes with online approval', 'Calendar and team scheduling', 'Field app with checklists and photos', 'Invoices and card payment links', 'Booking, quote and invoice emails', 'Email support'] },
-  { id: 'pro', name: 'Pro', audience: 'Save time on reminders, follow-ups and bookkeeping.', lead: 'All Starter features, plus', details: ['QR asset records', 'Service reminders by email and SMS', 'On-my-way and visit-moved texts', 'Overdue invoice reminders', 'Review requests after a job', 'Xero and MYOB sync', '100 SMS credits a month'] },
-  { id: 'business', name: 'Business', audience: 'See how every crew and job type is performing.', lead: 'All Pro features, plus', details: ['Reporting by crew and job type', 'Custom job templates', 'Your own wording on every email', '300 SMS credits a month', 'Lower add-on prices', 'Priority support'] },
-]
+const PLANS = PLAN_INFO
 
 const COMPARE: { title: string; rows: string[][] }[] = [
   { title: 'Core CRM', rows: [['Users included', 'Team size', 'Team size', 'Team size'], ['Customer and site history', 'Included', 'Included', 'Included'], ['Jobs and equipment records', 'Included', 'Included', 'Included'], ['QR asset records', 'No', 'Included', 'Included'], ['Custom job templates', 'No', 'No', 'Included'], ['Leads and enquiry list', 'Included', 'Included', 'Included']] },
