@@ -18,7 +18,8 @@ import { Select } from '@/components/Select'
 import { applyCopy, COPY_LIMITS, type EmailCopy } from '@/lib/email-copy'
 import { FIELD, FIELD_TEXTAREA } from '@/components/forms'
 import { useIsMobile } from '@/lib/use-is-mobile'
-import { CustomAutomations } from '@/components/CustomAutomations'
+import { CustomPanel, CustomSwitch, EMPTY_CUSTOM, customKey, rowToDraft, useCustomAutomations, type CustomDraft } from '@/components/CustomAutomations'
+import { customWhen } from '@/lib/custom-automation'
 
 const TEAL = '#2AA198'
 const TEAL_DARK = '#1F857C'
@@ -92,6 +93,7 @@ export default function MarketingPage() {
   const [settings, setSettings] = useState<any>(null)
   const [sel, setSel] = useState('service')
   const [mobileOpen, setMobileOpen] = useState<string | null>(null)
+  const [cDraft, setCDraft] = useState<CustomDraft | null>(null)
   const [enabled, setEnabled] = useState<Record<string, boolean>>({})
   const { entitlements, business: ctxBusiness } = useBusinessData()
   // What the repeat visit is called depends on the trade: a service, a treatment, a clean, a safety check...
@@ -104,6 +106,7 @@ export default function MarketingPage() {
   const isLocked = (kind: string) => !entitlements.has(needsFeature[kind])
   const [daysSel, setDaysSel] = useState<Record<string, number>>({})
   const [bizId, setBizId] = useState('')
+  const custom = useCustomAutomations(bizId)
   const [quotes, setQuotes] = useState<any[]>([])
   const [autoLog, setAutoLog] = useState<any[]>([])
   const [saveError, setSaveError] = useState('')
@@ -271,6 +274,31 @@ export default function MarketingPage() {
     return { text: n > 0 ? `Tomorrow around 8am to ${n} customer${n === 1 ? '' : 's'}` : 'Tomorrow around 8am, no one is due right now', tone: 'on' as const }
   }
 
+  const customAllowed = entitlements.has('custom_email_wording')
+  const isCustomSel = sel.startsWith('custom:')
+  function openCustom(key: string) {
+    setSel(key); setEditing(false); custom.setError('')
+    const id = key.slice(7)
+    const row = custom.rows.find(r => r.id === id)
+    setCDraft(row ? rowToDraft(row) : { ...EMPTY_CUSTOM })
+    setMobileOpen(m => (m === key ? null : key))
+  }
+  async function saveCustom() {
+    if (!cDraft) return
+    const id = await custom.save(cDraft)
+    if (id) { setCDraft(null); setSel('service'); setMobileOpen(null) }
+  }
+  async function deleteCustom() {
+    if (!cDraft?.id) return
+    if (!window.confirm(`Delete "${cDraft.name}"? It will stop sending. Emails it already sent are not affected.`)) return
+    await custom.remove(cDraft.id)
+    setCDraft(null); setSel('service'); setMobileOpen(null)
+  }
+  const customPanel = (key: string) => cDraft && sel === key ? (
+    <CustomPanel draft={cDraft} setDraft={setCDraft} onSave={saveCustom} onDelete={cDraft.id ? deleteCustom : undefined}
+      onCancel={() => { setCDraft(null); setSel('service'); setMobileOpen(null) }} saving={custom.saving} error={custom.error} sender={sender} isMobile={isMobile} allowed={customAllowed} />
+  ) : null
+
   // The panel for one automation: its on/off switch, when it sends, then a Preview / Wording switch
   function renderDetail(a: Automation, compact = false) {
     const nl = nextLine(a)
@@ -429,17 +457,47 @@ export default function MarketingPage() {
                   </div>
                 )
               })}
+              <div aria-hidden="true" style={{ height: 14, background: '#F4F6F8', borderTop: `1px solid ${BORDER}`, borderBottom: `1px solid ${BORDER}` }} />
+              {custom.rows.map(r => {
+                const key = customKey(r.id)
+                const active = sel === key && (!isMobile || mobileOpen === key)
+                return (
+                  <div key={r.id} style={{ borderTop: `1px solid ${BORDER}` }}>
+                    <div role="button" tabIndex={0} aria-expanded={isMobile ? mobileOpen === key : undefined}
+                      onClick={() => openCustom(key)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCustom(key) } }}
+                      style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 18px', background: active ? '#F7FCFB' : WHITE, boxShadow: sel === key && !isMobile ? `inset 3px 0 0 ${TEAL}` : 'none', cursor: 'pointer', fontFamily: FONT }}>
+                      <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 4, background: r.enabled ? TEAL : '#CBD5E1', flexShrink: 0 }} />
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ fontSize: 15, fontWeight: 800, color: TEXT, letterSpacing: '-0.01em', overflowWrap: 'anywhere' }}>{r.name}</div>
+                        <div style={{ fontSize: 12, color: TEXT3, marginTop: 2, lineHeight: 1.4 }}>{r.enabled ? 'On · ' : 'Off · '}{customWhen(r.trigger, r.days)}</div>
+                      </div>
+                      <CustomSwitch on={r.enabled} onChange={() => custom.toggle(r)} label={`${r.name} on or off`} disabled={!customAllowed} />
+                    </div>
+                    {isMobile && mobileOpen === key && <div style={{ padding: '2px 14px 18px', background: '#F7FCFB' }}>{customPanel(key)}</div>}
+                  </div>
+                )
+              })}
+              <div style={{ borderTop: `1px solid ${BORDER}` }}>
+                <div role="button" tabIndex={0} aria-disabled={!customAllowed} aria-expanded={isMobile ? mobileOpen === 'custom:new' : undefined}
+                  onClick={() => { if (customAllowed) openCustom('custom:new') }} onKeyDown={e => { if ((e.key === 'Enter' || e.key === ' ') && customAllowed) { e.preventDefault(); openCustom('custom:new') } }}
+                  style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 18px', background: sel === 'custom:new' && (!isMobile || mobileOpen === 'custom:new') ? '#F7FCFB' : WHITE, boxShadow: sel === 'custom:new' && !isMobile ? `inset 3px 0 0 ${TEAL}` : 'none', cursor: customAllowed ? 'pointer' : 'not-allowed', fontFamily: FONT }}>
+                  <span aria-hidden="true" style={{ width: 8, height: 8, flexShrink: 0, color: TEAL_DARK, fontWeight: 900, fontSize: 18, lineHeight: '8px', display: 'inline-block', textAlign: 'center' }}>+</span>
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div style={{ fontSize: 15, fontWeight: 800, color: customAllowed ? TEAL_DARK : TEXT3 }}>Add custom automation</div>
+                    {!customAllowed && <div style={{ fontSize: 12, color: TEXT3, marginTop: 2 }}>{lockedMessage('custom_email_wording')}</div>}
+                  </div>
+                </div>
+                {isMobile && mobileOpen === 'custom:new' && <div style={{ padding: '2px 14px 18px', background: '#F7FCFB' }}>{customPanel('custom:new')}</div>}
+              </div>
               {saveError && <div style={{ padding: '12px 18px', fontSize: 12, fontWeight: 600, color: '#B91C1C', background: '#FEF2F2', borderTop: `1px solid ${BORDER}` }}>{saveError}</div>}
             </div>
 
             {!isMobile && (
               <div style={{ ...card, padding: 20 }}>
-                {renderDetail(cur)}
+                {isCustomSel ? customPanel(sel) : renderDetail(cur)}
               </div>
             )}
           </div>
-
-          <CustomAutomations bizId={bizId} isMobile={isMobile} card={card} cardTitle={cardTitle} />
 
           {entitlements.has('marketing_emails') && <div style={card}>
             <div style={{ padding: '16px 18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
