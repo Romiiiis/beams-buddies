@@ -582,10 +582,10 @@ export default function DashboardPage() {
             <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? '12px' : '14px' }}>
               {/* No logo here: it already shows in the menu */}
               <div>
-                <div style={{ fontSize: '10px', fontWeight: 700, color: TEXT3, letterSpacing: '0.06em', textTransform: 'uppercase', marginBottom: '3px' }}>
+                <div style={{ fontSize: isMobile ? '13px' : '14px', fontWeight: 700, color: TEXT3, letterSpacing: '0.02em', marginBottom: '5px' }}>
                   {new Date().toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' })}
                 </div>
-                <h1 style={{ fontSize: isMobile ? '19px' : '22px', fontWeight: 900, color: TEXT, letterSpacing: '-0.04em', margin: 0, lineHeight: 1.1 }}>
+                <h1 style={{ fontSize: isMobile ? '23px' : '32px', fontWeight: 900, color: TEXT, letterSpacing: '-0.04em', margin: 0, lineHeight: 1.1 }}>
                   {getGreeting()}{userName || business?.full_name ? `, ${userName || business?.full_name?.split(' ')[0]}` : ''}
                 </h1>
               </div>

@@ -9,11 +9,13 @@ import { useTour } from '@/components/Tour'
 
 const FONT = 'var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
 
-const PLANS: { name: string; lines: string }[] = [
-  { name: 'Starter', lines: 'Customer records, jobs and equipment, leads, quotes, scheduling and the field app, the service schedule, invoices and card payments, quote and invoice emails, basic reports and email support.' },
-  { name: 'Pro', lines: 'Everything in Starter, plus QR asset records, service reminders, on-my-way and visit-moved messages, overdue invoice reminders, review requests and Xero and MYOB sync.' },
-  { name: 'Business', lines: 'Everything in Pro, plus custom job templates, your own email wording, reports by crew and job type and priority support.' },
-  { name: 'Add-ons', lines: 'Marketing emails and the AI receptionist can be added to any plan.' },
+const SITE = (process.env.NEXT_PUBLIC_MARKETING_URL || 'https://jobrae-preview-live.vercel.app').replace(/\/$/, '')
+
+// Same plans and starting prices as the pricing page on the website (price is per month for one user, GST included)
+const PLANS: { name: string; from: number; who: string; points: string[]; featured?: boolean }[] = [
+  { name: 'Starter', from: 49, who: 'Quote, book, do the work and get paid.', points: ['Customers, jobs and equipment', 'Quotes with online approval', 'Scheduling and the field app', 'Invoices and card payments', 'Email support'] },
+  { name: 'Pro', from: 79, who: 'Save time on reminders and follow-ups.', featured: true, points: ['Everything in Starter', 'Service reminders', 'Overdue invoice reminders', 'Review requests', 'Xero and MYOB sync'] },
+  { name: 'Business', from: 129, who: 'See how every crew and job type performs.', points: ['Everything in Pro', 'Reports by crew and job type', 'Your own email wording', 'Custom job templates', 'Priority support'] },
 ]
 
 // A strip along the top of every page while someone is on their free trial: days left, a guide button,
@@ -32,9 +34,9 @@ export function TrialBar() {
 
   return (
     <>
-      <style>{`@media (max-width: 767px) { .trial-note { display: none !important; } .trial-bar { position: static !important; padding: 8px 16px 2px !important; justify-content: space-between; } }`}</style>
+      <style>{`@media (max-width: 767px) { .trial-bar { position: static !important; padding: 10px 16px 4px !important; justify-content: space-between; flex-wrap: wrap; } .trial-note { order: -1; flex: 1 1 100% !important; } .plan-grid-mini { grid-template-columns: 1fr !important; } }`}</style>
       <div className="trial-bar" style={{ flex: '0 0 auto', position: 'sticky', top: 0, zIndex: 40, display: 'flex', alignItems: 'center', gap: 12, minHeight: 52, padding: '8px 20px', background: '#FAFAFA', fontFamily: FONT }}>
-        {note && <div className="trial-note" style={{ flex: 1, minWidth: 0, fontSize: 12.5, color: '#64748B', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={note}>{note}</div>}
+        {note && <div className="trial-note" style={{ flex: 1, minWidth: 0 }}><span style={{ display: 'inline-block', maxWidth: '100%', padding: '8px 14px', borderRadius: 10, background: '#DDF3EF', color: '#14615A', fontSize: 13.5, fontWeight: 700, lineHeight: 1.4 }}>{note}</span></div>}
         {!note && <div style={{ flex: 1 }} />}
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
           <div style={{ display: 'grid', gap: 5, minWidth: 150 }}>
@@ -53,19 +55,30 @@ export function TrialBar() {
       </div>
       {plansOpen && (
         <div role="dialog" aria-label="What each plan includes" onClick={() => setPlansOpen(false)} style={{ position: 'fixed', inset: 0, zIndex: 3500, background: 'rgba(11,18,32,.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, fontFamily: FONT }}>
-          <div onClick={e => e.stopPropagation()} style={{ width: 'min(560px, 100%)', maxHeight: '86vh', overflow: 'auto', background: '#fff', borderRadius: 16, padding: 22 }}>
+          <div onClick={e => e.stopPropagation()} style={{ width: 'min(860px, 100%)', maxHeight: '90vh', overflow: 'auto', background: '#fff', borderRadius: 16, padding: 22 }}>
             <div style={{ fontSize: 19, fontWeight: 800, color: '#0B1220' }}>What each plan includes</div>
             <div style={{ fontSize: 13.5, color: '#64748B', margin: '4px 0 14px', lineHeight: 1.5 }}>
               {trial.onTrial ? 'During your trial everything is switched on so you can try it all. After the trial you keep the plan you choose.' : 'Your trial has ended, so you are on Starter. Contact Jobyra to move to Pro or Business.'}
             </div>
-            <div style={{ display: 'grid', gap: 10 }}>
+            <div className="plan-grid-mini" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 12 }}>
               {PLANS.map(p => (
-                <div key={p.name} style={{ border: '1px solid #E8EDF2', borderRadius: 12, padding: '12px 14px' }}>
-                  <div style={{ fontSize: 15, fontWeight: 800, color: '#0B1220' }}>{p.name}</div>
-                  <div style={{ fontSize: 13.5, color: '#334155', lineHeight: 1.5, marginTop: 3 }}>{p.lines}</div>
+                <div key={p.name} style={{ border: p.featured ? '2px solid #2AA198' : '1px solid #E8EDF2', borderRadius: 12, padding: p.featured ? '13px 15px' : '14px 16px', display: 'flex', flexDirection: 'column' }}>
+                  <div style={{ fontSize: 16, fontWeight: 800, color: '#0B1220' }}>{p.name}{p.featured && <span style={{ marginLeft: 8, fontSize: 12, fontWeight: 700, color: '#1F857C' }}>Recommended</span>}</div>
+                  <div style={{ marginTop: 6, color: '#0B1220' }}><span style={{ fontSize: 28, fontWeight: 900, letterSpacing: '-0.03em' }}>${p.from}</span><span style={{ fontSize: 13, color: '#64748B' }}> /mo from, 1 user</span></div>
+                  <div style={{ fontSize: 13, color: '#64748B', lineHeight: 1.45, marginTop: 4 }}>{p.who}</div>
+                  <ul style={{ listStyle: 'none', margin: '12px 0 0', padding: 0, display: 'grid', gap: 7 }}>
+                    {p.points.map(pt => (
+                      <li key={pt} style={{ display: 'flex', gap: 8, fontSize: 13.5, color: '#334155', lineHeight: 1.4 }}>
+                        <svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="#2AA198" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }}><path d="m5 12 5 5 9-10" /></svg>
+                        <span>{pt}</span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               ))}
             </div>
+            <div style={{ fontSize: 13, color: '#64748B', marginTop: 12, lineHeight: 1.5 }}>Marketing emails and the AI receptionist can be added to any plan. Prices go up with team size.</div>
+            <a href={`${SITE}/pricing`} target="_blank" rel="noopener noreferrer" style={{ display: 'block', marginTop: 12, textAlign: 'center', height: 44, lineHeight: '44px', borderRadius: 10, border: '1px solid #2AA198', color: '#1F857C', fontWeight: 800, fontSize: 14.5, textDecoration: 'none' }}>See full pricing and features</a>
             <button type="button" onClick={() => setPlansOpen(false)} style={{ marginTop: 16, width: '100%', height: 44, border: 'none', borderRadius: 10, background: '#0B1220', color: '#fff', fontWeight: 800, fontSize: 14.5, cursor: 'pointer', fontFamily: FONT }}>Close</button>
           </div>
         </div>

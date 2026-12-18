@@ -560,7 +560,7 @@ export function Sidebar({ active }: { active: string }) {
               }}
             >
               {[...menuGroups, { items: showAdmin ? [ADMIN_NAV, SETTINGS_NAV] : [SETTINGS_NAV] }].map((group, gi) => (
-                <React.Fragment key={group.label || 'main'}>
+                <React.Fragment key={group.label || `main-${gi}`}>
                   {group.label && (
                     <div
                       style={{
