@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Confirm your email</title></head>
+<body style="margin:0;padding:0;background:#F4F6F8;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F4F6F8;padding:32px 12px;">
+  <tr><td align="center">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#FFFFFF;border:1px solid #E8EDF2;border-radius:16px;">
+      <tr><td style="padding:32px 32px 8px 32px;">
+        <img src="https://jobyra.app/jobyra-logo.png" alt="Jobyra" width="112" style="display:block;border:0;height:auto;font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:700;color:#0B1220;">
+      </td></tr>
+      <tr><td style="padding:16px 32px 0 32px;font-family:Arial,Helvetica,sans-serif;color:#0B1220;">
+        <h1 style="margin:0 0 12px 0;font-size:24px;line-height:1.25;font-weight:700;letter-spacing:-0.02em;color:#0B1220;">Confirm your email</h1>
+        <p style="margin:0;font-size:16px;line-height:1.6;color:#334155;">Welcome to Jobyra. Please confirm your email address to finish setting up your account.</p>
+      </td></tr>
+      <tr><td style="padding:24px 32px 8px 32px;">
+        <a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#2AA198;color:#FFFFFF;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:700;text-decoration:none;padding:14px 28px;border-radius:12px;">Confirm my email</a>
+      </td></tr>
+      <tr><td style="padding:16px 32px 0 32px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.6;color:#64748B;">
+        If you did not create a Jobyra account, you can ignore this email.
+      </td></tr>
+      <tr><td style="padding:24px 32px 0 32px;"><div style="border-top:1px solid #E8EDF2;font-size:0;line-height:0;">&nbsp;</div></td></tr>
+      <tr><td style="padding:16px 32px 28px 32px;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.6;color:#94A3B8;">
+        If the button does not work, copy this link into your browser:<br><span style="word-break:break-all;color:#64748B;">{{ .ConfirmationURL }}</span>
+      </td></tr>
+    </table>
+  </td></tr>
+</table>
+</body>
+</html>
