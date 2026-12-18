@@ -40,7 +40,7 @@ export default function PlansPage() {
   const [size, setSize] = useState(0)
   const [annual, setAnnual] = useState(false)
   const router = useRouter()
-  const [showCompare, setShowCompare] = useState(false)
+  const [showCompare, setShowCompare] = useState(true)
   const custom = size === CUSTOM_SIZE
   // Wait for the browser so the layout is chosen from the real screen width, not the server's guess
   const [ready, setReady] = useState(false)

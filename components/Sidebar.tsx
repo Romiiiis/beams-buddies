@@ -178,9 +178,9 @@ export function Sidebar({ active }: { active: string }) {
   // The marketing emails add-on opens Promotions and Marketing. Marketing also stays for plans that include
   // reminder automations (Pro and Business). A tab nobody can use is hidden, not greyed out.
   const hasMarketing = entitlements.has('marketing_emails') || entitlements.has('service_reminders') || entitlements.has('overdue_reminders') || entitlements.has('review_requests')
-  // Plans always sit at the bottom of the menu; Get started joins it while someone is on their free trial (and after it ends)
+  // Get started and Plans are part of the demo: their own small area below Settings while someone is on their free trial (and after it ends)
   const trialNow = trialState(trialEndsAt)
-  const setupItems = trialNow.onTrial || trialNow.ended ? [GET_STARTED_NAV, PLANS_NAV] : [PLANS_NAV]
+  const setupItems = trialNow.onTrial || trialNow.ended ? [GET_STARTED_NAV, PLANS_NAV] : []
   const growItems = [
     ...(hasMarketing ? [MARKETING_NAV] : []),
     ...(entitlements.has('marketing_emails') ? [PROMO_NAV] : []),
@@ -568,8 +568,9 @@ export function Sidebar({ active }: { active: string }) {
                 padding: '6px 0',
               }}
             >
-              {[...menuGroups, { items: [...setupItems, ...(showAdmin ? [ADMIN_NAV, SETTINGS_NAV] : [SETTINGS_NAV])] }].map((group, gi) => (
+              {[...menuGroups, { label: undefined as string | undefined, items: showAdmin ? [ADMIN_NAV, SETTINGS_NAV] : [SETTINGS_NAV], divider: false }, ...(setupItems.length ? [{ label: undefined as string | undefined, items: setupItems, divider: true }] : [])].map((group, gi) => (
                 <React.Fragment key={group.label || `main-${gi}`}>
+                  {(group as { divider?: boolean }).divider && <div aria-hidden="true" style={{ height: 1, background: BORDER, margin: '8px 12px 4px', flexShrink: 0 }} />}
                   {group.label && (
                     <div
                       style={{
@@ -932,9 +933,13 @@ export function Sidebar({ active }: { active: string }) {
 
             <div style={{ flex: 1 }} />
 
-            {setupItems.map(renderNavItem)}
             {showAdmin && renderNavItem(ADMIN_NAV)}
             {renderNavItem(SETTINGS_NAV)}
+            {setupItems.length > 0 && (
+              <div style={{ marginTop: 8, paddingTop: 8, borderTop: `1px solid ${BORDER}` }}>
+                {setupItems.map(renderNavItem)}
+              </div>
+            )}
           </div>
 
           <div
@@ -1057,14 +1062,15 @@ export function Sidebar({ active }: { active: string }) {
               <button
                 onClick={signOut}
                 title="Sign out"
+                aria-label="Sign out"
                 style={{
                   width: 40,
                   height: 40,
                   minWidth: 40,
                   borderRadius: 10,
-                  border: `1px solid ${BORDER}`,
+                  border: '1.5px solid #DC2626',
                   background: WHITE,
-                  color: TEXT3,
+                  color: '#DC2626',
                   cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',
