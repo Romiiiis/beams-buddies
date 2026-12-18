@@ -15,7 +15,18 @@ export async function POST(request: Request) {
   const { count } = await db.from('email_accounts').select('id', { count: 'exact', head: true }).eq('business_id', who.businessId).eq('status', 'active')
   if (!count) return json({ ok: true, accounts: 0, checked: 0, problems: [] })
 
-  const { data: customers } = await db.from('customers').select('id, email').eq('business_id', who.businessId).not('email', 'is', null).neq('email', '').order('created_at', { ascending: false }).limit(60)
+  // quick = a light pass for the screen's automatic refresh: only the customers with the most recent conversations
+  const body = await request.json().catch(() => ({}))
+  let customers: { id: string; email: string | null }[] | null
+  if (body && body.quick === true) {
+    const { data: recent } = await db.from('email_messages').select('customer_id').eq('business_id', who.businessId).order('sent_at', { ascending: false }).limit(80)
+    const ids = Array.from(new Set((recent || []).map(r => (r as { customer_id: string }).customer_id))).slice(0, 12)
+    const res = ids.length ? await db.from('customers').select('id, email').eq('business_id', who.businessId).in('id', ids) : { data: [] }
+    customers = (res.data || []) as { id: string; email: string | null }[]
+  } else {
+    const res =  await db.from('customers').select('id, email').eq('business_id', who.businessId).not('email', 'is', null).neq('email', '').order('created_at', { ascending: false }).limit(60)
+    customers = (res.data || []) as { id: string; email: string | null }[]
+  }
   const list = (customers || []).filter(c => String((c as any).email || '').includes('@')) as { id: string; email: string }[]
   const problems = new Set<string>()
   for (let i = 0; i < list.length; i += 4) {

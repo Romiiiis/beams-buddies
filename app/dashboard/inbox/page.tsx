@@ -67,6 +67,17 @@ export default function InboxPage() {
     }
   }, [])
 
+  // Automatic refresh: no spinner, no messages. Light pass most of the time, a full one now and then.
+  const quietBusy = React.useRef(false)
+  const quietCheck = useCallback(async (quick: boolean) => {
+    if (quietBusy.current) return
+    quietBusy.current = true
+    try {
+      const r = await authed('/api/email/sync-all', { quick })
+      if (r.ok || r.data?.checked) await load()
+    } finally { quietBusy.current = false }
+  }, [authed, load])
+
   const checkAll = useCallback(async () => {
     setChecking(true); setNote(null)
     const r = await authed('/api/email/sync-all', {})
@@ -100,12 +111,18 @@ export default function InboxPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Look for new mail by itself every 90 seconds while this page is open and on screen
+  // Look for new mail by itself every 20 seconds while this page is open and on screen
   useEffect(() => {
     if (loading || accounts === 0) return
-    const t = setInterval(() => { if (document.visibilityState === 'visible' && !checking) checkAll() }, 90000)
-    return () => clearInterval(t)
-  }, [loading, accounts, checking, checkAll])
+    let tick = 0
+    const t = setInterval(() => { if (document.visibilityState === 'visible' && !checking) { tick += 1; quietCheck(tick % 4 !== 0) } }, 20000)
+    // Coming back to the tab or reconnecting: look straight away
+    const back = () => { if (document.visibilityState === 'visible' && !checking) quietCheck(true) }
+    document.addEventListener('visibilitychange', back)
+    window.addEventListener('focus', back)
+    window.addEventListener('online', back)
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', back); window.removeEventListener('focus', back); window.removeEventListener('online', back) }
+  }, [loading, accounts, checking, quietCheck])
 
   const nameOf = (id: string) => { const c = customers[id]; return c ? [c.first_name, c.last_name].filter(Boolean).join(' ') || c.email || 'Customer' : 'Customer' }
 
