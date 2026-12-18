@@ -8,6 +8,7 @@ import { HeaderToolbar } from '@/components/HeaderToolbar'
 import { AppIcon } from '@/components/AppIcon'
 import { hasOwnText } from '@/lib/email/quote'
 import { EmailThreadModal, splitQuoted } from '@/components/EmailThreadModal'
+import { IconEnvelope, IconEnvelopeOpen } from '@/components/MailIcons'
 import { BTN, ConfirmDialog, FIELD, FIELD_TEXTAREA, FONT, LABEL, LINE, RED, TEXT, TEXT2, TEXT3, WHITE, useIsPhone } from '@/components/forms'
 
 // Inbox (test feature, one account only): the latest emails with your saved customers, newest first, from the Gmail or
@@ -40,6 +41,7 @@ export default function InboxPage() {
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null)
   const [open, setOpen] = useState<string | null>(null)
   const [fresh, setFresh] = useState<{ customerId: string; subject: string; body: string } | null>(null)
+  const [sel, setSel] = useState<string[]>([])
   const [removing, setRemoving] = useState<{ ids: string[]; label: string } | null>(null)
   const [removeBusy, setRemoveBusy] = useState(false)
   const [pickList, setPickList] = useState<Cust[]>([])
@@ -131,6 +133,13 @@ export default function InboxPage() {
     if (!r.ok) await load()
   }
   const inboundIds = (list: Msg[]) => list.filter(m => m.direction === 'in').map(m => m.id)
+  // Keep the selection to conversations that are still on screen
+  useEffect(() => { setSel(prev => { const keys = new Set(threads.map(t => t.key)); const next = prev.filter(k => keys.has(k)); return next.length === prev.length ? prev : next }) }, [threads])
+  const selectedThreads = threads.filter(t => sel.includes(t.key))
+  const allSelected = threads.length > 0 && selectedThreads.length === threads.length
+  const toggleSel = (key: string) => setSel(prev => (prev.includes(key) ? prev.filter(k => k !== key) : [...prev, key]))
+  const idsOf = (ts: { list: Msg[] }[]) => ts.flatMap(t => t.list.map(m => m.id))
+
   function openThread(t: { key: string; list: Msg[] }) {
     setOpen(t.key)
     const unread = t.list.filter(m => m.direction === 'in' && !m.read_at).map(m => m.id)
@@ -143,7 +152,7 @@ export default function InboxPage() {
     const r = await authed('/api/email/delete', { message_ids: removing.ids })
     setRemoveBusy(false)
     if (!r.ok) { setNote({ ok: false, text: r.data.message || 'The emails could not be deleted.' }); setRemoving(null); return }
-    setRemoving(null); setOpen(null); setNote({ ok: true, text: 'Deleted from Jobyra. The copy in your mailbox is untouched.' })
+    setRemoving(null); setOpen(null); setSel([]); setNote({ ok: true, text: 'Deleted from Jobyra. The copy in your mailbox is untouched.' })
     await load()
   }
 
@@ -198,12 +207,12 @@ export default function InboxPage() {
         </div>
 
         <div className="page-content" style={{ flex: 1, overflowY: 'auto', padding: isMobile ? 12 : '20px 24px', paddingBottom: isMobile ? 'calc(80px + env(safe-area-inset-bottom))' : 48 }}>
-          <div style={{ maxWidth: 820, margin: '0 auto', display: 'grid', gap: 12 }}>
-            <div role="tablist" aria-label="Inbox view" style={{ display: 'flex', gap: 8 }}>
+          <div style={{ maxWidth: 960, margin: '0 auto', display: 'grid', gap: 12 }}>
+            <div role="tablist" aria-label="Inbox view" style={{ display: 'flex', gap: 22, borderBottom: `1px solid ${LINE}` }}>
               {([['all', 'All', allThreads.length], ['unread', 'Unread', unreadThreads.length], ['spam', 'Spam', spamThreads.length]] as const).map(([id, label, n]) => (
-                <button key={id} type="button" role="tab" aria-selected={view === id} onClick={() => setView(id)}
-                  style={{ ...BTN.secondary, height: 36, fontSize: 13, borderColor: view === id ? TEXT : undefined, fontWeight: view === id ? 800 : 600 }}>
-                  {label} <span style={{ color: TEXT3, fontWeight: 600, marginLeft: 4 }}>{n}</span>
+                <button key={id} type="button" role="tab" aria-selected={view === id} onClick={() => { setView(id); setSel([]) }}
+                  style={{ background: 'none', border: 'none', borderBottom: `2px solid ${view === id ? '#2AA198' : 'transparent'}`, marginBottom: -1, padding: '8px 2px 10px', fontSize: 14, fontWeight: view === id ? 800 : 600, color: view === id ? TEXT : TEXT3, cursor: 'pointer', fontFamily: FONT }}>
+                  {label}{n > 0 && <span style={{ color: view === id ? '#1F857C' : TEXT3, fontWeight: 700, marginLeft: 6 }}>{n}</span>}
                 </button>
               ))}
             </div>
@@ -253,35 +262,74 @@ export default function InboxPage() {
               </div>
             )}
 
-            {threads.map(t => {
-              const last = t.list[t.list.length - 1]
-              const subject = t.list[0].subject || '(no subject)'
-              const unread = isUnread(t.list)
-              return (
-                <div key={t.key} style={{ background: unread ? WHITE : '#F8FAFC', border: `1px solid ${LINE}`, borderRadius: 14, overflow: 'hidden', display: 'flex', alignItems: 'stretch' }}>
-                  <button type="button" onClick={() => openThread(t)} aria-haspopup="dialog"
-                    style={{ flex: 1, minWidth: 0, textAlign: 'left', padding: '14px 8px 14px 16px', background: 'transparent', border: 'none', cursor: 'pointer', fontFamily: FONT, display: 'grid', gap: 3 }}>
-                    <span style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'center' }}>
-                      <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
-                        {unread && <span aria-label="Unread" title="Unread" style={{ width: 9, height: 9, borderRadius: 5, background: '#2AA198', flexShrink: 0 }} />}
-                        <span style={{ fontSize: 14, fontWeight: unread ? 900 : 700, color: TEXT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{nameOf(t.customerId)}</span>
-                      </span>
-                      <span style={{ fontSize: 12, color: unread ? TEXT : TEXT3, fontWeight: unread ? 800 : 400, whiteSpace: 'nowrap' }}>{when(last.sent_at)}</span>
-                    </span>
-                    <span style={{ fontSize: 13, fontWeight: unread ? 800 : 600, color: TEXT2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.list.some(m => m.is_spam) && <span style={SPAM_TAG}>SPAM</span>}{subject}</span>
-                    <span style={{ fontSize: 12, color: TEXT3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {last.direction === 'out' ? 'You: ' : ''}{(splitQuoted(last.body_text || last.snippet).fresh || last.snippet).replace(/\s+/g, ' ').slice(0, 140)}{t.list.length > 1 ? ` · ${t.list.length} messages` : ''}
-                    </span>
-                  </button>
-                  {t.list.some(m => m.direction === 'in') && (
-                    <button type="button" onClick={() => setRead(inboundIds(t.list), unread)} title={unread ? 'Mark as read' : 'Mark as unread'} aria-label={unread ? 'Mark as read' : 'Mark as unread'}
-                      style={{ alignSelf: 'center', margin: '0 12px 0 4px', height: 30, padding: '0 10px', borderRadius: 8, border: `1px solid ${LINE}`, background: WHITE, color: TEXT3, fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: FONT, whiteSpace: 'nowrap' }}>
-                      {unread ? 'Mark read' : 'Mark unread'}
-                    </button>
+            {threads.length > 0 && (
+              <div className="ib-list" style={{ background: WHITE, border: `1px solid ${LINE}`, borderRadius: 14, overflow: 'hidden' }}>
+                <style>{`
+                  .ib-row { position: relative; transition: background .12s; }
+                  .ib-row:hover { background: #F1F5F9 !important; }
+                  .ib-acts { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); display: none; gap: 2px; background: inherit; }
+                  .ib-row:hover .ib-acts, .ib-row:focus-within .ib-acts { display: flex; }
+                  .ib-row:hover .ib-time, .ib-row:focus-within .ib-time { visibility: hidden; }
+                  @media (hover: none) { .ib-acts { display: none !important; } .ib-row:hover .ib-time { visibility: visible; } }
+                  .ib-ic { width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border: none; background: transparent; border-radius: 8px; color: #475569; cursor: pointer; }
+                  .ib-ic:hover { background: #E2E8F0; color: #0B1220; }
+                  .ib-ic.ib-danger:hover { background: #FEE2E2; color: #B91C1C; }
+                  .ib-check { width: 17px; height: 17px; accent-color: #2AA198; cursor: pointer; margin: 0; }
+                `}</style>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '6px 12px', minHeight: 46, borderBottom: `1px solid ${LINE}`, background: selectedThreads.length ? '#F0F6F5' : WHITE }}>
+                  <label style={{ display: 'inline-flex', alignItems: 'center', padding: 8, cursor: 'pointer' }} title={allSelected ? 'Clear selection' : 'Select all'}>
+                    <input className="ib-check" type="checkbox" checked={allSelected} aria-label="Select all conversations" onChange={() => setSel(allSelected ? [] : threads.map(t => t.key))} />
+                  </label>
+                  {selectedThreads.length > 0 ? (
+                    <>
+                      <span style={{ fontSize: 13, fontWeight: 800, color: TEXT, marginRight: 8 }}>{selectedThreads.length} selected</span>
+                      <button type="button" className="ib-ic" title="Mark as read" aria-label="Mark selected as read" onClick={() => { setRead(idsOf(selectedThreads).filter(id => msgs.find(m => m.id === id)?.direction === 'in'), true); setSel([]) }}><IconEnvelopeOpen size={17} /></button>
+                      <button type="button" className="ib-ic" title="Mark as unread" aria-label="Mark selected as unread" onClick={() => { setRead(idsOf(selectedThreads).filter(id => msgs.find(m => m.id === id)?.direction === 'in'), false); setSel([]) }}><IconEnvelope size={17} /></button>
+                      <button type="button" className="ib-ic ib-danger" title="Delete" aria-label="Delete selected" onClick={() => setRemoving({ ids: idsOf(selectedThreads), label: selectedThreads.length === 1 ? (selectedThreads[0].list[0].subject || '(no subject)') : `${selectedThreads.length} conversations` })}><AppIcon name="trash" size={17} /></button>
+                    </>
+                  ) : (
+                    <span style={{ fontSize: 13, color: TEXT3 }}>{threads.length} {threads.length === 1 ? 'conversation' : 'conversations'}</span>
                   )}
                 </div>
-              )
-            })}
+                {threads.map((t, i) => {
+                  const last = t.list[t.list.length - 1]
+                  const subject = t.list[0].subject || '(no subject)'
+                  const unread = isUnread(t.list)
+                  const checked = sel.includes(t.key)
+                  const preview = (splitQuoted(last.body_text || last.snippet).fresh || last.snippet).replace(/\s+/g, ' ').slice(0, 140)
+                  return (
+                    <div key={t.key} className="ib-row" style={{ display: 'flex', alignItems: 'center', gap: 2, padding: '0 14px 0 12px', borderTop: i ? `1px solid ${LINE}` : 'none', background: checked ? '#F0F6F5' : unread ? WHITE : '#F8FAFC' }}>
+                      <label style={{ display: 'inline-flex', alignItems: 'center', padding: 8, cursor: 'pointer', alignSelf: 'center' }}>
+                        <input className="ib-check" type="checkbox" checked={checked} aria-label={`Select conversation with ${nameOf(t.customerId)}`} onChange={() => toggleSel(t.key)} />
+                      </label>
+                      <button type="button" onClick={() => openThread(t)} aria-haspopup="dialog"
+                        style={{ flex: 1, minWidth: 0, textAlign: 'left', padding: '12px 8px', background: 'transparent', border: 'none', cursor: 'pointer', fontFamily: FONT, display: 'grid', gap: 2 }}>
+                        <span style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'center' }}>
+                          <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                            {unread && <span aria-label="Unread" title="Unread" style={{ width: 8, height: 8, borderRadius: 4, background: '#2AA198', flexShrink: 0 }} />}
+                            <span style={{ fontSize: 14, fontWeight: unread ? 800 : 600, color: TEXT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{nameOf(t.customerId)}{t.list.length > 1 && <span style={{ color: TEXT3, fontWeight: 600, marginLeft: 6, fontSize: 12 }}>{t.list.length}</span>}</span>
+                          </span>
+                          <span className="ib-time" style={{ fontSize: 12, color: unread ? TEXT : TEXT3, fontWeight: unread ? 800 : 500, whiteSpace: 'nowrap', minWidth: 64, textAlign: 'right' }}>{when(last.sent_at)}</span>
+                        </span>
+                        <span style={{ fontSize: 13, color: TEXT3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {t.list.some(m => m.is_spam) && <span style={SPAM_TAG}>SPAM</span>}
+                          <span style={{ color: unread ? TEXT : TEXT2, fontWeight: unread ? 800 : 600 }}>{subject}</span>
+                          <span> – {last.direction === 'out' ? 'You: ' : ''}{preview}</span>
+                        </span>
+                      </button>
+                      <span className="ib-acts">
+                        {t.list.some(m => m.direction === 'in') && (
+                          <button type="button" className="ib-ic" title={unread ? 'Mark as read' : 'Mark as unread'} aria-label={unread ? 'Mark as read' : 'Mark as unread'} onClick={() => setRead(inboundIds(t.list), unread)}>
+                            {unread ? <IconEnvelopeOpen size={17} /> : <IconEnvelope size={17} />}
+                          </button>
+                        )}
+                        <button type="button" className="ib-ic ib-danger" title="Delete" aria-label="Delete conversation" onClick={() => setRemoving({ ids: t.list.map(m => m.id), label: subject })}><AppIcon name="trash" size={17} /></button>
+                      </span>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
           </div>
         </div>
       </div>

@@ -3,6 +3,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { BTN, FIELD_TEXTAREA, FONT, LINE, Modal, RED, TEXT, TEXT2, TEXT3, WHITE } from '@/components/forms'
 import { hasOwnText, quotedReply } from '@/lib/email/quote'
+import { AppIcon } from '@/components/AppIcon'
+import { IconEnvelope } from '@/components/MailIcons'
 
 // One whole email conversation in a pop-up: every message in order (oldest first), the latest at the bottom, with
 // the reply box underneath. Used by the Inbox and by a customer's Emails card.
@@ -84,7 +86,12 @@ export function EmailThreadModal({ customerId, customerName, customerEmail, mess
 
   return (
     <Modal title={subject} size="lg" fixed onClose={onClose} busy={sending}
-      headerExtra={<span style={{ display: 'flex', gap: 8 }}>{onMarkUnread && <button type="button" onClick={onMarkUnread} style={{ ...BTN.secondary, height: 34, fontSize: 13 }}>Mark unread</button>}<button type="button" onClick={onDelete} style={{ ...BTN.secondary, height: 34, fontSize: 13, color: RED }}>Delete</button></span>}
+      headerExtra={
+        <span style={{ display: 'flex', gap: 2 }}>
+          <style>{`.tm-ic{width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;border:none;background:transparent;border-radius:8px;color:#475569;cursor:pointer}.tm-ic:hover{background:#E2E8F0;color:#0B1220}.tm-ic.tm-danger:hover{background:#FEE2E2;color:#B91C1C}`}</style>
+          {onMarkUnread && <button type="button" className="tm-ic" title="Mark as unread" aria-label="Mark as unread" onClick={onMarkUnread}><IconEnvelope size={18} /></button>}
+          <button type="button" className="tm-ic tm-danger" title="Delete" aria-label="Delete conversation" onClick={onDelete}><AppIcon name="trash" size={18} /></button>
+        </span>}
       footer={canReply ? (
         <>
           {onOpenCustomer && <button type="button" onClick={onOpenCustomer} style={{ ...BTN.secondary, marginRight: 'auto' }}>Open customer</button>}
