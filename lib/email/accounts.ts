@@ -70,9 +70,13 @@ export async function syncCustomer(db: Db, businessId: string, customer: { id: s
       const access = await accessTokenFor(db, account)
       const msgs = await fetchCustomerMessages(account.provider, access, account.email, customer.email)
       seen += msgs.length
-      if (msgs.length) {
+      // Skip anything the business has deleted from Jobyra
+      const { data: gone } = msgs.length ? await db.from('email_deleted').select('provider_message_id').eq('account_id', account.id).in('provider_message_id', msgs.map(m => m.id)) : { data: [] }
+      const removed = new Set(((gone || []) as { provider_message_id: string }[]).map(g => g.provider_message_id))
+      const keep = msgs.filter(m => !removed.has(m.id))
+      if (keep.length) {
         await db.from('email_messages').upsert(
-          msgs.map(m => ({
+          keep.map(m => ({
             business_id: businessId, account_id: account.id, customer_id: customer.id, provider_message_id: m.id, thread_id: m.threadId,
             direction: m.direction, from_email: m.fromEmail, from_name: m.fromName, to_emails: m.to, subject: m.subject,
             snippet: m.snippet, body_text: m.text, sent_at: m.sentAt.toISOString(), is_spam: m.spam, rfc_message_id: m.rfcId || null,

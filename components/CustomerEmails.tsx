@@ -2,8 +2,10 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import { useBusinessData } from '@/lib/business-context'
+import { trialState } from '@/lib/trial'
 import { hasOwnText, quotedReply } from '@/lib/email/quote'
-import { BTN, FIELD, FIELD_TEXTAREA, FONT, LABEL, LINE, RED, TEXT, TEXT2, TEXT3, WHITE } from '@/components/forms'
+import { BTN, ConfirmDialog, FIELD, FIELD_TEXTAREA, FONT, LABEL, LINE, RED, TEXT, TEXT2, TEXT3, WHITE } from '@/components/forms'
 
 // The "Emails" card on a customer's page: the conversation with this customer from the business's connected
 // Gmail or Outlook, newest first, with a reply box. Messages are plain text. Everything is read through the
@@ -36,6 +38,10 @@ export function CustomerEmails({ customer, isMobile }: { customer: Customer; isM
   const [sendError, setSendError] = useState('')
   const [sentNote, setSentNote] = useState('')
   const [tester, setTester] = useState(false)
+  const { trialEndsAt } = useBusinessData()
+  const onTrial = trialState(trialEndsAt).onTrial
+  const [removing, setRemoving] = useState<{ ids: string[]; label: string } | null>(null)
+  const [removeBusy, setRemoveBusy] = useState(false)
   const [demo, setDemo] = useState(false)
 
   const email = String(customer.email || '').trim()
@@ -54,6 +60,16 @@ export function CustomerEmails({ customer, isMobile }: { customer: Customer; isM
     const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (session?.access_token || '') }, body: JSON.stringify(body) })
     return { ok: res.ok, data: (await res.json().catch(() => ({}))) as any }
   }, [])
+
+  async function removeEmails() {
+    if (!removing) return
+    setRemoveBusy(true)
+    const r = await authed('/api/email/delete', { message_ids: removing.ids })
+    setRemoveBusy(false)
+    if (!r.ok) setProblem(r.data.message || 'The emails could not be deleted.')
+    setRemoving(null); setOpen(null)
+    await loadMessages()
+  }
 
   const refresh = useCallback(async () => {
     setSyncing(true); setProblem('')
@@ -99,7 +115,7 @@ export function CustomerEmails({ customer, isMobile }: { customer: Customer; isM
     await loadMessages()
   }
 
-  if (!tester) return null
+  if (!tester && !onTrial) return null
 
   const head: React.CSSProperties = { padding: '13px 18px', borderBottom: `1px solid ${LINE}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }
 
@@ -187,6 +203,7 @@ export function CustomerEmails({ customer, isMobile }: { customer: Customer; isM
                   ))}
                   <div style={{ padding: '10px 14px', borderTop: `1px solid ${LINE}` }}>
                     <button type="button" onClick={() => { setSendError(''); setSentNote(''); setComposer({ replyTo: last.id, subject: /^re:/i.test(subject) ? subject : `Re: ${subject}`, body: quotedReply(last) }) }} style={{ ...BTN.secondary, height: 34, fontSize: 13 }}>Reply</button>
+                    {!demo && <button type="button" onClick={() => setRemoving({ ids: t.list.map(m => m.id), label: subject })} style={{ ...BTN.secondary, height: 34, fontSize: 13, color: RED, marginLeft: 8 }}>Delete</button>}
                   </div>
                 </div>
               )}
@@ -194,6 +211,10 @@ export function CustomerEmails({ customer, isMobile }: { customer: Customer; isM
           )
         })}
       </div>
+      {removing && (
+        <ConfirmDialog title="Delete this conversation?" message={`"${removing.label}" (${removing.ids.length} ${removing.ids.length === 1 ? 'email' : 'emails'}) will be removed from Jobyra. The copy in your Gmail or Outlook is not deleted.`}
+          confirmLabel="Delete" busyLabel="Deleting..." busy={removeBusy} onConfirm={removeEmails} onCancel={() => setRemoving(null)} />
+      )}
     </div>
   )
 }

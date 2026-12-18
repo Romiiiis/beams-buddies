@@ -7,7 +7,7 @@ import { PageSkeleton } from '@/components/Skeleton'
 import { HeaderToolbar } from '@/components/HeaderToolbar'
 import { AppIcon } from '@/components/AppIcon'
 import { hasOwnText, quotedReply } from '@/lib/email/quote'
-import { BTN, FIELD, FIELD_TEXTAREA, FONT, LABEL, LINE, RED, TEXT, TEXT2, TEXT3, WHITE, useIsPhone } from '@/components/forms'
+import { BTN, ConfirmDialog, FIELD, FIELD_TEXTAREA, FONT, LABEL, LINE, RED, TEXT, TEXT2, TEXT3, WHITE, useIsPhone } from '@/components/forms'
 
 // Inbox (test feature, one account only): the latest emails with your saved customers, newest first, from the Gmail or
 // Outlook you connected in Settings. Open a conversation to read it and reply. Only mail to or from saved customers
@@ -40,6 +40,8 @@ export default function InboxPage() {
   const [open, setOpen] = useState<string | null>(null)
   const [composer, setComposer] = useState<{ customerId: string; replyTo: string; subject: string; body: string } | null>(null)
   const [fresh, setFresh] = useState<{ customerId: string; subject: string; body: string } | null>(null)
+  const [removing, setRemoving] = useState<{ ids: string[]; label: string } | null>(null)
+  const [removeBusy, setRemoveBusy] = useState(false)
   const [pickList, setPickList] = useState<Cust[]>([])
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState('')
@@ -117,6 +119,16 @@ export default function InboxPage() {
   }, [msgs, customers, search])
   const spamThreads = useMemo(() => allThreads.filter(t => t.list.some(m => m.is_spam)), [allThreads])
   const threads = view === 'spam' ? spamThreads : allThreads
+
+  async function removeEmails() {
+    if (!removing) return
+    setRemoveBusy(true)
+    const r = await authed('/api/email/delete', { message_ids: removing.ids })
+    setRemoveBusy(false)
+    if (!r.ok) { setNote({ ok: false, text: r.data.message || 'The emails could not be deleted.' }); setRemoving(null); return }
+    setRemoving(null); setOpen(null); setNote({ ok: true, text: 'Deleted from Jobyra. The copy in your mailbox is untouched.' })
+    await load()
+  }
 
   async function openNew(customerId = '') {
     setSendError(''); setComposer(null); setNote(null)
@@ -285,6 +297,7 @@ export default function InboxPage() {
                         <div style={{ padding: '10px 16px', borderTop: `1px solid ${LINE}`, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                           <button type="button" onClick={() => { setSendError(''); setComposer({ customerId: t.customerId, replyTo: last.id, subject: /^re:/i.test(subject) ? subject : `Re: ${subject}`, body: quotedReply(last) }) }} style={{ ...BTN.secondary, height: 34, fontSize: 13 }}>Reply</button>
                           <button type="button" onClick={() => router.push(`/dashboard/customers/${t.customerId}`)} style={{ ...BTN.secondary, height: 34, fontSize: 13 }}>Open customer</button>
+                          <button type="button" onClick={() => setRemoving({ ids: t.list.map(m => m.id), label: subject })} style={{ ...BTN.secondary, height: 34, fontSize: 13, color: RED }}>Delete</button>
                         </div>
                       )}
                     </div>
@@ -295,6 +308,10 @@ export default function InboxPage() {
           </div>
         </div>
       </div>
+      {removing && (
+        <ConfirmDialog title="Delete this conversation?" message={`"${removing.label}" (${removing.ids.length} ${removing.ids.length === 1 ? 'email' : 'emails'}) will be removed from Jobyra. The copy in your Gmail or Outlook is not deleted.`}
+          confirmLabel="Delete" busyLabel="Deleting..." busy={removeBusy} onConfirm={removeEmails} onCancel={() => setRemoving(null)} />
+      )}
     </div>
   )
 }
