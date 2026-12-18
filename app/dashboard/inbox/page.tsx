@@ -124,6 +124,8 @@ export default function InboxPage() {
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', back); window.removeEventListener('focus', back); window.removeEventListener('online', back) }
   }, [loading, accounts, checking, quietCheck])
 
+  // Opened from the bell: ?thread=<customer>:<conversation> jumps straight to that conversation
+  const autoOpened = React.useRef(false)
   const nameOf = (id: string) => { const c = customers[id]; return c ? [c.first_name, c.last_name].filter(Boolean).join(' ') || c.email || 'Customer' : 'Customer' }
 
   const allThreads = useMemo(() => {
@@ -140,6 +142,14 @@ export default function InboxPage() {
   const isUnread = (list: Msg[]) => list.some(m => m.direction === 'in' && !m.read_at)
   const unreadThreads = useMemo(() => allThreads.filter(t => isUnread(t.list)), [allThreads])
   const threads = view === 'spam' ? spamThreads : view === 'unread' ? unreadThreads : allThreads
+  useEffect(() => {
+    if (loading || autoOpened.current) return
+    const want = new URLSearchParams(window.location.search).get('thread')
+    if (!want) { autoOpened.current = true; return }
+    const t = [...allThreads, ...spamThreads].find(x => x.key === want)
+    if (t) { autoOpened.current = true; openThread(t) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, allThreads, spamThreads])
 
   // Marks emails read or unread, like Gmail or Outlook. The screen updates at once; the server saves it behind.
   async function setRead(ids: string[], read: boolean) {

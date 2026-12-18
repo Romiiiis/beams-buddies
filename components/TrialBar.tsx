@@ -36,7 +36,7 @@ export function TrialBar() {
     <>
       <style>{`@media (max-width: 767px) { .trial-bar { position: static !important; padding: 10px 16px 4px !important; justify-content: space-between; flex-wrap: wrap; } .trial-note { order: -1; flex: 1 1 100% !important; } .plan-grid-mini { grid-template-columns: 1fr !important; } }`}</style>
       <div className="trial-bar" style={{ flex: '0 0 auto', position: 'sticky', top: 0, zIndex: 40, display: 'flex', alignItems: 'center', gap: 12, minHeight: 52, padding: '8px 20px', background: '#FAFAFA', fontFamily: FONT }}>
-        {note && <div className="trial-note" style={{ flex: 1, minWidth: 0 }}><span style={{ display: 'inline-block', maxWidth: '100%', padding: '8px 14px', borderRadius: 10, background: '#DDF3EF', color: '#14615A', fontSize: 13.5, fontWeight: 700, lineHeight: 1.4 }}>{note}</span></div>}
+        {note && <div className="trial-note" style={{ flex: 1, minWidth: 0 }}><span style={{ display: 'inline', color: '#0B1220', fontSize: 14, fontWeight: 700, lineHeight: 1.6, textDecoration: 'underline', textDecorationColor: '#2AA198', textDecorationThickness: 2, textUnderlineOffset: 5 }}>{note}</span></div>}
         {!note && <div style={{ flex: 1 }} />}
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
           <div style={{ display: 'grid', gap: 5, minWidth: 150 }}>

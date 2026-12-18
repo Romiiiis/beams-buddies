@@ -11,7 +11,7 @@ import { readCache, writeCache } from '@/lib/page-cache'
 // customer booked online, a new enquiry. It reads straight from the data (no extra table). What counts as "new" is
 // everything since you last looked, remembered on this device.
 
-type Item = { id: string; at: number; title: string; sub: string; href: string; kind: 'paid' | 'card' | 'quote' | 'booking' | 'lead' }
+type Item = { id: string; at: number; title: string; sub: string; href: string; kind: 'paid' | 'card' | 'quote' | 'booking' | 'lead' | 'email' }
 
 const TEXT = '#0B1220'
 const MUTED = '#64748B'
@@ -35,12 +35,13 @@ function ago(ms: number) {
 
 async function loadItems(): Promise<Item[]> {
   const since = Date.now() - DAYS * 86400000
-  const [paid, quotes, bookings, leads, cards] = await Promise.all([
+  const [paid, quotes, bookings, leads, cards, mail] = await Promise.all([
     supabase.from('invoices').select('id, invoice_number, total, amount_paid, payment_reported_at, customers(first_name, last_name)').not('payment_reported_at', 'is', null).neq('status', 'paid').order('payment_reported_at', { ascending: false }).limit(15),
     supabase.from('quotes').select('id, quote_number, status, responded_at, responded_name, customers(first_name, last_name)').not('responded_at', 'is', null).order('responded_at', { ascending: false }).limit(10),
     supabase.from('job_visits').select('id, start_at, created_at, customers(first_name, last_name)').eq('notes', 'Booked online by the customer').order('created_at', { ascending: false }).limit(10),
     supabase.from('leads').select('id, customer_name, created_at, job_type').eq('status', 'pending').order('created_at', { ascending: false }).limit(10),
     supabase.from('invoice_payments').select('id, invoice_id, amount, created_at, invoices(invoice_number, customers(first_name, last_name))').eq('method', 'card').order('created_at', { ascending: false }).limit(10),
+    supabase.from('email_messages').select('id, customer_id, thread_id, subject, snippet, sent_at, customers(first_name, last_name)').eq('direction', 'in').is('read_at', null).eq('is_spam', false).order('sent_at', { ascending: false }).limit(10),
   ])
   // Better to keep the last list than to show half of one
   if ([paid, quotes, bookings, leads, cards].some(r => r.error)) throw new Error('notifications unavailable')
@@ -62,6 +63,11 @@ async function loadItems(): Promise<Item[]> {
     const at = new Date(v.created_at).getTime()
     const when = new Date(v.start_at).toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).replace(',', '')
     out.push({ id: `booking:${v.id}`, at, kind: 'booking', title: `${nm(v.customers)} booked online`, sub: `${when} · ${ago(at)}`, href: `/dashboard/calendar?visit=${v.id}` })
+  }
+  // Email is optional: a business with no mailbox connected simply has none, and a hiccup here never hides the rest
+  for (const m of (mail.error ? [] : (mail.data as any[]) || [])) {
+    const at = new Date(m.sent_at).getTime()
+    out.push({ id: `email:${m.id}`, at, kind: 'email', title: `${nm(m.customers)} emailed you`, sub: `${String(m.subject || m.snippet || 'New email').slice(0, 70)} · ${ago(at)}`, href: `/dashboard/inbox?thread=${encodeURIComponent(`${m.customer_id}:${m.thread_id || m.id}`)}` })
   }
   for (const l of (leads.data as any[]) || []) {
     const at = new Date(l.created_at).getTime()
@@ -95,7 +101,7 @@ export function NotificationBell() {
   }, [])
 
   // New payments, bookings and enquiries show the moment they happen
-  const live = useLiveTick(['invoices', 'quotes', 'job_visits', 'leads'])
+  const live = useLiveTick(['invoices', 'quotes', 'job_visits', 'leads', 'email_messages'])
   useEffect(() => { if (live) refresh() }, [live, refresh])
 
   useEffect(() => {
@@ -112,7 +118,23 @@ export function NotificationBell() {
       const cached = readCache<Item[]>('notifications', uid.current)
       if (cached) setItems(cached)
       refresh()
-      timer = setInterval(() => { if (document.visibilityState === 'visible') refresh() }, 60000)
+      // Pull in new customer emails (only if a mailbox is connected), then refresh the list
+      let mailbox: boolean | null = null
+      const checkMail = async () => {
+        try {
+          const { data: { session: s2 } } = await supabase.auth.getSession()
+          if (!s2) return
+          if (mailbox === null) {
+            const { count } = await supabase.from('email_accounts').select('id', { count: 'exact', head: true }).eq('status', 'active')
+            mailbox = (count || 0) > 0
+          }
+          if (!mailbox) return
+          const r = await fetch('/api/email/sync-all', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + s2.access_token }, body: JSON.stringify({ quick: true }) })
+          if (r.ok) { lastLoad.current = 0; refresh() }
+        } catch { /* offline or no mailbox */ }
+      }
+      checkMail()
+      timer = setInterval(() => { if (document.visibilityState === 'visible') { refresh(); checkMail() } }, 60000)
     })()
     return () => clearInterval(timer)
   }, [refresh])
