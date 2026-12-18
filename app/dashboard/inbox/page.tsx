@@ -6,7 +6,8 @@ import { supabase } from '@/lib/supabase'
 import { PageSkeleton } from '@/components/Skeleton'
 import { HeaderToolbar } from '@/components/HeaderToolbar'
 import { AppIcon } from '@/components/AppIcon'
-import { hasOwnText, quotedReply } from '@/lib/email/quote'
+import { hasOwnText } from '@/lib/email/quote'
+import { EmailThreadModal, splitQuoted } from '@/components/EmailThreadModal'
 import { BTN, ConfirmDialog, FIELD, FIELD_TEXTAREA, FONT, LABEL, LINE, RED, TEXT, TEXT2, TEXT3, WHITE, useIsPhone } from '@/components/forms'
 
 // Inbox (test feature, one account only): the latest emails with your saved customers, newest first, from the Gmail or
@@ -15,7 +16,7 @@ import { BTN, ConfirmDialog, FIELD, FIELD_TEXTAREA, FONT, LABEL, LINE, RED, TEXT
 
 const BG = '#FAFAFA'
 
-type Msg = { id: string; customer_id: string; thread_id: string | null; direction: 'in' | 'out'; from_email: string; from_name: string; subject: string; snippet: string; body_text: string; sent_at: string; is_spam?: boolean }
+type Msg = { id: string; customer_id: string; thread_id: string | null; direction: 'in' | 'out'; from_email: string; from_name: string; subject: string; snippet: string; body_text: string; sent_at: string; is_spam?: boolean; read_at: string | null }
 type Cust = { id: string; first_name: string | null; last_name: string | null; email: string | null }
 
 const SPAM_TAG: React.CSSProperties = { display: 'inline-block', marginRight: 8, padding: '1px 6px', borderRadius: 6, background: '#FEF2F2', color: '#DC2626', fontSize: 10, fontWeight: 800, letterSpacing: '0.06em' }
@@ -38,7 +39,6 @@ export default function InboxPage() {
   const [connecting, setConnecting] = useState('')
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null)
   const [open, setOpen] = useState<string | null>(null)
-  const [composer, setComposer] = useState<{ customerId: string; replyTo: string; subject: string; body: string } | null>(null)
   const [fresh, setFresh] = useState<{ customerId: string; subject: string; body: string } | null>(null)
   const [removing, setRemoving] = useState<{ ids: string[]; label: string } | null>(null)
   const [removeBusy, setRemoveBusy] = useState(false)
@@ -46,7 +46,7 @@ export default function InboxPage() {
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState('')
   const [search, setSearch] = useState('')
-  const [view, setView] = useState<'all' | 'spam'>('all')
+  const [view, setView] = useState<'all' | 'unread' | 'spam'>('all')
 
   const authed = useCallback(async (path: string, body: Record<string, unknown>) => {
     const { data: { session } } = await supabase.auth.getSession()
@@ -55,7 +55,7 @@ export default function InboxPage() {
   }, [])
 
   const load = useCallback(async () => {
-    const { data } = await supabase.from('email_messages').select('id, customer_id, thread_id, direction, from_email, from_name, subject, snippet, body_text, sent_at, is_spam').order('sent_at', { ascending: false }).limit(500)
+    const { data } = await supabase.from('email_messages').select('id, customer_id, thread_id, direction, from_email, from_name, subject, snippet, body_text, sent_at, is_spam, read_at').order('sent_at', { ascending: false }).limit(500)
     const rows = (data || []) as Msg[]
     setMsgs(rows)
     const ids = Array.from(new Set(rows.map(r => r.customer_id)))
@@ -118,7 +118,24 @@ export default function InboxPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [msgs, customers, search])
   const spamThreads = useMemo(() => allThreads.filter(t => t.list.some(m => m.is_spam)), [allThreads])
-  const threads = view === 'spam' ? spamThreads : allThreads
+  const isUnread = (list: Msg[]) => list.some(m => m.direction === 'in' && !m.read_at)
+  const unreadThreads = useMemo(() => allThreads.filter(t => isUnread(t.list)), [allThreads])
+  const threads = view === 'spam' ? spamThreads : view === 'unread' ? unreadThreads : allThreads
+
+  // Marks emails read or unread, like Gmail or Outlook. The screen updates at once; the server saves it behind.
+  async function setRead(ids: string[], read: boolean) {
+    if (!ids.length) return
+    const at = read ? new Date().toISOString() : null
+    setMsgs(prev => prev.map(m => (ids.includes(m.id) ? { ...m, read_at: at } : m)))
+    const r = await authed('/api/email/read', { message_ids: ids, read })
+    if (!r.ok) await load()
+  }
+  const inboundIds = (list: Msg[]) => list.filter(m => m.direction === 'in').map(m => m.id)
+  function openThread(t: { key: string; list: Msg[] }) {
+    setOpen(t.key)
+    const unread = t.list.filter(m => m.direction === 'in' && !m.read_at).map(m => m.id)
+    if (unread.length) setRead(unread, true)
+  }
 
   async function removeEmails() {
     if (!removing) return
@@ -131,7 +148,7 @@ export default function InboxPage() {
   }
 
   async function openNew(customerId = '') {
-    setSendError(''); setComposer(null); setNote(null)
+    setSendError(''); setNote(null)
     setFresh({ customerId, subject: '', body: '' })
     if (!pickList.length) {
       const { data } = await supabase.from('customers').select('id, first_name, last_name, email').not('email', 'is', null).neq('email', '').order('first_name').limit(1000)
@@ -146,16 +163,6 @@ export default function InboxPage() {
     setSending(false)
     if (!r.ok) { setSendError(r.data.message || 'The email could not be sent.'); return }
     setFresh(null); setNote({ ok: true, text: `Sent to ${r.data.to}.` })
-    await load()
-  }
-
-  async function send() {
-    if (!composer) return
-    setSending(true); setSendError('')
-    const r = await authed('/api/email/send', { customer_id: composer.customerId, subject: composer.subject, body: composer.body, reply_to: composer.replyTo })
-    setSending(false)
-    if (!r.ok) { setSendError(r.data.message || 'The email could not be sent.'); return }
-    setComposer(null); setNote({ ok: true, text: `Sent to ${r.data.to}.` })
     await load()
   }
 
@@ -184,7 +191,7 @@ export default function InboxPage() {
             isMobile={isMobile}
             search={{ value: search, onChange: setSearch, placeholder: 'Search...' }}
             items={[
-              { label: checking ? 'Checking...' : 'Check for new', icon: <AppIcon name="repeat" size={15} />, onClick: () => { if (!checking) checkAll() } },
+              { label: 'Check for new', iconOnly: true, disabled: checking, icon: <AppIcon name="repeat" size={15} />, onClick: () => { if (!checking) checkAll() } },
               ...(accounts > 0 ? [{ label: 'New email', icon: <AppIcon name="mail" size={15} />, tone: 'primary' as const, onClick: () => openNew() }] : []),
             ]}
           />
@@ -193,7 +200,7 @@ export default function InboxPage() {
         <div className="page-content" style={{ flex: 1, overflowY: 'auto', padding: isMobile ? 12 : '20px 24px', paddingBottom: isMobile ? 'calc(80px + env(safe-area-inset-bottom))' : 48 }}>
           <div style={{ maxWidth: 820, margin: '0 auto', display: 'grid', gap: 12 }}>
             <div role="tablist" aria-label="Inbox view" style={{ display: 'flex', gap: 8 }}>
-              {([['all', 'All', allThreads.length], ['spam', 'Spam', spamThreads.length]] as const).map(([id, label, n]) => (
+              {([['all', 'All', allThreads.length], ['unread', 'Unread', unreadThreads.length], ['spam', 'Spam', spamThreads.length]] as const).map(([id, label, n]) => (
                 <button key={id} type="button" role="tab" aria-selected={view === id} onClick={() => setView(id)}
                   style={{ ...BTN.secondary, height: 36, fontSize: 13, borderColor: view === id ? TEXT : undefined, fontWeight: view === id ? 800 : 600 }}>
                   {label} <span style={{ color: TEXT3, fontWeight: 600, marginLeft: 4 }}>{n}</span>
@@ -242,65 +249,35 @@ export default function InboxPage() {
 
             {accounts > 0 && threads.length === 0 && !checking && (
               <div style={{ background: WHITE, border: `1px solid ${LINE}`, borderRadius: 14, padding: 18, fontSize: 14, color: TEXT3, lineHeight: 1.6 }}>
-                {view === 'spam' ? 'Nothing from your customers is in Spam. If a reply is ever filed as junk, it will show here and in All, with a SPAM tag.' : 'No emails with your saved customers in the last 120 days. Only mail to or from an email address saved on a customer shows here.'}
+                {view === 'unread' ? 'Nothing unread. You are all caught up.' : view === 'spam' ? 'Nothing from your customers is in Spam. If a reply is ever filed as junk, it will show here and in All, with a SPAM tag.' : 'No emails with your saved customers in the last 120 days. Only mail to or from an email address saved on a customer shows here.'}
               </div>
             )}
 
             {threads.map(t => {
               const last = t.list[t.list.length - 1]
-              const isOpen = open === t.key
               const subject = t.list[0].subject || '(no subject)'
+              const unread = isUnread(t.list)
               return (
-                <div key={t.key} style={{ background: WHITE, border: `1px solid ${LINE}`, borderRadius: 14, overflow: 'hidden' }}>
-                  <button type="button" onClick={() => setOpen(isOpen ? null : t.key)} aria-expanded={isOpen}
-                    style={{ width: '100%', textAlign: 'left', padding: '14px 16px', background: WHITE, border: 'none', cursor: 'pointer', fontFamily: FONT, display: 'grid', gap: 3 }}>
-                    <span style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
-                      <span style={{ fontSize: 14, fontWeight: 900, color: TEXT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{nameOf(t.customerId)}</span>
-                      <span style={{ fontSize: 12, color: TEXT3, whiteSpace: 'nowrap' }}>{when(last.sent_at)}</span>
+                <div key={t.key} style={{ background: unread ? WHITE : '#F8FAFC', border: `1px solid ${LINE}`, borderRadius: 14, overflow: 'hidden', display: 'flex', alignItems: 'stretch' }}>
+                  <button type="button" onClick={() => openThread(t)} aria-haspopup="dialog"
+                    style={{ flex: 1, minWidth: 0, textAlign: 'left', padding: '14px 8px 14px 16px', background: 'transparent', border: 'none', cursor: 'pointer', fontFamily: FONT, display: 'grid', gap: 3 }}>
+                    <span style={{ display: 'flex', justifyContent: 'space-between', gap: 10, alignItems: 'center' }}>
+                      <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                        {unread && <span aria-label="Unread" title="Unread" style={{ width: 9, height: 9, borderRadius: 5, background: '#2AA198', flexShrink: 0 }} />}
+                        <span style={{ fontSize: 14, fontWeight: unread ? 900 : 700, color: TEXT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{nameOf(t.customerId)}</span>
+                      </span>
+                      <span style={{ fontSize: 12, color: unread ? TEXT : TEXT3, fontWeight: unread ? 800 : 400, whiteSpace: 'nowrap' }}>{when(last.sent_at)}</span>
                     </span>
-                    <span style={{ fontSize: 13, fontWeight: 700, color: TEXT2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.list.some(m => m.is_spam) && <span style={SPAM_TAG}>SPAM</span>}{subject}</span>
+                    <span style={{ fontSize: 13, fontWeight: unread ? 800 : 600, color: TEXT2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.list.some(m => m.is_spam) && <span style={SPAM_TAG}>SPAM</span>}{subject}</span>
                     <span style={{ fontSize: 12, color: TEXT3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {last.direction === 'out' ? 'You: ' : ''}{last.snippet}{t.list.length > 1 ? ` · ${t.list.length} messages` : ''}
+                      {last.direction === 'out' ? 'You: ' : ''}{(splitQuoted(last.body_text || last.snippet).fresh || last.snippet).replace(/\s+/g, ' ').slice(0, 140)}{t.list.length > 1 ? ` · ${t.list.length} messages` : ''}
                     </span>
                   </button>
-
-                  {isOpen && (
-                    <div style={{ borderTop: `1px solid ${LINE}` }}>
-                      {t.list.map(m => (
-                        <div key={m.id} style={{ padding: '12px 16px', borderTop: `1px solid ${LINE}`, background: m.direction === 'out' ? '#F8FAFC' : WHITE }}>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 12, color: TEXT3 }}>
-                            <b style={{ color: TEXT }}>{m.direction === 'out' ? 'You' : m.from_name || m.from_email}</b>
-                            <span>{whenFull(m.sent_at)}</span>
-                          </div>
-                          <div style={{ marginTop: 6, fontSize: 13, lineHeight: 1.6, color: TEXT2, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{m.body_text || m.snippet}</div>
-                        </div>
-                      ))}
-
-                      {composer && composer.customerId === t.customerId && composer.replyTo === last.id ? (
-                        <div style={{ padding: 14, borderTop: `1px solid ${LINE}`, display: 'grid', gap: 10 }}>
-                          <div style={{ fontSize: 12, color: TEXT3 }}>To: <b style={{ color: TEXT }}>{customers[t.customerId]?.email}</b></div>
-                          <div>
-                            <label style={LABEL} htmlFor="ib-subject">Subject</label>
-                            <input id="ib-subject" style={FIELD} value={composer.subject} maxLength={300} onChange={e => setComposer({ ...composer, subject: e.target.value })} />
-                          </div>
-                          <div>
-                            <label style={LABEL} htmlFor="ib-body">Message</label>
-                            <textarea id="ib-body" style={{ ...FIELD_TEXTAREA, minHeight: 120 }} onFocus={e => { if (e.currentTarget.selectionStart === composer.body.length) e.currentTarget.setSelectionRange(0, 0) }} value={composer.body} maxLength={20000} onChange={e => setComposer({ ...composer, body: e.target.value })} />
-                          </div>
-                          {sendError && <div style={{ fontSize: 13, color: RED }}>{sendError}</div>}
-                          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                            <button type="button" onClick={send} disabled={sending || !hasOwnText(composer.body)} style={{ ...BTN.primary, ...((sending || !hasOwnText(composer.body)) ? BTN.disabled : {}) }}>{sending ? 'Sending...' : 'Send'}</button>
-                            <button type="button" onClick={() => setComposer(null)} disabled={sending} style={BTN.secondary}>Cancel</button>
-                          </div>
-                        </div>
-                      ) : (
-                        <div style={{ padding: '10px 16px', borderTop: `1px solid ${LINE}`, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                          <button type="button" onClick={() => { setSendError(''); setComposer({ customerId: t.customerId, replyTo: last.id, subject: /^re:/i.test(subject) ? subject : `Re: ${subject}`, body: quotedReply(last) }) }} style={{ ...BTN.secondary, height: 34, fontSize: 13 }}>Reply</button>
-                          <button type="button" onClick={() => router.push(`/dashboard/customers/${t.customerId}`)} style={{ ...BTN.secondary, height: 34, fontSize: 13 }}>Open customer</button>
-                          <button type="button" onClick={() => setRemoving({ ids: t.list.map(m => m.id), label: subject })} style={{ ...BTN.secondary, height: 34, fontSize: 13, color: RED }}>Delete</button>
-                        </div>
-                      )}
-                    </div>
+                  {t.list.some(m => m.direction === 'in') && (
+                    <button type="button" onClick={() => setRead(inboundIds(t.list), unread)} title={unread ? 'Mark as read' : 'Mark as unread'} aria-label={unread ? 'Mark as read' : 'Mark as unread'}
+                      style={{ alignSelf: 'center', margin: '0 12px 0 4px', height: 30, padding: '0 10px', borderRadius: 8, border: `1px solid ${LINE}`, background: WHITE, color: TEXT3, fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: FONT, whiteSpace: 'nowrap' }}>
+                      {unread ? 'Mark read' : 'Mark unread'}
+                    </button>
                   )}
                 </div>
               )
@@ -308,6 +285,19 @@ export default function InboxPage() {
           </div>
         </div>
       </div>
+      {open && (() => {
+        const t = allThreads.find(x => x.key === open)
+        if (!t) return null
+        const c = customers[t.customerId]
+        const name = c ? [c.first_name, c.last_name].filter(Boolean).join(' ') || c.email || 'Customer' : 'Customer'
+        return (
+          <EmailThreadModal customerId={t.customerId} customerName={name} customerEmail={c?.email || ''} messages={t.list} authed={authed}
+            onClose={() => setOpen(null)} onSent={to => { setNote({ ok: true, text: `Sent to ${to}.` }); load() }}
+            onDelete={() => setRemoving({ ids: t.list.map(m => m.id), label: t.list[0].subject || '(no subject)' })}
+            onMarkUnread={() => { setRead(inboundIds(t.list), false); setOpen(null) }}
+            onOpenCustomer={() => router.push(`/dashboard/customers/${t.customerId}`)} />
+        )
+      })()}
       {removing && (
         <ConfirmDialog title="Delete this conversation?" message={`"${removing.label}" (${removing.ids.length} ${removing.ids.length === 1 ? 'email' : 'emails'}) will be removed from Jobyra. The copy in your Gmail or Outlook is not deleted.`}
           confirmLabel="Delete" busyLabel="Deleting..." busy={removeBusy} onConfirm={removeEmails} onCancel={() => setRemoving(null)} />

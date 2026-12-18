@@ -196,9 +196,9 @@ export function buildRawMime(o: { from: string; to: string; subject: string; tex
     ...(o.inReplyTo ? [`In-Reply-To: ${noBreaks(o.inReplyTo)}`, `References: ${noBreaks(o.inReplyTo)}`] : []),
     'MIME-Version: 1.0',
     'Content-Type: text/plain; charset="UTF-8"',
-    'Content-Transfer-Encoding: base64',
+    'Content-Transfer-Encoding: 8bit',
     '',
-    Buffer.from(o.text, 'utf8').toString('base64').replace(/(.{76})/g, '$1\r\n'),
+    o.text.replace(/\r?\n/g, '\r\n').replace(/^(.{900})/gm, '$1\r\n'),
   ]
   return Buffer.from(lines.join('\r\n'), 'utf8').toString('base64url')
 }

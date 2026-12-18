@@ -6,6 +6,8 @@ const FONT = 'var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", s
 
 export type ToolbarItem = {
   label: string
+  /** Show only the icon (the label becomes its tooltip and screen-reader name). */
+  iconOnly?: boolean
   icon?: React.ReactNode
   onClick?: () => void
   /** 'primary' is the main action. Put it last; use at most one per toolbar. */
@@ -226,10 +228,12 @@ export function HeaderToolbar({
               form={item.submitFor}
               disabled={item.disabled}
               onClick={item.onClick}
-              className={`htb-btn htb-${tone}`}
+              className={`htb-btn htb-${tone}${item.iconOnly ? ' htb-icon-only' : ''}`}
+              aria-label={item.iconOnly ? item.label : undefined}
+              title={item.iconOnly ? item.label : undefined}
             >
-              {showIcons && item.icon && <span className="htb-icon" aria-hidden="true">{item.icon}</span>}
-              {item.label}
+              {(item.iconOnly || showIcons) && item.icon && <span className="htb-icon" aria-hidden="true">{item.icon}</span>}
+              {!item.iconOnly && item.label}
             </button>
           </React.Fragment>
         )

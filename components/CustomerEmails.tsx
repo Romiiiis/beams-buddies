@@ -5,13 +5,14 @@ import { supabase } from '@/lib/supabase'
 import { useBusinessData } from '@/lib/business-context'
 import { trialState } from '@/lib/trial'
 import { hasOwnText, quotedReply } from '@/lib/email/quote'
+import { EmailThreadModal, splitQuoted } from '@/components/EmailThreadModal'
 import { BTN, ConfirmDialog, FIELD, FIELD_TEXTAREA, FONT, LABEL, LINE, RED, TEXT, TEXT2, TEXT3, WHITE } from '@/components/forms'
 
 // The "Emails" card on a customer's page: the conversation with this customer from the business's connected
 // Gmail or Outlook, newest first, with a reply box. Messages are plain text. Everything is read through the
 // server, which only ever looks at mail to or from this one customer's saved address.
 
-type Msg = { id: string; thread_id: string | null; direction: 'in' | 'out'; from_email: string; from_name: string; subject: string; snippet: string; body_text: string; sent_at: string; is_spam?: boolean }
+type Msg = { id: string; thread_id: string | null; direction: 'in' | 'out'; from_email: string; from_name: string; subject: string; snippet: string; body_text: string; sent_at: string; is_spam?: boolean; read_at?: string | null }
 type Customer = { id: string; first_name?: string | null; last_name?: string | null; email?: string | null }
 
 const SPAM_TAG: React.CSSProperties = { display: 'inline-block', marginRight: 8, padding: '1px 6px', borderRadius: 6, background: '#FEF2F2', color: '#DC2626', fontSize: 10, fontWeight: 800, letterSpacing: '0.06em' }
@@ -51,7 +52,7 @@ export function CustomerEmails({ customer, isMobile }: { customer: Customer; isM
   }, [])
 
   const loadMessages = useCallback(async () => {
-    const { data } = await supabase.from('email_messages').select('id, thread_id, direction, from_email, from_name, subject, snippet, body_text, sent_at, is_spam').eq('customer_id', customer.id).order('sent_at', { ascending: false }).limit(200)
+    const { data } = await supabase.from('email_messages').select('id, thread_id, direction, from_email, from_name, subject, snippet, body_text, sent_at, is_spam, read_at').eq('customer_id', customer.id).order('sent_at', { ascending: false }).limit(200)
     setMsgs((data || []) as Msg[])
   }, [customer.id])
 
@@ -176,41 +177,33 @@ export function CustomerEmails({ customer, isMobile }: { customer: Customer; isM
 
         {threads.map(t => {
           const last = t.list[t.list.length - 1]
-          const isOpen = open === t.id
           const subject = (t.list[0].subject || '(no subject)')
           return (
             <div key={t.id} style={{ border: `1px solid ${LINE}`, borderRadius: 12, overflow: 'hidden' }}>
-              <button type="button" onClick={() => setOpen(isOpen ? null : t.id)} aria-expanded={isOpen}
+              <button type="button" onClick={() => { setOpen(t.id); const ids = t.list.filter(m => m.direction === 'in' && !m.read_at).map(m => m.id); if (ids.length) { setMsgs(prev => prev.map(m => (ids.includes(m.id) ? { ...m, read_at: new Date().toISOString() } : m))); authed('/api/email/read', { message_ids: ids, read: true }) } }} aria-haspopup="dialog"
                 style={{ width: '100%', textAlign: 'left', padding: '12px 14px', background: WHITE, border: 'none', cursor: 'pointer', fontFamily: FONT, display: 'grid', gap: 3 }}>
                 <span style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}>
-                  <span style={{ fontSize: 14, fontWeight: 800, color: TEXT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.list.some(m => m.is_spam) && <span style={SPAM_TAG}>SPAM</span>}{subject}</span>
+                  <span style={{ fontSize: 14, fontWeight: t.list.some(m => m.direction === 'in' && !m.read_at) ? 900 : 700, color: TEXT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.list.some(m => m.direction === 'in' && !m.read_at) && <span aria-label="Unread" title="Unread" style={{ display: 'inline-block', width: 9, height: 9, borderRadius: 5, background: '#2AA198', marginRight: 8 }} />}{t.list.some(m => m.is_spam) && <span style={SPAM_TAG}>SPAM</span>}{subject}</span>
                   <span style={{ fontSize: 12, color: TEXT3, whiteSpace: 'nowrap' }}>{when(last.sent_at)}</span>
                 </span>
                 <span style={{ fontSize: 12, color: TEXT3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {last.direction === 'in' ? `${customer.first_name || 'Customer'}: ` : 'You: '}{last.snippet}{t.list.length > 1 ? ` · ${t.list.length} messages` : ''}
+                  {last.direction === 'in' ? `${customer.first_name || 'Customer'}: ` : 'You: '}{(splitQuoted(last.body_text || last.snippet).fresh || last.snippet).replace(/\s+/g, ' ').slice(0, 140)}{t.list.length > 1 ? ` · ${t.list.length} messages` : ''}
                 </span>
               </button>
-              {isOpen && (
-                <div style={{ borderTop: `1px solid ${LINE}`, display: 'grid' }}>
-                  {t.list.map(m => (
-                    <div key={m.id} style={{ padding: '12px 14px', borderTop: `1px solid ${LINE}`, background: m.direction === 'out' ? '#F8FAFC' : WHITE }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 12, color: TEXT3 }}>
-                        <b style={{ color: TEXT }}>{m.direction === 'out' ? 'You' : m.from_name || m.from_email}</b>
-                        <span>{when(m.sent_at)}</span>
-                      </div>
-                      <div style={{ marginTop: 6, fontSize: 13, lineHeight: 1.6, color: TEXT2, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{m.body_text || m.snippet}</div>
-                    </div>
-                  ))}
-                  <div style={{ padding: '10px 14px', borderTop: `1px solid ${LINE}` }}>
-                    <button type="button" onClick={() => { setSendError(''); setSentNote(''); setComposer({ replyTo: last.id, subject: /^re:/i.test(subject) ? subject : `Re: ${subject}`, body: quotedReply(last) }) }} style={{ ...BTN.secondary, height: 34, fontSize: 13 }}>Reply</button>
-                    {!demo && <button type="button" onClick={() => setRemoving({ ids: t.list.map(m => m.id), label: subject })} style={{ ...BTN.secondary, height: 34, fontSize: 13, color: RED, marginLeft: 8 }}>Delete</button>}
-                  </div>
-                </div>
-              )}
             </div>
           )
         })}
       </div>
+      {open && !demo && (() => {
+        const t = threads.find(x => x.id === open)
+        if (!t) return null
+        return (
+          <EmailThreadModal customerId={customer.id} customerName={[customer.first_name, customer.last_name].filter(Boolean).join(' ') || 'Customer'} customerEmail={email} messages={t.list} authed={authed}
+            onClose={() => setOpen(null)} onSent={to => { setSentNote(`Sent to ${to}.`); loadMessages() }}
+            onMarkUnread={() => { const ids = t.list.filter(m => m.direction === 'in').map(m => m.id); setMsgs(prev => prev.map(m => (ids.includes(m.id) ? { ...m, read_at: null } : m))); authed('/api/email/read', { message_ids: ids, read: false }); setOpen(null) }}
+            onDelete={() => setRemoving({ ids: t.list.map(m => m.id), label: t.list[0].subject || '(no subject)' })} />
+        )
+      })()}
       {removing && (
         <ConfirmDialog title="Delete this conversation?" message={`"${removing.label}" (${removing.ids.length} ${removing.ids.length === 1 ? 'email' : 'emails'}) will be removed from Jobyra. The copy in your Gmail or Outlook is not deleted.`}
           confirmLabel="Delete" busyLabel="Deleting..." busy={removeBusy} onConfirm={removeEmails} onCancel={() => setRemoving(null)} />
