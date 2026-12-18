@@ -63,6 +63,8 @@ const navMoney = [
 const MARKETING_NAV = { label: 'Marketing', href: '/dashboard/marketing' }
 const DASHBOARD_NAV = { label: 'Dashboard', href: '/dashboard' }
 const SETTINGS_NAV = { label: 'Settings', href: '/dashboard/settings' }
+const GET_STARTED_NAV = { label: 'Get started', href: '/dashboard/get-started' }
+const PLANS_NAV = { label: 'Plans', href: '/dashboard/plans' }
 
 const PROMO_NAV = { label: 'Promotions', href: '/dashboard/promotions' }
 const INBOX_NAV = { label: 'Inbox', href: '/dashboard/inbox' }
@@ -137,6 +139,8 @@ const icons: Record<string, React.ReactElement> = {
   '/dashboard/promotions': <AppIcon name="percent" size={20} />,
   '/dashboard/inbox': <AppIcon name="mail" size={20} />,
   '/dashboard/admin': <AppIcon name="shield" size={20} />,
+  '/dashboard/get-started': <AppIcon name="tick" size={20} />,
+  '/dashboard/plans': <AppIcon name="dollar" size={20} />,
   '/dashboard/calendar': <AppIcon name="clock" size={20} />,
   '/dashboard/qrcodes': <QrCodesIcon />,
   '/dashboard/reports': <ReportsIcon />,
@@ -174,6 +178,9 @@ export function Sidebar({ active }: { active: string }) {
   // The marketing emails add-on opens Promotions and Marketing. Marketing also stays for plans that include
   // reminder automations (Pro and Business). A tab nobody can use is hidden, not greyed out.
   const hasMarketing = entitlements.has('marketing_emails') || entitlements.has('service_reminders') || entitlements.has('overdue_reminders') || entitlements.has('review_requests')
+  // Set-up and plans sit at the bottom of the menu while someone is on their free trial (and after it ends)
+  const trialNow = trialState(trialEndsAt)
+  const setupItems = trialNow.onTrial || trialNow.ended ? [GET_STARTED_NAV, PLANS_NAV] : []
   const growItems = [
     ...(hasMarketing ? [MARKETING_NAV] : []),
     ...(entitlements.has('marketing_emails') ? [PROMO_NAV] : []),
@@ -188,7 +195,7 @@ export function Sidebar({ active }: { active: string }) {
 
   // Browser tab and history show which page you are on, e.g. "Invoices · Jobyra"
   useEffect(() => {
-    const all = [...navMain, ...navFinance, ...navManage, PROMO_NAV, INBOX_NAV, ADMIN_NAV]
+    const all = [...navMain, ...navFinance, ...navManage, PROMO_NAV, INBOX_NAV, ADMIN_NAV, GET_STARTED_NAV, PLANS_NAV]
     const label = all.find(i => i.href === active)?.label
     document.title = label ? `${label} · Jobyra` : 'Jobyra'
   }, [active])
@@ -239,6 +246,8 @@ export function Sidebar({ active }: { active: string }) {
       '/dashboard/calendar',
       '/dashboard/qrcodes',
       '/dashboard/reports',
+      '/dashboard/get-started',
+      '/dashboard/plans',
     ]
 
     // Quietly, once the page has settled, and one at a time so the page being shown keeps the network to itself
@@ -559,7 +568,7 @@ export function Sidebar({ active }: { active: string }) {
                 padding: '6px 0',
               }}
             >
-              {[...menuGroups, { items: showAdmin ? [ADMIN_NAV, SETTINGS_NAV] : [SETTINGS_NAV] }].map((group, gi) => (
+              {[...menuGroups, { items: [...setupItems, ...(showAdmin ? [ADMIN_NAV, SETTINGS_NAV] : [SETTINGS_NAV])] }].map((group, gi) => (
                 <React.Fragment key={group.label || `main-${gi}`}>
                   {group.label && (
                     <div
@@ -923,6 +932,7 @@ export function Sidebar({ active }: { active: string }) {
 
             <div style={{ flex: 1 }} />
 
+            {setupItems.map(renderNavItem)}
             {showAdmin && renderNavItem(ADMIN_NAV)}
             {renderNavItem(SETTINGS_NAV)}
           </div>
