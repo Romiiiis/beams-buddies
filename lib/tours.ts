@@ -91,22 +91,25 @@ export function tourFor(pathname: string): TourStep[] | null {
 }
 
 /** What this page is included in, shown while on trial so people know what each package covers. */
-export const PAGE_PLAN_NOTE: Record<string, string> = {
-  '/dashboard': 'Part of every plan, including Starter.',
-  '/dashboard/customers': 'Part of every plan, including Starter.',
-  '/dashboard/leads': 'Part of every plan, including Starter.',
-  '/dashboard/jobs': 'Jobs are in every plan. QR asset records are part of Pro.',
-  '/dashboard/calendar': 'Part of every plan, including Starter.',
-  '/dashboard/schedule': 'Part of every plan, including Starter.',
-  '/dashboard/quotes': 'Part of every plan, including Starter.',
-  '/dashboard/invoices': 'Part of every plan, including Starter.',
-  '/dashboard/reports': 'Basic reports are in every plan. Reports by crew and job type are part of Business.',
-  '/dashboard/marketing': 'Reminders, overdue nudges and review requests are part of Pro. Your own email wording is part of Business.',
-  '/dashboard/promotions': 'Promotions are the marketing emails add-on.',
-  '/dashboard/settings': 'Part of every plan. Xero and MYOB sync is part of Pro.',
+// Which plans include each page, for the little comparison in the trial bar. 'addon' = sold as an add-on to any plan.
+export type PlanAvailability = { starter: boolean; pro: boolean; business: boolean } | 'addon'
+const ALL: PlanAvailability = { starter: true, pro: true, business: true }
+const PAGE_PLANS: Record<string, PlanAvailability> = {
+  '/dashboard': ALL,
+  '/dashboard/customers': ALL,
+  '/dashboard/leads': ALL,
+  '/dashboard/jobs': ALL,
+  '/dashboard/calendar': ALL,
+  '/dashboard/schedule': ALL,
+  '/dashboard/quotes': ALL,
+  '/dashboard/invoices': ALL,
+  '/dashboard/reports': ALL,
+  '/dashboard/marketing': { starter: false, pro: true, business: true },
+  '/dashboard/promotions': 'addon',
+  '/dashboard/settings': ALL,
 }
 
-export function planNoteFor(pathname: string): string | null {
+export function planAvailabilityFor(pathname: string): PlanAvailability | null {
   const clean = pathname.replace(/\/+$/, '') || '/dashboard'
-  return PAGE_PLAN_NOTE[clean] ?? null
+  return PAGE_PLANS[clean] ?? null
 }

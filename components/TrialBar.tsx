@@ -4,7 +4,7 @@ import React, { useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { useBusinessData } from '@/lib/business-context'
 import { daysLeftLabel, trialState } from '@/lib/trial'
-import { planNoteFor } from '@/lib/tours'
+import { planAvailabilityFor } from '@/lib/tours'
 import { useTour } from '@/components/Tour'
 
 const FONT = 'var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
@@ -20,6 +20,8 @@ const PLANS: { name: string; from: number; who: string; points: string[]; featur
 
 // A strip along the top of every page while someone is on their free trial: days left, a guide button,
 // what this page is included in, and what each plan includes.
+const TICK = <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="#2AA198" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>
+
 export function TrialBar() {
   const { trialEndsAt } = useBusinessData()
   const pathname = usePathname() || '/dashboard'
@@ -27,7 +29,7 @@ export function TrialBar() {
   const [plansOpen, setPlansOpen] = useState(false)
   const trial = trialState(trialEndsAt)
   if (!trial.onTrial && !trial.ended) return null
-  const note = trial.onTrial ? planNoteFor(pathname) : null
+  const avail = trial.onTrial ? planAvailabilityFor(pathname) : null
   const urgent = trial.onTrial && trial.daysLeft <= 3
   // share of the 14 days still to go: full at sign-up, empty when the trial ends
   const left = trial.ended ? 0 : Math.min(1, Math.max(0, (new Date(trialEndsAt as string).getTime() - Date.now()) / (14 * 86400000)))
@@ -36,16 +38,32 @@ export function TrialBar() {
 
   return (
     <>
-      <style>{`@media (max-width: 767px) { .trial-bar { position: static !important; padding: 10px 16px 4px !important; justify-content: space-between; flex-wrap: wrap; } .trial-note { order: -1; flex: 1 1 100% !important; } .plan-grid-mini { grid-template-columns: 1fr !important; } }`}</style>
+      <style>{`.trial-meter { display: flex; align-items: center; gap: 10px; } .trial-bar-track { width: 150px; } @media (max-width: 767px) { .trial-bar { position: static !important; padding: 10px 16px 4px !important; justify-content: space-between; flex-wrap: wrap; } .trial-note { order: -1; flex: 1 1 100% !important; } .trial-meter { flex-direction: column; align-items: flex-start; gap: 5px; } .trial-right { align-items: flex-end !important; } .plan-grid-mini { grid-template-columns: 1fr !important; } }`}</style>
       <div className="trial-bar" style={{ flex: '0 0 auto', position: 'sticky', top: 0, zIndex: 40, display: 'flex', alignItems: 'center', gap: 12, minHeight: 52, padding: '8px 20px', background: '#FAFAFA', fontFamily: FONT }}>
-        {note && <div className="trial-note" style={{ flex: 1, minWidth: 0 }}><span style={{ display: 'inline', color: '#0B1220', fontSize: 14, fontWeight: 700, lineHeight: 1.6, textDecoration: 'underline', textDecorationColor: '#2AA198', textDecorationThickness: 2, textUnderlineOffset: 5 }}>{note}</span></div>}
-        {!note && <div style={{ flex: 1 }} />}
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-          <div style={{ display: 'grid', gap: 5, minWidth: 170 }}>
+        {avail && (
+          <div className="trial-note" style={{ flex: 1, minWidth: 0 }}>
+            {avail === 'addon' ? (
+              <span style={{ fontSize: 13, fontWeight: 600, color: '#475569' }}>Add-on for any plan</span>
+            ) : (
+              <div role="group" aria-label="Plans that include this page" style={{ display: 'flex', alignItems: 'center' }}>
+                {([['starter', 'Starter'], ['pro', 'Pro'], ['business', 'Business']] as const).map(([k, label], i) => (
+                  <span key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12.5, fontWeight: 600, color: avail[k] ? '#0B1220' : '#94A3B8', padding: i ? '0 12px' : '0 12px 0 0', borderLeft: i ? '1px solid #E2E8F0' : 'none' }}>
+                    {avail[k] ? TICK : <span aria-hidden="true" style={{ width: 14, textAlign: 'center' }}>–</span>}
+                    {label}
+                    <span style={{ position: 'absolute', left: -9999 }}>{avail[k] ? ' included' : ' not included'}</span>
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+        {!avail && <div style={{ flex: 1 }} />}
+        <div className="trial-right" style={{ display: 'inline-flex', alignItems: 'center', gap: 12, flexShrink: 0 }}>
+          <div className="trial-meter">
             <span style={{ fontSize: 13, fontWeight: 800, color: urgent || trial.ended ? '#B91C1C' : '#1F857C', whiteSpace: 'nowrap', lineHeight: 1 }}>
               {trial.ended ? 'Your free trial has ended' : daysLeftLabel(trial.daysLeft)}
             </span>
-            <div role="progressbar" aria-label="Trial time left" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} style={{ position: 'relative', height: 22, borderRadius: 8, background: '#E9EDF2', overflow: 'hidden' }}>
+            <div className="trial-bar-track" role="progressbar" aria-label="Trial time left" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} style={{ position: 'relative', height: 22, borderRadius: 8, background: '#E9EDF2', overflow: 'hidden' }}>
               <div style={{ width: `max(${pct}%, 46px)`, height: '100%', borderRadius: 8, background: tone, position: 'relative', transition: 'width .3s ease' }}>
                 <span style={{ position: 'absolute', right: 2, top: 2, bottom: 2, minWidth: 38, padding: '0 6px', borderRadius: 6, background: 'rgba(255,255,255,.26)', border: '1px solid rgba(255,255,255,.5)', color: '#fff', fontSize: 11.5, fontWeight: 800, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontVariantNumeric: 'tabular-nums' }}>{pct}%</span>
               </div>

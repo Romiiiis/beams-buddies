@@ -73,6 +73,7 @@ export default function PlansPage() {
           <div style={{ minWidth: 200, flex: isPhone ? '1 1 100%' : '0 0 240px' }}>
             <label style={LABEL} htmlFor="plan-size">Team size</label>
             <Select id="plan-size" value={String(size)} onChange={e => setSize(Number(e.target.value))} style={{ width: '100%' }} options={SIZES.map((s, i) => ({ value: String(i), label: s.label }))} />
+            <div style={{ marginTop: 6, fontSize: 12.5, color: TEXT3, lineHeight: 1.45 }}>People who log in to Jobyra, including you</div>
           </div>
           <div style={{ flex: isPhone ? '1 1 100%' : '0 0 300px' }}>
             <div style={LABEL}>Billing</div>
