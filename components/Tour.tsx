@@ -142,12 +142,12 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
     <Ctx.Provider value={{ start, hasTour: !!steps }}>
       {children}
       {prompt && !running && trial.onTrial && (
-        <div role="dialog" aria-label="Page guide" style={{ position: 'fixed', zIndex: 2500, right: 20, bottom: mobile ? 88 : 20, left: mobile ? 12 : undefined, width: mobile ? undefined : 320, background: '#fff', border: '1px solid #E3E8EE', borderRadius: 14, padding: 16, boxShadow: '0 12px 32px -12px rgba(15,23,42,.28)', fontFamily: FONT }}>
-          <div style={{ fontSize: 15, fontWeight: 800, color: '#0B1220' }}>Want a quick guide to this page?</div>
-          <div style={{ fontSize: 13, color: '#64748B', margin: '4px 0 12px', lineHeight: 1.5 }}>It takes under a minute and you can skip it any time.</div>
+        <div role="dialog" aria-label="Page guide" style={{ position: 'fixed', zIndex: 2500, right: 20, bottom: mobile ? 88 : 20, left: mobile ? 12 : undefined, width: mobile ? undefined : 330, background: '#0B1220', border: '1px solid #1F2937', borderRadius: 14, padding: 16, boxShadow: '0 16px 40px -12px rgba(15,23,42,.5)', fontFamily: FONT }}>
+          <div style={{ fontSize: 15, fontWeight: 800, color: '#FFFFFF' }}>Want a quick guide to this page?</div>
+          <div style={{ fontSize: 13, color: '#B6C0CF', margin: '4px 0 12px', lineHeight: 1.5 }}>It takes under a minute and you can skip it any time.</div>
           <div style={{ display: 'flex', gap: 8 }}>
             <button type="button" onClick={start} style={{ flex: 1, height: 40, border: 'none', borderRadius: 10, background: TEAL, color: '#fff', fontWeight: 800, fontSize: 14, cursor: 'pointer', fontFamily: FONT }}>Show me</button>
-            <button type="button" onClick={stop} style={{ flex: 1, height: 40, border: '1px solid #D5DCE4', borderRadius: 10, background: '#fff', color: '#0B1220', fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: FONT }}>Skip</button>
+            <button type="button" onClick={stop} style={{ flex: 1, height: 40, border: '1px solid #3A4658', borderRadius: 10, background: 'transparent', color: '#FFFFFF', fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: FONT }}>Skip</button>
           </div>
         </div>
       )}

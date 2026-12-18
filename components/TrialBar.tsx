@@ -27,19 +27,26 @@ export function TrialBar() {
   if (!trial.onTrial && !trial.ended) return null
   const note = trial.onTrial ? planNoteFor(pathname) : null
   const urgent = trial.onTrial && trial.daysLeft <= 3
+  // share of the 14 days still to go: full at sign-up, empty when the trial ends
+  const left = trial.onTrial ? Math.min(1, Math.max(0.04, (new Date(trialEndsAt as string).getTime() - Date.now()) / (14 * 86400000))) : 0
 
   return (
     <>
-      <style>{`@media (max-width: 767px) { .trial-note { display: none !important; } .trial-bar { padding: 6px 12px !important; justify-content: flex-end; } }`}</style>
-      <div className="trial-bar" style={{ flex: '0 0 auto', position: 'sticky', top: 0, zIndex: 40, display: 'flex', alignItems: 'center', gap: 12, minHeight: 46, padding: '6px 20px', background: '#FFFFFF', borderBottom: '1px solid #E8EDF2', fontFamily: FONT }}>
+      <style>{`@media (max-width: 767px) { .trial-note { display: none !important; } .trial-bar { position: static !important; padding: 8px 16px 2px !important; justify-content: space-between; } }`}</style>
+      <div className="trial-bar" style={{ flex: '0 0 auto', position: 'sticky', top: 0, zIndex: 40, display: 'flex', alignItems: 'center', gap: 12, minHeight: 52, padding: '8px 20px', background: '#FAFAFA', fontFamily: FONT }}>
         {note && <div className="trial-note" style={{ flex: 1, minWidth: 0, fontSize: 12.5, color: '#64748B', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={note}>{note}</div>}
         {!note && <div style={{ flex: 1 }} />}
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-          <span style={{ fontSize: 13, fontWeight: 800, color: urgent || trial.ended ? '#B91C1C' : '#1F857C', whiteSpace: 'nowrap' }}>
-            {trial.ended ? 'Your free trial has ended' : daysLeftLabel(trial.daysLeft)}
-          </span>
+          <div style={{ display: 'grid', gap: 5, minWidth: 150 }}>
+            <span style={{ fontSize: 13, fontWeight: 800, color: urgent || trial.ended ? '#B91C1C' : '#1F857C', whiteSpace: 'nowrap', lineHeight: 1 }}>
+              {trial.ended ? 'Your free trial has ended' : daysLeftLabel(trial.daysLeft)}
+            </span>
+            <div role="progressbar" aria-label="Trial time left" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(left * 100)} style={{ height: 6, borderRadius: 3, background: '#E3E8EE', overflow: 'hidden' }}>
+              <div style={{ width: `${Math.round(left * 100)}%`, height: '100%', borderRadius: 3, background: urgent || trial.ended ? '#B91C1C' : '#2AA198' }} />
+            </div>
+          </div>
           {hasTour && trial.onTrial && (
-            <button type="button" onClick={start} style={{ height: 32, padding: '0 12px', border: '1px solid #D5DCE4', borderRadius: 9, background: '#fff', color: '#0B1220', fontWeight: 700, fontSize: 12.5, cursor: 'pointer', fontFamily: FONT, whiteSpace: 'nowrap' }}>Guide me</button>
+            <button type="button" onClick={start} style={{ height: 32, padding: '0 12px', border: 'none', borderRadius: 9, background: '#0B1220', color: '#fff', fontWeight: 800, fontSize: 12.5, cursor: 'pointer', fontFamily: FONT, whiteSpace: 'nowrap' }}>Guide me</button>
           )}
           <button type="button" onClick={() => setPlansOpen(true)} style={{ height: 32, padding: '0 12px', border: 'none', borderRadius: 9, background: '#2AA198', color: '#fff', fontWeight: 800, fontSize: 12.5, cursor: 'pointer', fontFamily: FONT, whiteSpace: 'nowrap' }}>See plans</button>
         </div>
