@@ -131,11 +131,11 @@ export function AddLeadModal({ businessId, isMobile, onClose, onCreated }: Props
         </div>
         <div>
           <label style={LABEL} htmlFor="lead-date">Preferred date</label>
-          <input id="lead-date" type="date" style={FIELD} value={form.preferred_date} onChange={e => set('preferred_date', e.target.value)} />
+          <input id="lead-date" type="date" className="jb-date" style={FIELD} value={form.preferred_date} onChange={e => set('preferred_date', e.target.value)} />
         </div>
         <div>
           <label style={LABEL} htmlFor="lead-time">Preferred time</label>
-          <input id="lead-time" type="time" style={FIELD} value={form.preferred_start_time} onChange={e => set('preferred_start_time', e.target.value)} />
+          <input id="lead-time" type="time" className="jb-date" style={FIELD} value={form.preferred_start_time} onChange={e => set('preferred_start_time', e.target.value)} />
         </div>
 
         {error && (

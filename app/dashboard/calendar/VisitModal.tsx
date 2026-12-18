@@ -672,11 +672,11 @@ export function VisitModal({ businessId, visit, defaults, prefill, customers, jo
               <div style={{ display: 'grid', gridTemplateColumns: phone ? '1fr 1fr' : '1.3fr 1fr 1fr', gap: 12 }}>
                 <div style={{ gridColumn: phone ? '1 / -1' : undefined }}>
                   <label style={LABEL}>{!visit || changeRepeat ? 'Date (first visit)' : 'Date'}</label>
-                  <input type="date" style={FIELD} value={date} onChange={e => setDate(e.target.value)} />
+                  <input type="date" className="jb-date" style={FIELD} value={date} onChange={e => setDate(e.target.value)} />
                 </div>
                 <div>
                   <label style={LABEL}>Starts</label>
-                  <input type="time" style={FIELD} value={time} onChange={e => setTime(e.target.value)} />
+                  <input type="time" className="jb-date" style={FIELD} value={time} onChange={e => setTime(e.target.value)} />
                 </div>
                 <div>
                   <label style={LABEL}>Length</label>

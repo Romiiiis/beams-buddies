@@ -392,11 +392,11 @@ function JobDrawer({
                   )}
                   <div>
                     <div style={{ ...TYPE.label, marginBottom: '6px' }}>{industryConfig.fields.installDate.label}</div>
-                    <input type="date" style={inputStyle} value={form.install_date} onChange={e => setForm(p => ({ ...p, install_date: e.target.value }))} />
+                    <input type="date" className="jb-date" style={inputStyle} value={form.install_date} onChange={e => setForm(p => ({ ...p, install_date: e.target.value }))} />
                   </div>
                   <div>
                     <div style={{ ...TYPE.label, marginBottom: '6px' }}>Warranty expiry</div>
-                    <input type="date" style={inputStyle} value={form.warranty_expiry} onChange={e => setForm(p => ({ ...p, warranty_expiry: e.target.value }))} />
+                    <input type="date" className="jb-date" style={inputStyle} value={form.warranty_expiry} onChange={e => setForm(p => ({ ...p, warranty_expiry: e.target.value }))} />
                   </div>
                   <div>
                     <div style={{ ...TYPE.label, marginBottom: '6px' }}>Service interval</div>

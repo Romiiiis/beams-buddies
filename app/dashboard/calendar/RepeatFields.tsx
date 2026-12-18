@@ -161,7 +161,7 @@ export function RepeatFields({ value, onChange, start, allowNone = true }: Props
               {value.endsType === 'count' ? (
                 <input type="number" min={1} max={MAX_VISITS} style={FIELD} value={value.count} onChange={e => set({ count: Math.max(1, Math.min(MAX_VISITS, Number(e.target.value) || 1)) })} />
               ) : (
-                <input type="date" style={FIELD} value={value.endDate} onChange={e => set({ endDate: e.target.value })} />
+                <input type="date" className="jb-date" style={FIELD} value={value.endDate} onChange={e => set({ endDate: e.target.value })} />
               )}
             </div>
           </div>

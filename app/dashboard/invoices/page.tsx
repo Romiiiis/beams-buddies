@@ -823,7 +823,7 @@ export default function InvoicesPage() {
               <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: '12px' }}>
                 <div>
                   <label style={lbl}>Due date</label>
-                  <input type="date" style={inp} disabled={editing?.status === 'paid'} value={form.due_date} onChange={e => setForm(f => ({ ...f, due_date: e.target.value }))} />
+                  <input type="date" className="jb-date" style={inp} disabled={editing?.status === 'paid'} value={form.due_date} onChange={e => setForm(f => ({ ...f, due_date: e.target.value }))} />
                 </div>
                 <div>
                   <label style={lbl}>GST rate (%)</label>

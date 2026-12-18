@@ -497,12 +497,12 @@ export default function AddJobPage() {
 
                     <div>
                       <label style={labelStyle}>Warranty expiry</label>
-                      <input type="date" style={inputStyle} value={form.warranty_expiry} onChange={e => set('warranty_expiry', e.target.value)} />
+                      <input type="date" className="jb-date" style={inputStyle} value={form.warranty_expiry} onChange={e => set('warranty_expiry', e.target.value)} />
                     </div>
 
                     <div>
                       <label style={labelStyle}>{industryConfig.fields.installDate.label} *</label>
-                      <input required type="date" style={inputStyle} value={form.install_date} onChange={e => set('install_date', e.target.value)} />
+                      <input required type="date" className="jb-date" style={inputStyle} value={form.install_date} onChange={e => set('install_date', e.target.value)} />
                     </div>
 
                     <div>

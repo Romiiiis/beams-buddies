@@ -363,11 +363,11 @@ function LeadDrawer({ lead, onClose, onUpdate, onConvert, onDelete, converting, 
               <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: '10px' }}>
                 <div>
                   <label style={labelStyle}>Booking date</label>
-                  <input type="date" value={preferredDate} onChange={e => setPreferredDate(e.target.value)} style={inputStyle} />
+                  <input type="date" className="jb-date" value={preferredDate} onChange={e => setPreferredDate(e.target.value)} style={inputStyle} />
                 </div>
                 <div>
                   <label style={labelStyle}>Booking time</label>
-                  <input type="time" value={preferredTime} onChange={e => setPreferredTime(e.target.value)} style={inputStyle} />
+                  <input type="time" className="jb-date" value={preferredTime} onChange={e => setPreferredTime(e.target.value)} style={inputStyle} />
                 </div>
               </div>
 

@@ -1063,11 +1063,11 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
                               )}
                               <div>
                                 <label style={labelStyle}>{industryConfig.fields.installDate.label}</label>
-                                <input type="date" style={inputStyle} value={f.install_date?.slice(0, 10) || ''} onChange={e => setJobField(job.id, 'install_date', e.target.value)} />
+                                <input type="date" className="jb-date" style={inputStyle} value={f.install_date?.slice(0, 10) || ''} onChange={e => setJobField(job.id, 'install_date', e.target.value)} />
                               </div>
                               <div>
                                 <label style={labelStyle}>Warranty expiry</label>
-                                <input type="date" style={inputStyle} value={f.warranty_expiry?.slice(0, 10) || ''} onChange={e => setJobField(job.id, 'warranty_expiry', e.target.value)} />
+                                <input type="date" className="jb-date" style={inputStyle} value={f.warranty_expiry?.slice(0, 10) || ''} onChange={e => setJobField(job.id, 'warranty_expiry', e.target.value)} />
                               </div>
                               <div>
                                 <label style={labelStyle}>Service interval</label>

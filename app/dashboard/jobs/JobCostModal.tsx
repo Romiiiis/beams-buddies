@@ -101,7 +101,7 @@ export function JobCostModal({ businessId, jobId, cost, layer, onClose, onSaved,
             </div>
             <div>
               <label style={LABEL}>Date</label>
-              <input type="date" style={FIELD} value={spentOn} onChange={e => setSpentOn(e.target.value)} />
+              <input type="date" className="jb-date" style={FIELD} value={spentOn} onChange={e => setSpentOn(e.target.value)} />
             </div>
           </div>
 

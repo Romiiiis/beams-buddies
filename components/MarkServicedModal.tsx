@@ -77,7 +77,7 @@ export function MarkServicedModal({
         </div>
         <label>
           <span style={LABEL}>Date serviced</span>
-          <input type="date" value={date} max={toYMD(new Date())} onChange={e => setDate(e.target.value)} style={FIELD} required />
+          <input type="date" className="jb-date" value={date} max={toYMD(new Date())} onChange={e => setDate(e.target.value)} style={FIELD} required />
         </label>
         <label>
           <span style={LABEL}>Notes (optional)</span>

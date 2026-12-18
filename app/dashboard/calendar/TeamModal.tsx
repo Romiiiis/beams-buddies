@@ -214,11 +214,11 @@ export function TeamModal({ businessId, staff, onClose, onChanged }: Props) {
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 12 }}>
               <div>
                 <label style={LABEL}>Starts</label>
-                <input type="time" style={FIELD} value={form.workStart} onChange={e => setForm({ ...form, workStart: e.target.value })} />
+                <input type="time" className="jb-date" style={FIELD} value={form.workStart} onChange={e => setForm({ ...form, workStart: e.target.value })} />
               </div>
               <div>
                 <label style={LABEL}>Finishes</label>
-                <input type="time" style={FIELD} value={form.workEnd} onChange={e => setForm({ ...form, workEnd: e.target.value })} />
+                <input type="time" className="jb-date" style={FIELD} value={form.workEnd} onChange={e => setForm({ ...form, workEnd: e.target.value })} />
               </div>
             </div>
             <div style={{ fontSize: 12, color: TEXT3, marginTop: 6, lineHeight: 1.5 }}>Used to shade the calendar and to suggest free times.</div>
@@ -271,8 +271,8 @@ export function TeamModal({ businessId, staff, onClose, onChanged }: Props) {
                 </div>
               )}
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                <input type="date" style={FIELD} value={off.start} onChange={e => setOff({ ...off, start: e.target.value })} aria-label="First day off" />
-                <input type="date" style={FIELD} value={off.end} onChange={e => setOff({ ...off, end: e.target.value })} aria-label="Last day off" />
+                <input type="date" className="jb-date" style={FIELD} value={off.start} onChange={e => setOff({ ...off, start: e.target.value })} aria-label="First day off" />
+                <input type="date" className="jb-date" style={FIELD} value={off.end} onChange={e => setOff({ ...off, end: e.target.value })} aria-label="Last day off" />
               </div>
               <div style={{ display: 'flex', gap: 10, marginTop: 10 }}>
                 <input style={{ ...FIELD, flex: 1 }} value={off.note} onChange={e => setOff({ ...off, note: e.target.value })} placeholder="Holiday, sick, training..." maxLength={200} />

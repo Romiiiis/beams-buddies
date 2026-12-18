@@ -762,7 +762,7 @@ export default function QuotesPage() {
               >
                 <div>
                   <label style={lbl}>Valid until</label>
-                  <input type="date" style={inp} disabled={editing?.status === 'accepted'} value={form.valid_until} onChange={e => setForm(f => ({ ...f, valid_until: e.target.value }))} />
+                  <input type="date" className="jb-date" style={inp} disabled={editing?.status === 'accepted'} value={form.valid_until} onChange={e => setForm(f => ({ ...f, valid_until: e.target.value }))} />
                 </div>
 
                 <div>
