@@ -127,33 +127,33 @@ export default function PlansPage() {
           })}
         </div>
 
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-          <button type="button" onClick={() => setShowCompare(v => !v)} aria-expanded={showCompare} style={{ ...BTN.secondary, minWidth: 220 }}>{showCompare ? 'Hide feature comparison' : 'Compare all features'}</button>
-          <a href={`${SITE}/pricing`} target="_blank" rel="noopener noreferrer" style={{ ...BTN.secondary, textDecoration: 'none' }}>See full pricing on our website</a>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', flexDirection: isPhone ? 'column' : 'row' }}>
+          <button type="button" onClick={() => setShowCompare(v => !v)} aria-expanded={showCompare} style={{ ...BTN.secondary, minWidth: isPhone ? 0 : 220, width: isPhone ? '100%' : undefined }}>{showCompare ? 'Hide feature comparison' : 'Compare all features'}</button>
+          <a href={`${SITE}/pricing`} target="_blank" rel="noopener noreferrer" style={{ ...BTN.secondary, textDecoration: 'none', width: isPhone ? '100%' : undefined, textAlign: 'center', boxSizing: 'border-box', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>See full pricing on our website</a>
         </div>
 
         {showCompare && (
           <div style={{ background: WHITE, border: `1px solid ${LINE}`, borderRadius: 16, overflowX: 'auto' }}>
-            <table style={{ width: '100%', minWidth: 560, borderCollapse: 'collapse', fontFamily: FONT }}>
+            <table style={{ width: '100%', minWidth: isPhone ? 0 : 560, tableLayout: isPhone ? 'fixed' : 'auto', borderCollapse: 'collapse', fontFamily: FONT }}>
               <caption style={{ position: 'absolute', left: -9999 }}>Jobyra plan features and limits</caption>
               <thead>
                 <tr>
-                  <th scope="col" style={{ ...TH, textAlign: 'left', width: '40%' }}><span style={{ position: 'absolute', left: -9999 }}>Feature</span></th>
+                  <th scope="col" style={{ ...TH, textAlign: 'left', width: isPhone ? '34%' : '40%' }}><span style={{ position: 'absolute', left: -9999 }}>Feature</span></th>
                   {PLANS.map((p, i) => (
-                    <th key={p.id} scope="col" style={{ ...TH, borderBottom: i === 1 ? `2px solid ${TEAL}` : `1px solid ${LINE}` }}>
-                      <div style={{ fontSize: 15, fontWeight: 900, color: TEXT }}>{p.name}</div>
-                      <div style={{ fontSize: 12.5, fontWeight: 700, color: TEXT3, marginTop: 2 }}>{custom ? "Let's chat" : `$${shownPrice(p)}/mo`}</div>
+                    <th key={p.id} scope="col" style={{ ...TH, padding: isPhone ? '14px 4px' : TH.padding, borderBottom: i === 1 ? `2px solid ${TEAL}` : `1px solid ${LINE}` }}>
+                      <div style={{ fontSize: isPhone ? 13 : 15, fontWeight: 900, color: TEXT }}>{p.name}</div>
+                      <div style={{ fontSize: isPhone ? 12 : 12.5, fontWeight: 700, color: TEXT3, marginTop: 2 }}>{custom ? "Let's chat" : `$${shownPrice(p)}/mo`}</div>
                     </th>
                   ))}
                 </tr>
               </thead>
               {COMPARE.map(g => (
                 <tbody key={g.title}>
-                  <tr><th scope="colgroup" colSpan={4} style={{ textAlign: 'left', padding: '16px 16px 8px', fontSize: 12, fontWeight: 800, color: TEXT3, textTransform: 'uppercase', letterSpacing: '0.06em', background: '#F8FAFC', borderTop: `1px solid ${LINE}` }}>{g.title}</th></tr>
+                  <tr><th scope="colgroup" colSpan={4} style={{ textAlign: 'left', padding: isPhone ? '14px 14px 8px' : '16px 16px 8px', fontSize: 12, fontWeight: 800, color: TEXT3, textTransform: 'uppercase', letterSpacing: '0.06em', background: '#F8FAFC', borderTop: `1px solid ${LINE}` }}>{g.title}</th></tr>
                   {g.rows.map(row => (
                     <tr key={row[0]}>
-                      <th scope="row" style={{ textAlign: 'left', padding: '12px 16px', fontSize: 14, fontWeight: 600, color: TEXT, borderTop: `1px solid ${LINE}` }}>{row[0]}</th>
-                      {row.slice(1).map((v, i) => <td key={i} style={{ textAlign: 'center', padding: '12px 10px', borderTop: `1px solid ${LINE}` }}>{cell(v, i)}</td>)}
+                      <th scope="row" style={{ textAlign: 'left', padding: isPhone ? '11px 10px 11px 14px' : '12px 16px', fontSize: isPhone ? 13.5 : 14, fontWeight: 600, color: TEXT, lineHeight: 1.35, borderTop: `1px solid ${LINE}` }}>{row[0]}</th>
+                      {row.slice(1).map((v, i) => <td key={i} style={{ textAlign: 'center', padding: isPhone ? '11px 2px' : '12px 10px', borderTop: `1px solid ${LINE}` }}>{cell(v, i)}</td>)}
                     </tr>
                   ))}
                 </tbody>
