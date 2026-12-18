@@ -60,7 +60,7 @@ export async function POST(request: Request) {
       .eq('business_id', businessId)
       .single(),
     supabase.from('businesses').select('name, phone, email, logo_url, email_domain, email_domain_verified').eq('id', businessId).single(),
-    supabase.from('business_settings').select('*').eq('business_id', businessId).single(),
+    supabase.from('business_settings').select('*').eq('business_id', businessId).maybeSingle(),
   ])
   if (!invoice) return json({ error: 'not_found', message: 'Invoice not found.' }, 404)
 

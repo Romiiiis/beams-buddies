@@ -74,7 +74,7 @@ export async function GET(request: Request) {
   for (const [businessId, kinds] of byBusiness) {
     const [{ data: business }, { data: settings }] = await Promise.all([
       db.from('businesses').select('name, phone, email, logo_url, email_domain, email_domain_verified, timezone, industry').eq('id', businessId).single(),
-      db.from('business_settings').select('*').eq('business_id', businessId).single(),
+      db.from('business_settings').select('*').eq('business_id', businessId).maybeSingle(),
     ])
     if (!business) continue
 

@@ -83,7 +83,11 @@ export function NotificationBell() {
   const uid = useRef('')
   const box = useRef<HTMLDivElement>(null)
 
+  // One load at a time, and not again within a couple of seconds: the first load and the live-update signal often arrive together
+  const lastLoad = useRef(0)
   const refresh = useCallback(async () => {
+    if (Date.now() - lastLoad.current < 2500) return
+    lastLoad.current = Date.now()
     const list = await loadItems().catch(() => null)
     if (!list) return
     setItems(list)

@@ -263,7 +263,7 @@ export default function InvoicesPage() {
       const [invoicesRes, customersRes, settingsRes, businessRes] = await Promise.all([
         supabase.from('invoices').select('*, customers(id, first_name, last_name, suburb, phone, email, address)').eq('business_id', userData.business_id).order('created_at', { ascending: false }),
         supabase.from('customers').select('id, first_name, last_name, suburb').eq('business_id', userData.business_id).order('first_name'),
-        supabase.from('business_settings').select('*').eq('business_id', userData.business_id).single(),
+        supabase.from('business_settings').select('*').eq('business_id', userData.business_id).maybeSingle(),
         supabase.from('businesses').select('*').eq('id', userData.business_id).single(),
       ])
       if (invoicesRes.error || customersRes.error) {

@@ -187,7 +187,7 @@ export default function CustomersPage() {
           .from('business_settings')
           .select('google_review_url, facebook_review_url, custom_review_platforms')
           .eq('business_id', userData.business_id)
-          .single(),
+          .maybeSingle(),
       ])
 
       if (customersRes.error || clicksRes.error) {

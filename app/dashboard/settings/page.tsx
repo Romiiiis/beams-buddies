@@ -248,7 +248,7 @@ export default function SettingsPage() {
 
       const [businessRes, settingsRes] = await Promise.all([
         supabase.from('businesses').select('*').eq('id', userData.business_id).single(),
-        supabase.from('business_settings').select('*').eq('business_id', userData.business_id).single(),
+        supabase.from('business_settings').select('*').eq('business_id', userData.business_id).maybeSingle(),
       ])
 
       if (businessRes.data) {

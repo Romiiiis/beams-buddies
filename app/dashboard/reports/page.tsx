@@ -76,7 +76,8 @@ function AreaChart({ series, maxVal, height = 240, isMobile = false, formatValue
     return () => window.removeEventListener('resize', measure)
   }, [])
 
-  const PAD_L = isMobile ? 8 : 12
+  // Leave room on the left for the widest value label so it is never cut off
+  const PAD_L = Math.max(isMobile ? 8 : 12, Math.ceil(formatValue(Math.round(maxVal)).length * 5.8) + 12)
   const PAD_R = isMobile ? 8 : 12
   const PAD_T = 28
   const PAD_B = 34
