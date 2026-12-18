@@ -112,7 +112,7 @@ export function CustomerEmails({ customer, isMobile }: { customer: Customer; isM
     const r = await authed('/api/email/send', { customer_id: customer.id, subject: composer.subject, body: composer.body, reply_to: composer.replyTo })
     setSending(false)
     if (!r.ok) { setSendError(r.data.message || 'The email could not be sent.'); return }
-    setComposer(null); setSentNote(`Sent to ${r.data.to || email}.`)
+    setComposer(null); setSentNote(`Sent to ${r.data.to || email}.`); setTimeout(loadMessages, 3500)
     await loadMessages()
   }
 
@@ -199,7 +199,7 @@ export function CustomerEmails({ customer, isMobile }: { customer: Customer; isM
         if (!t) return null
         return (
           <EmailThreadModal customerId={customer.id} customerName={[customer.first_name, customer.last_name].filter(Boolean).join(' ') || 'Customer'} customerEmail={email} messages={t.list} authed={authed}
-            onClose={() => setOpen(null)} onSent={to => { setSentNote(`Sent to ${to}.`); loadMessages() }}
+            onClose={() => setOpen(null)} onSent={to => { setSentNote(`Sent to ${to}.`); loadMessages(); setTimeout(loadMessages, 3500) }}
             onMarkUnread={() => { const ids = t.list.filter(m => m.direction === 'in').map(m => m.id); setMsgs(prev => prev.map(m => (ids.includes(m.id) ? { ...m, read_at: null } : m))); authed('/api/email/read', { message_ids: ids, read: false }); setOpen(null) }}
             onDelete={() => setRemoving({ ids: t.list.map(m => m.id), label: t.list[0].subject || '(no subject)' })} />
         )

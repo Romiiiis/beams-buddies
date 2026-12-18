@@ -1,3 +1,4 @@
+import { after } from 'next/server'
 import { accessTokenFor, adminDb, emailAllowed, json, syncCustomer, whoIs, type Account } from '@/lib/email/accounts'
 import { sendMail } from '@/lib/email/providers'
 
@@ -37,17 +38,28 @@ export async function POST(request: Request) {
     reply = (data as any) || null
   }
 
+  let sent: { id: string; threadId: string | null } | null = null
   try {
     const access = await accessTokenFor(db, account)
-    await sendMail(account.provider, {
+    sent = await sendMail(account.provider, {
       access, from: account.email, to, subject, text,
       replyToMessageId: reply?.provider_message_id, replyToRfcId: reply?.rfc_message_id || undefined, threadId: reply?.thread_id || undefined,
     })
   } catch {
     return json({ error: 'send_failed', message: 'The email could not be sent. If this keeps happening, reconnect the account in Settings.' }, 502)
   }
-  // Pull the copy from Sent so it shows in the conversation (Outlook can take a moment to list it)
-  await new Promise(r => setTimeout(r, 1200))
-  await syncCustomer(db, who.businessId, { id: customer.id as string, email: to }).catch(() => null)
+  // Show the sent email at once from what we already know, instead of waiting to read it back from the mailbox
+  if (sent) {
+    await db.from('email_messages').upsert({
+      business_id: who.businessId, account_id: account.id, customer_id: customer.id as string, provider_message_id: sent.id, thread_id: sent.threadId || reply?.thread_id || null,
+      direction: 'out', from_email: account.email, from_name: '', to_emails: to, subject, snippet: text.replace(/\s+/g, ' ').slice(0, 200), body_text: text,
+      sent_at: new Date().toISOString(), is_spam: false,
+    }, { onConflict: 'account_id,provider_message_id', ignoreDuplicates: true })
+  }
+  // Tidy up afterwards: read the real copy back from the mailbox once the reply has gone out (Outlook can take a moment)
+  after(async () => {
+    await new Promise(r => setTimeout(r, 1500))
+    await syncCustomer(db, who.businessId, { id: customer.id as string, email: to }).catch(() => null)
+  })
   return json({ ok: true, to })
 }

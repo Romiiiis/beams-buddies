@@ -172,7 +172,7 @@ export default function InboxPage() {
     setSending(false)
     if (!r.ok) { setSendError(r.data.message || 'The email could not be sent.'); return }
     setFresh(null); setNote({ ok: true, text: `Sent to ${r.data.to}.` })
-    await load()
+    await load(); setTimeout(load, 3500)
   }
 
   async function connectMailbox(provider: 'google' | 'microsoft') {
@@ -340,7 +340,7 @@ export default function InboxPage() {
         const name = c ? [c.first_name, c.last_name].filter(Boolean).join(' ') || c.email || 'Customer' : 'Customer'
         return (
           <EmailThreadModal customerId={t.customerId} customerName={name} customerEmail={c?.email || ''} messages={t.list} authed={authed}
-            onClose={() => setOpen(null)} onSent={to => { setNote({ ok: true, text: `Sent to ${to}.` }); load() }}
+            onClose={() => setOpen(null)} onSent={to => { setNote({ ok: true, text: `Sent to ${to}.` }); load(); setTimeout(load, 3500) }}
             onDelete={() => setRemoving({ ids: t.list.map(m => m.id), label: t.list[0].subject || '(no subject)' })}
             onMarkUnread={() => { setRead(inboundIds(t.list), false); setOpen(null) }}
             onOpenCustomer={() => router.push(`/dashboard/customers/${t.customerId}`)} />

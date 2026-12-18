@@ -205,7 +205,7 @@ export function buildRawMime(o: { from: string; to: string; subject: string; tex
 
 export type SendArgs = { access: string; from: string; to: string; subject: string; text: string; replyToMessageId?: string; replyToRfcId?: string; threadId?: string }
 
-export async function sendMail(p: Provider, a: SendArgs): Promise<void> {
+export async function sendMail(p: Provider, a: SendArgs): Promise<{ id: string; threadId: string | null } | null> {
   const auth = { Authorization: `Bearer ${a.access}`, 'Content-Type': 'application/json' }
   if (p === 'google') {
     const res = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {
@@ -213,7 +213,9 @@ export async function sendMail(p: Provider, a: SendArgs): Promise<void> {
       body: JSON.stringify({ raw: buildRawMime({ from: a.from, to: a.to, subject: a.subject, text: a.text, inReplyTo: a.replyToRfcId }), ...(a.threadId ? { threadId: a.threadId } : {}) }),
     })
     if (!res.ok) throw new Error(`gmail_send_${res.status}`)
-    return
+    // Gmail answers with the new message's id, so it can be shown straight away
+    const sent = (await res.json().catch(() => null)) as { id?: string; threadId?: string } | null
+    return sent?.id ? { id: sent.id, threadId: sent.threadId || null } : null
   }
   // Outlook: answer inside the conversation when replying, otherwise send a fresh message
   const res = a.replyToMessageId
@@ -223,4 +225,5 @@ export async function sendMail(p: Provider, a: SendArgs): Promise<void> {
         body: JSON.stringify({ message: { subject: noBreaks(a.subject), body: { contentType: 'Text', content: a.text }, toRecipients: [{ emailAddress: { address: a.to } }] }, saveToSentItems: true }),
       })
   if (!res.ok) throw new Error(`graph_send_${res.status}`)
+  return null
 }
