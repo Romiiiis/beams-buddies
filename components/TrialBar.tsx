@@ -29,8 +29,10 @@ export function TrialBar() {
   if (!trial.onTrial && !trial.ended) return null
   const note = trial.onTrial ? planNoteFor(pathname) : null
   const urgent = trial.onTrial && trial.daysLeft <= 3
-  // share of the 14 days still to go: full at sign-up, empty when the trial ends
-  const left = trial.onTrial ? Math.min(1, Math.max(0.04, (new Date(trialEndsAt as string).getTime() - Date.now()) / (14 * 86400000))) : 0
+  // how far through the 14 days: empty at sign-up, full when the trial ends
+  const used = trial.ended ? 1 : Math.min(1, Math.max(0, 1 - (new Date(trialEndsAt as string).getTime() - Date.now()) / (14 * 86400000)))
+  const pct = Math.round(used * 100)
+  const tone = urgent || trial.ended ? '#B91C1C' : '#2AA198'
 
   return (
     <>
@@ -39,12 +41,14 @@ export function TrialBar() {
         {note && <div className="trial-note" style={{ flex: 1, minWidth: 0 }}><span style={{ display: 'inline', color: '#0B1220', fontSize: 14, fontWeight: 700, lineHeight: 1.6, textDecoration: 'underline', textDecorationColor: '#2AA198', textDecorationThickness: 2, textUnderlineOffset: 5 }}>{note}</span></div>}
         {!note && <div style={{ flex: 1 }} />}
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-          <div style={{ display: 'grid', gap: 5, minWidth: 150 }}>
+          <div style={{ display: 'grid', gap: 5, minWidth: 170 }}>
             <span style={{ fontSize: 13, fontWeight: 800, color: urgent || trial.ended ? '#B91C1C' : '#1F857C', whiteSpace: 'nowrap', lineHeight: 1 }}>
               {trial.ended ? 'Your free trial has ended' : daysLeftLabel(trial.daysLeft)}
             </span>
-            <div role="progressbar" aria-label="Trial time left" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(left * 100)} style={{ height: 6, borderRadius: 3, background: '#E3E8EE', overflow: 'hidden' }}>
-              <div style={{ width: `${Math.round(left * 100)}%`, height: '100%', borderRadius: 3, background: urgent || trial.ended ? '#B91C1C' : '#2AA198' }} />
+            <div role="progressbar" aria-label="Trial progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} style={{ position: 'relative', height: 22, borderRadius: 8, background: '#E9EDF2', overflow: 'hidden' }}>
+              <div style={{ width: `max(${pct}%, 46px)`, height: '100%', borderRadius: 8, background: tone, position: 'relative', transition: 'width .3s ease' }}>
+                <span style={{ position: 'absolute', right: 2, top: 2, bottom: 2, minWidth: 38, padding: '0 6px', borderRadius: 6, background: 'rgba(255,255,255,.26)', border: '1px solid rgba(255,255,255,.5)', color: '#fff', fontSize: 11.5, fontWeight: 800, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontVariantNumeric: 'tabular-nums' }}>{pct}%</span>
+              </div>
             </div>
           </div>
           {hasTour && trial.onTrial && (

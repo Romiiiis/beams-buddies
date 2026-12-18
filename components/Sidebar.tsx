@@ -7,6 +7,8 @@ import { supabase } from '@/lib/supabase'
 import { trialState } from '@/lib/trial'
 import { clearPageCache } from '@/lib/page-cache'
 import { useBusinessData } from '@/lib/business-context'
+import { SetupRing } from '@/components/SetupRing'
+import { useSetupProgress } from '@/lib/setup-progress'
 import { AppIcon } from '@/components/AppIcon'
 import { SkeletonBox } from '@/components/Skeleton'
 
@@ -181,6 +183,7 @@ export function Sidebar({ active }: { active: string }) {
   // Get started and Plans are part of the demo: their own small area below Settings while someone is on their free trial (and after it ends)
   const trialNow = trialState(trialEndsAt)
   const setupItems = trialNow.onTrial || trialNow.ended ? [GET_STARTED_NAV, PLANS_NAV] : []
+  const setup = useSetupProgress(setupItems.length > 0)
   const growItems = [
     ...(hasMarketing ? [MARKETING_NAV] : []),
     ...(entitlements.has('marketing_emails') ? [PROMO_NAV] : []),
@@ -302,8 +305,29 @@ export function Sidebar({ active }: { active: string }) {
     router.push(href)
   }
 
+  // Plans is a plain "Compare plans" button, with no icon
+  function renderCompareButton() {
+    const isActive = PLANS_NAV.href === active
+    return (
+      <button
+        key={PLANS_NAV.href}
+        onClick={() => navigateTo(PLANS_NAV.href)}
+        title="Compare plans"
+        style={{
+          width: '100%', height: 38, marginTop: 4, borderRadius: 10, cursor: 'pointer', fontFamily: 'inherit',
+          border: `1.5px solid ${isActive ? TEAL : BORDER}`, background: isActive ? TEAL_SOFT : WHITE, color: isActive ? TEAL : TEXT,
+          fontSize: isCollapsed ? 11 : 13, fontWeight: 700, padding: 0, letterSpacing: '-0.01em',
+        }}
+      >
+        {isCollapsed ? 'Plans' : 'Compare plans'}
+      </button>
+    )
+  }
+
   function renderNavItem(item: { label: string; href: string }) {
+    if (item.href === PLANS_NAV.href) return renderCompareButton()
     const isActive = item.href === active
+    const isSetup = item.href === GET_STARTED_NAV.href
 
     return (
       <button
@@ -351,7 +375,7 @@ export function Sidebar({ active }: { active: string }) {
             lineHeight: 0,
           }}
         >
-          {icons[item.href]}
+          {isSetup ? <SetupRing percent={setup.percent} size={22} stroke={3} /> : icons[item.href]}
         </span>
 
         {!isCollapsed && (
@@ -371,6 +395,7 @@ export function Sidebar({ active }: { active: string }) {
             {item.label}
           </span>
         )}
+        {isSetup && !isCollapsed && <span style={{ marginLeft: 'auto', fontSize: 12, fontWeight: 700, color: TEXT3 }}>{setup.percent}%</span>}
       </button>
     )
   }
@@ -589,6 +614,13 @@ export function Sidebar({ active }: { active: string }) {
                   )}
               {group.items.map(item => {
                 const isActive = item.href === active
+                if (item.href === PLANS_NAV.href) {
+                  return (
+                    <div key={item.href} style={{ padding: '4px 12px 8px', flexShrink: 0 }}>
+                      <button onClick={() => navigateTo(item.href)} style={{ width: '100%', height: 44, borderRadius: 12, cursor: 'pointer', fontFamily: 'inherit', border: `1.5px solid ${isActive ? TEAL : BORDER}`, background: isActive ? TEAL_SOFT : WHITE, color: isActive ? TEAL : TEXT, fontSize: 14, fontWeight: 700 }}>Compare plans</button>
+                    </div>
+                  )
+                }
 
                 return (
                   <button
@@ -623,7 +655,7 @@ export function Sidebar({ active }: { active: string }) {
                         color: isActive ? TEAL : TEXT3,
                       }}
                     >
-                      {icons[item.href]}
+                      {item.href === GET_STARTED_NAV.href ? <SetupRing percent={setup.percent} size={24} stroke={3} /> : icons[item.href]}
                     </span>
 
                     <span
@@ -636,6 +668,7 @@ export function Sidebar({ active }: { active: string }) {
                     >
                       {item.label}
                     </span>
+                    {item.href === GET_STARTED_NAV.href && <span style={{ marginLeft: 'auto', fontSize: 13, fontWeight: 700, color: TEXT3 }}>{setup.percent}%</span>}
                   </button>
                 )
               })}
@@ -822,6 +855,9 @@ export function Sidebar({ active }: { active: string }) {
           width: 0;
           height: 0;
         }
+
+        .signout-btn { transition: color 0.15s ease, border-color 0.15s ease; }
+        .signout-btn:hover, .signout-btn:focus-visible { color: #DC2626 !important; border-color: #DC2626 !important; }
 
         .sidebar-icon svg {
           display: block;
@@ -1063,14 +1099,15 @@ export function Sidebar({ active }: { active: string }) {
                 onClick={signOut}
                 title="Sign out"
                 aria-label="Sign out"
+                className="signout-btn"
                 style={{
                   width: 40,
                   height: 40,
                   minWidth: 40,
                   borderRadius: 10,
-                  border: '1.5px solid #DC2626',
+                  border: `1px solid ${BORDER}`,
                   background: WHITE,
-                  color: '#DC2626',
+                  color: TEXT3,
                   cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',

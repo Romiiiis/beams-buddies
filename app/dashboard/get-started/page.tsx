@@ -6,6 +6,8 @@ import { supabase } from '@/lib/supabase'
 import { getUserRow } from '@/lib/session'
 import { useBusinessData } from '@/lib/business-context'
 import { Select } from '@/components/Select'
+import { SetupRing } from '@/components/SetupRing'
+import { refreshSetupProgress } from '@/lib/setup-progress'
 import { BTN, FIELD, FIELD_TEXTAREA, FONT, LABEL, LINE, RED, TEAL, TEAL_DARK, TEXT, TEXT2, TEXT3, WHITE, useIsPhone } from '@/components/forms'
 
 // A guided set-up for a new business: one screen at a time, each saved as you go, so nobody has to find their way
@@ -66,7 +68,7 @@ export default function GetStartedPage() {
   }, [router])
   useEffect(() => { load() }, [load])
 
-  const mark = (i: number) => setDone(prev => prev.map((x, k) => (k === i ? true : x)))
+  const mark = (i: number) => { setDone(prev => prev.map((x, k) => (k === i ? true : x))); refreshSetupProgress() }
   const next = () => { setErr(''); setStep(s => Math.min(5, s + 1)); if (typeof window !== 'undefined') window.scrollTo({ top: 0 }) }
   const back = () => { setErr(''); setStep(s => Math.max(0, s - 1)) }
 
@@ -139,6 +141,7 @@ export default function GetStartedPage() {
 
   const total = 5
   const doneCount = done.slice(0, 5).filter(Boolean).length
+  const pct = Math.round((doneCount / total) * 100)
   const field = (label: string, node: React.ReactNode, hint?: string) => (
     <div><div style={LABEL}>{label}</div>{node}{hint && <div style={{ marginTop: 5, fontSize: 12, color: TEXT3, lineHeight: 1.5 }}>{hint}</div>}</div>
   )
@@ -160,9 +163,12 @@ export default function GetStartedPage() {
       <div style={{ padding: isPhone ? 12 : '20px 24px', paddingBottom: isPhone ? 'calc(90px + env(safe-area-inset-bottom))' : 48, display: 'grid', gridTemplateColumns: isPhone ? '1fr' : '260px minmax(0, 640px)', gap: 20, alignItems: 'start' }}>
         {/* Progress */}
         <div style={{ background: WHITE, border: `1px solid ${LINE}`, borderRadius: 14, padding: isPhone ? 14 : 18 }}>
-          <div style={{ fontSize: 13, fontWeight: 800, color: TEAL_DARK }}>{doneCount} of {total} done</div>
-          <div role="progressbar" aria-label="Set-up progress" aria-valuemin={0} aria-valuemax={total} aria-valuenow={doneCount} style={{ height: 6, borderRadius: 3, background: '#E3E8EE', overflow: 'hidden', margin: '8px 0 ' + (isPhone ? '0' : '14px') }}>
-            <div style={{ width: `${(doneCount / total) * 100}%`, height: '100%', background: TEAL, borderRadius: 3, transition: 'width .25s' }} />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexDirection: isPhone ? 'row' : 'column', marginBottom: isPhone ? 0 : 16 }}>
+            <SetupRing percent={pct} size={isPhone ? 64 : 112} stroke={isPhone ? 7 : 10} label={<span style={{ fontSize: isPhone ? 15 : 26, fontWeight: 900, color: TEXT, letterSpacing: '-0.03em' }}>{pct}%</span>} />
+            <div style={{ textAlign: isPhone ? 'left' : 'center' }}>
+              <div style={{ fontSize: 14, fontWeight: 800, color: TEXT }}>{doneCount} of {total} done</div>
+              {isPhone && <div style={{ marginTop: 3, fontSize: 13, color: TEXT3 }}>Step {step + 1} of {STEPS.length} · <b style={{ color: TEXT }}>{STEPS[step]}</b></div>}
+            </div>
           </div>
           {!isPhone && (
             <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 2 }}>
@@ -179,7 +185,6 @@ export default function GetStartedPage() {
               ))}
             </ol>
           )}
-          {isPhone && <div style={{ marginTop: 10, fontSize: 13, color: TEXT3 }}>Step {step + 1} of {STEPS.length} · <b style={{ color: TEXT }}>{STEPS[step]}</b></div>}
         </div>
 
         {/* The step */}
