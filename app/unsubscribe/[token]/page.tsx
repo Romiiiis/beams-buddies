@@ -42,16 +42,16 @@ export default function UnsubscribePage({ params }: { params: Promise<{ token: s
     <div style={{ minHeight: '100vh', background: '#FAFAFA', fontFamily: FONT, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
       <div style={{ width: '100%', maxWidth: 420, background: '#FFFFFF', border: `1px solid ${LINE}`, borderRadius: 16, padding: 24, textAlign: 'center' }}>
         {state === 'loading' && <div style={{ color: TEXT3, fontSize: 14 }}>Loading...</div>}
-        {state === 'invalid' && <><h1 style={{ fontSize: 20, margin: 0, color: TEXT }}>Link not valid</h1><p style={{ color: TEXT3, fontSize: 14, lineHeight: 1.6 }}>This unsubscribe link could not be used. Reply to the email and we will take you off the list.</p></>}
+        {state === 'invalid' && <><h1 style={{ fontSize: 20, margin: 0, color: TEXT }}>Link not valid</h1><p style={{ color: TEXT3, fontSize: 14, lineHeight: 1.6, margin: '10px 0 0' }}>This unsubscribe link could not be used. Reply to the email and we will take you off the list.</p></>}
         {state === 'ready' && (
           <>
             <h1 style={{ fontSize: 20, margin: 0, color: TEXT, letterSpacing: '-0.02em' }}>Unsubscribe from promotions</h1>
-            <p style={{ color: TEXT3, fontSize: 14, lineHeight: 1.6 }}>Stop promotional emails from {name}. You will still get messages about your jobs, quotes and invoices.</p>
+            <p style={{ color: TEXT3, fontSize: 14, lineHeight: 1.6, margin: '10px 0 20px' }}>Stop promotional emails from {name}. You will still get messages about your jobs, quotes and invoices.</p>
             {error && <p style={{ color: '#B91C1C', fontSize: 13 }}>{error}</p>}
-            <button type="button" onClick={confirm} disabled={busy} style={{ height: 44, padding: '0 22px', borderRadius: 10, border: 'none', background: '#0B1220', color: '#FFFFFF', fontFamily: FONT, fontSize: 15, fontWeight: 700, cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.6 : 1 }}>{busy ? 'Working...' : 'Unsubscribe'}</button>
+            <button type="button" onClick={confirm} disabled={busy} style={{ height: 44, padding: '0 22px', borderRadius: 10, border: 'none', background: '#1F857C', color: '#FFFFFF', fontFamily: FONT, fontSize: 15, fontWeight: 700, cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.6 : 1 }}>{busy ? 'Working...' : 'Unsubscribe'}</button>
           </>
         )}
-        {state === 'done' && <><h1 style={{ fontSize: 20, margin: 0, color: TEXT }}>You are unsubscribed</h1><p style={{ color: TEXT3, fontSize: 14, lineHeight: 1.6 }}>{name} will not send you promotional emails.</p></>}
+        {state === 'done' && <><h1 style={{ fontSize: 20, margin: 0, color: TEXT }}>You are unsubscribed</h1><p style={{ color: TEXT3, fontSize: 14, lineHeight: 1.6, margin: '10px 0 0' }}>{name} will not send you promotional emails.</p></>}
       </div>
     </div>
   )

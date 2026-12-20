@@ -51,7 +51,10 @@ export function PayPage({ data, token, onReloaded }: { data: any; token: string;
   const paid = Number(doc.amount_paid || 0)
   const total = Number(doc.total || 0)
   const owing = Math.max(0, total - paid)
-  const settled = doc.status === 'paid' || owing <= 0
+  const cancelled = doc.status === 'cancelled'
+  const settled = !cancelled && (doc.status === 'paid' || owing <= 0)
+  // Nothing left to ask for: no overdue note, no ways to pay, no "I have paid"
+  const closed = settled || cancelled
   const mode: string = pay.mode || 'bank'
 
   const bankRows: [string, string][] = ([['Account name', pay.account_name], ['BSB', pay.bsb], ['Account number', pay.account_number], ['PayID', pay.payid], ['Bank', pay.bank_name]] as [string, any][])
@@ -153,7 +156,7 @@ export function PayPage({ data, token, onReloaded }: { data: any; token: string;
             ) : (
               <span style={{ width: 48, height: 48, borderRadius: 14, background: TEAL, color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 21, fontWeight: 800, flexShrink: 0 }}>{initial}</span>
             )}
-            <div style={{ fontSize: 18, fontWeight: 800, color: INK, letterSpacing: '-0.02em', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{business.name}</div>
+            <div style={{ fontSize: 18, fontWeight: 800, color: INK, letterSpacing: '-0.02em', lineHeight: 1.25, minWidth: 0, overflowWrap: 'anywhere' }}>{business.name}</div>
           </header>
 
           {/* Which invoice, and when */}
@@ -167,19 +170,19 @@ export function PayPage({ data, token, onReloaded }: { data: any; token: string;
               </div>
               <div>
                 <div style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: '0.1em', color: MUTED }}>DUE</div>
-                <div style={{ fontSize: 15, fontWeight: 700, color: !settled && dueNote?.bad ? '#B42318' : INK, marginTop: 3 }}>{due || '-'}</div>
-                {!settled && dueNote && <div style={{ fontSize: 13, color: dueNote.bad ? '#B42318' : MUTED, marginTop: 2 }}>{dueNote.text}</div>}
+                <div style={{ fontSize: 15, fontWeight: 700, color: !closed && dueNote?.bad ? '#B42318' : INK, marginTop: 3 }}>{due || '-'}</div>
+                {!closed && dueNote && <div style={{ fontSize: 13, color: dueNote.bad ? '#B42318' : MUTED, marginTop: 2 }}>{dueNote.text}</div>}
               </div>
             </div>
           </div>
 
           {/* The amount, first */}
           <section style={{ background: INK, color: '#fff', borderRadius: 22, padding: 20, display: 'grid', gap: 6, minWidth: 0 }}>
-            <div style={{ fontSize: 14, color: '#B7C2D2' }}>{settled ? 'Paid in full' : 'Amount due'}</div>
-            <div className="tnum" style={{ fontSize: 44, fontWeight: 800, letterSpacing: '-0.035em', lineHeight: 1.1 }}>{money(settled ? total : owing)}</div>
-            {!settled && paid > 0 && <div style={{ fontSize: 13.5, color: '#B7C2D2' }}>{money(paid)} of {money(total)} already paid</div>}
+            <div style={{ fontSize: 14, color: '#B7C2D2' }}>{cancelled ? 'Cancelled, nothing to pay' : settled ? 'Paid in full' : 'Amount due'}</div>
+            <div className="tnum" style={{ fontSize: 44, fontWeight: 800, letterSpacing: '-0.035em', lineHeight: 1.1, textDecoration: cancelled ? 'line-through' : 'none' }}>{money(closed ? total : owing)}</div>
+            {!closed && paid > 0 && <div style={{ fontSize: 13.5, color: '#B7C2D2' }}>{money(paid)} of {money(total)} already paid</div>}
             {settled && doc.paid_at && <div style={{ fontSize: 13.5, color: '#B7C2D2' }}>Paid on {longDate(doc.paid_at)}</div>}
-            {!settled && methods.length > 0 && (
+            {!closed && methods.length > 0 && (
               <a href="#pay" onClick={e => { e.preventDefault(); document.getElementById('pay')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} style={{ marginTop: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', height: 54, borderRadius: 14, background: TEAL_DARK, color: '#fff', fontSize: 16, fontWeight: 700, textDecoration: 'none' }}>Payment details</a>
             )}
           </section>
@@ -203,7 +206,7 @@ export function PayPage({ data, token, onReloaded }: { data: any; token: string;
               <div style={totalRow}><span style={{ color: MUTED }}>GST ({Number(doc.tax_rate || 0)}%)</span><span className="tnum">{money(doc.tax_amount)}</span></div>
               <div style={{ ...totalRow, fontWeight: 800, color: INK }}><span>Total</span><span className="tnum">{money(total)}</span></div>
               {payments.map((p, i) => <div key={i} style={{ ...totalRow, color: TEAL_DARK }}><span>Paid {longDate(p.paid_on)}</span><span className="tnum">−{money(p.amount)}</span></div>)}
-              {paid > 0 && !settled && <div style={{ ...totalRow, fontWeight: 800, color: INK }}><span>Amount due</span><span className="tnum">{money(owing)}</span></div>}
+              {paid > 0 && !closed && <div style={{ ...totalRow, fontWeight: 800, color: INK }}><span>Amount due</span><span className="tnum">{money(owing)}</span></div>}
             </div>
             {[doc.notes, pay.invoice_notes].filter(Boolean).length > 0 && <div style={{ fontSize: 13.5, color: MUTED, lineHeight: 1.55, whiteSpace: 'pre-line' }}>{[doc.notes, pay.invoice_notes].filter(Boolean).join('\n')}</div>}
             <div>
@@ -212,7 +215,7 @@ export function PayPage({ data, token, onReloaded }: { data: any; token: string;
           </section>
 
           {/* How to pay */}
-          {!settled && methods.length > 0 && (
+          {!closed && methods.length > 0 && (
             <>
               <section id="pay" className="pay-sec" style={{ padding: 18, display: 'grid', gap: 14, minWidth: 0, scrollMarginTop: 16 }}>
               <div style={{ fontSize: 17, fontWeight: 800, color: INK, letterSpacing: '-0.01em' }}>{methods.length > 1 ? 'Payment method' : current === 'card' ? 'Pay by card' : 'Pay by bank transfer'}</div>
@@ -285,13 +288,13 @@ export function PayPage({ data, token, onReloaded }: { data: any; token: string;
             </>
           )}
 
-          {!settled && methods.length === 0 && (
+          {!closed && methods.length === 0 && (
             <div className="pay-sec" style={{ background: SOFT, borderRadius: 20, padding: '16px', fontSize: 14, color: TEXT, lineHeight: 1.55 }}>
               {mode === 'off' ? 'This invoice is ready for you.' : 'Please contact'} {business.name || 'the business'}{business.phone ? ` on ${business.phone}` : ''}{mode === 'off' ? '' : ' to arrange payment.'}
             </div>
           )}
 
-          {!settled && justPaid && (
+          {!closed && justPaid && (
             <div role="status" style={{ background: TINT, color: TEAL_DARK, borderRadius: 16, padding: '13px 16px', fontSize: 14, fontWeight: 600, lineHeight: 1.5 }}>
               Thanks. Your card payment is being confirmed. This page will show it as paid in a moment.
             </div>
@@ -303,7 +306,13 @@ export function PayPage({ data, token, onReloaded }: { data: any; token: string;
             </div>
           )}
 
-          {(settled || methods.length === 0) && contactBlock}
+          {cancelled && (
+            <div role="status" style={{ background: '#fff', border: `1px solid ${LINE}`, color: INK, borderRadius: 16, padding: '13px 16px', fontSize: 14, fontWeight: 600, lineHeight: 1.5 }}>
+              This invoice was cancelled. There is nothing to pay.
+            </div>
+          )}
+
+          {(closed || methods.length === 0) && contactBlock}
         </div>
       </div>
     </main>

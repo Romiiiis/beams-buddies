@@ -12,6 +12,9 @@ const MUTED = '#64748B'
 const LINE = '#E3E8EE'
 const TEAL = '#2AA198'
 const TEAL_DARK = '#1F857C'
+// The reply fields and buttons share the page's rounded shape
+const fieldStyle: React.CSSProperties = { width: '100%', boxSizing: 'border-box', border: `1px solid ${LINE}`, borderRadius: 12, padding: '11px 14px', fontSize: 16, fontWeight: 500, fontFamily: 'inherit', color: INK, background: '#FFFFFF' }
+const replyButton = (main: boolean, off: boolean): React.CSSProperties => ({ flex: '1 1 140px', minHeight: 46, borderRadius: 12, border: `1.5px solid ${main ? TEAL_DARK : LINE}`, background: main ? TEAL_DARK : '#FFFFFF', color: main ? '#FFFFFF' : INK, fontSize: 15, fontWeight: 700, fontFamily: 'inherit', cursor: off ? 'default' : 'pointer', opacity: off ? 0.5 : 1 })
 const cardStyle: React.CSSProperties = { background: '#FFFFFF', border: `1px solid ${LINE}`, borderRadius: 16, padding: 20, minWidth: 0 }
 const money = (value: unknown) => Number(value || 0).toLocaleString('en-AU', { style: 'currency', currency: 'AUD' })
 const shortDate = (value: unknown) => {
@@ -95,6 +98,11 @@ export function PublicDocument({ kind, token }: Props) {
   const paid = Number(document?.amount_paid || 0)
   const owing = Math.max(0, Number(document?.total || 0) - paid)
   const quoteCanRespond = kind === 'quote' && document?.status === 'sent'
+  // The database stops taking acceptances after this date, so the button is not offered either
+  const now = new Date()
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+  const expired = quoteCanRespond && !!document?.valid_until && String(document.valid_until).slice(0, 10) < today
+  const quoteState = expired ? 'Expired' : document?.status === 'sent' ? 'Awaiting your reply' : document?.status ? document.status.charAt(0).toUpperCase() + document.status.slice(1) : ''
   const pay = data?.payment || {}
   const mode: string = pay.mode || 'bank'
   const showPay = kind === 'invoice' && !!document && owing > 0 && document.status !== 'paid' && mode !== 'off'
@@ -181,23 +189,24 @@ export function PublicDocument({ kind, token }: Props) {
                     {document.created_at && <div>Issued {shortDate(document.created_at)}</div>}
                     {document.valid_until && <div>Valid until {shortDate(document.valid_until)}</div>}
                     {document.due_date && <div>Due {shortDate(document.due_date)}</div>}
-                    {kind === 'quote' && <div style={{ textTransform: 'capitalize' }}>{document.status}</div>}
+                    {kind === 'quote' && <div style={{ color: expired ? '#B42318' : undefined, fontWeight: expired ? 700 : undefined }}>{quoteState}</div>}
                     {kind === 'invoice' && <div style={{ textTransform: 'capitalize' }}>{document.status}</div>}
                   </div>
                 </div>
                 <div style={{ borderTop: `1px solid ${LINE}`, paddingTop: 14, color: MUTED, fontSize: 13 }}>
                   Prepared for <strong style={{ color: TEXT }}>{[customer.first_name, customer.last_name].filter(Boolean).join(' ')}</strong>
                 </div>
-                <div style={{ overflowX: 'auto' }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 420 }}>
+                <div>
+                  <style>{'.pd-sub { display: none } @media (max-width: 520px) { .pd-col { display: none } .pd-sub { display: block } }'}</style>
+                  <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                     <thead><tr style={{ color: MUTED, fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.06em', textAlign: 'left' }}>
-                      <th style={{ padding: '10px 8px' }}>Description</th><th style={{ padding: '10px 8px', textAlign: 'right' }}>Qty</th><th style={{ padding: '10px 8px', textAlign: 'right' }}>Unit price</th><th style={{ padding: '10px 8px', textAlign: 'right' }}>Amount</th>
+                      <th style={{ padding: '10px 8px' }}>Description</th><th className="pd-col" style={{ padding: '10px 8px', textAlign: 'right' }}>Qty</th><th className="pd-col" style={{ padding: '10px 8px', textAlign: 'right' }}>Unit price</th><th style={{ padding: '10px 8px', textAlign: 'right' }}>Amount</th>
                     </tr></thead>
                     <tbody>{(document.line_items || []).map((item: any, index: number) => (
                       <tr key={index} style={{ borderTop: `1px solid ${LINE}`, fontSize: 13 }}>
-                        <td style={{ padding: '12px 8px', color: INK }}>{item.description || 'Item'}</td>
-                        <td style={{ padding: '12px 8px', textAlign: 'right' }}>{Number(item.qty || 0)}</td>
-                        <td style={{ padding: '12px 8px', textAlign: 'right' }}>{money(item.unit_price)}</td>
+                        <td style={{ padding: '12px 8px', color: INK, overflowWrap: 'anywhere' }}>{item.description || 'Item'}<div className="pd-sub" style={{ color: MUTED, fontSize: 12, marginTop: 3 }}>{Number(item.qty || 0)} × {money(item.unit_price)}</div></td>
+                        <td className="pd-col" style={{ padding: '12px 8px', textAlign: 'right' }}>{Number(item.qty || 0)}</td>
+                        <td className="pd-col" style={{ padding: '12px 8px', textAlign: 'right' }}>{money(item.unit_price)}</td>
                         <td style={{ padding: '12px 8px', textAlign: 'right', fontWeight: 700 }}>{money(Number(item.qty || 0) * Number(item.unit_price || 0))}</td>
                       </tr>
                     ))}</tbody>
@@ -236,21 +245,22 @@ export function PublicDocument({ kind, token }: Props) {
               <article className="d-card d-card-border" style={cardStyle}>
                 <div className="d-card-body" style={{ padding: 0, gap: 12 }}>
                   <h2 style={{ margin: 0, fontSize: 18, color: INK }}>Respond to this quote</h2>
-                  <label style={{ display: 'grid', gap: 5, color: MUTED, fontSize: 12, fontWeight: 700 }}>Your name<input className="d-input d-input-bordered" value={name} onChange={event => setName(event.target.value)} placeholder="Full name" /></label>
-                  <label style={{ display: 'grid', gap: 5, color: MUTED, fontSize: 12, fontWeight: 700 }}>Message (optional)<textarea className="d-textarea d-textarea-bordered" value={message} onChange={event => setMessage(event.target.value)} placeholder="Add a note for the business" rows={3} /></label>
+                  {expired && <div role="status" style={{ fontSize: 13, lineHeight: 1.5, color: TEXT }}>This quote was valid until {shortDate(document.valid_until)}. Ask {business.name || 'the business'} for an updated price below.</div>}
+                  <label style={{ display: 'grid', gap: 5, color: MUTED, fontSize: 12, fontWeight: 700 }}>Your name<input style={fieldStyle} value={name} onChange={event => setName(event.target.value)} placeholder="Full name" /></label>
+                  <label style={{ display: 'grid', gap: 5, color: MUTED, fontSize: 12, fontWeight: 700 }}>Message (optional)<textarea style={{ ...fieldStyle, resize: 'vertical' }} value={message} onChange={event => setMessage(event.target.value)} placeholder="Add a note for the business" rows={3} /></label>
                   {responded && <div role="status" style={{ color: TEAL_DARK, fontSize: 13 }}>{responded}</div>}
                   {error && <div role="alert" style={{ color: '#B42318', fontSize: 13 }}>{error}</div>}
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                    <button type="button" className="d-btn d-btn-primary" style={{ background: TEAL_DARK, borderColor: TEAL_DARK, color: '#FFFFFF' }} disabled={acting || name.trim().length < 2} onClick={() => respond('accept')}>{acting ? 'Saving…' : 'Accept quote'}</button>
-                    <button type="button" className="d-btn d-btn-outline" disabled={acting || name.trim().length < 2} onClick={() => respond('decline')}>Decline</button>
-                    <button type="button" className="d-btn d-btn-ghost" disabled={acting || name.trim().length < 2 || !message.trim()} onClick={() => respond('question')}>Ask a question</button>
+                    {!expired && <button type="button" style={replyButton(true, acting || name.trim().length < 2)} disabled={acting || name.trim().length < 2} onClick={() => respond('accept')}>{acting ? 'Saving…' : 'Accept quote'}</button>}
+                    <button type="button" style={replyButton(false, acting || name.trim().length < 2)} disabled={acting || name.trim().length < 2} onClick={() => respond('decline')}>Decline</button>
+                    <button type="button" style={replyButton(false, acting || name.trim().length < 2 || !message.trim())} disabled={acting || name.trim().length < 2 || !message.trim()} onClick={() => respond('question')}>Ask a question</button>
                   </div>
                 </div>
               </article>
             )}
 
-            {kind === 'quote' && document.responded_at && <div role="status" style={{ ...cardStyle, fontSize: 13, color: TEAL_DARK }}>Response recorded{document.responded_name ? ` from ${document.responded_name}` : ''}.</div>}
-            {error && <div role="alert" style={{ color: '#B42318', fontSize: 13 }}>{error}</div>}
+            {kind === 'quote' && !quoteCanRespond && (responded || document.responded_at) && <div role="status" style={{ ...cardStyle, fontSize: 13, color: TEAL_DARK }}>{responded || `Response recorded${document.responded_name ? ` from ${document.responded_name}` : ''}.`}</div>}
+            {!quoteCanRespond && error && <div role="alert" style={{ color: '#B42318', fontSize: 13 }}>{error}</div>}
             {(business.phone || business.email) && <footer style={{ textAlign: 'center', color: MUTED, fontSize: 12, lineHeight: 1.6 }}>Questions? Contact {business.name || 'the business'}{business.phone ? ` on ${business.phone}` : ''}{business.email ? ` or ${business.email}` : ''}.</footer>}
           </section>
         )}

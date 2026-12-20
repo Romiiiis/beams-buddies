@@ -34,7 +34,7 @@ export async function POST(request: Request) {
     .select('id, business_id, invoice_number, status, total, amount_paid, payment_reported_at, customers(first_name, last_name, phone, email)')
     .eq('public_token', token)
     .maybeSingle()
-  if (!inv || inv.status === 'draft') return json({ error: 'invalid', message: 'This link is not valid.' }, 404)
+  if (!inv || inv.status === 'draft' || inv.status === 'cancelled') return json({ error: 'invalid', message: 'This link is not valid.' }, 404)
   if (inv.status === 'paid') return json({ ok: true, already: true })
   if (inv.payment_reported_at) return json({ ok: true, already: true })
 
