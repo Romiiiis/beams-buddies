@@ -28,6 +28,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [loading, setLoading] = useState(true)
   const [tick, setTick] = useState(0)
   const [plan, setPlan] = useState('business')
+  const [teamBand, setTeamBand] = useState<string | null>(null)
   const [trialEndsAt, setTrialEndsAt] = useState<string | null>(null)
   const [entitlements, setEntitlements] = useState<Entitlements>(() => buildEntitlements(null))
 
@@ -69,8 +70,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       // What the plan includes. If the plan tables are not installed yet, everything shows as on.
       const { data: ent, error: entError } = await supabase.rpc('business_entitlements', { p_business: userData.business_id })
       setEntitlements(buildEntitlements(entError ? null : (ent as Entitlement[] | null)))
-      const { data: planRow } = await supabase.from('businesses').select('plan, trial_ends_at').eq('id', userData.business_id).maybeSingle()
+      const { data: planRow } = await supabase.from('businesses').select('plan, trial_ends_at, team_band').eq('id', userData.business_id).maybeSingle()
       if (planRow && (planRow as { plan?: string }).plan) setPlan((planRow as { plan: string }).plan)
+      setTeamBand((planRow as { team_band?: string | null } | null)?.team_band ?? null)
       setTrialEndsAt((planRow as { trial_ends_at?: string | null } | null)?.trial_ends_at ?? null)
 
       // A sign-up that never finished the setup pages has a business with no name, phone or logo yet (and the
@@ -100,7 +102,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }, [tick, router])
 
   return (
-    <BusinessContext.Provider value={{ business, loading, refresh, plan, entitlements, trialEndsAt }}>
+    <BusinessContext.Provider value={{ business, loading, refresh, plan, teamBand, entitlements, trialEndsAt }}>
       <TourProvider>
       <div style={{ display: 'flex', minHeight: '100vh', background: '#FAFAFA' }}>
         <Sidebar active={active} />

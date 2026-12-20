@@ -167,7 +167,7 @@ export default function GetStartedPage() {
             <SetupRing percent={pct} size={isPhone ? 64 : 112} stroke={isPhone ? 7 : 10} label={<span style={{ fontSize: isPhone ? 15 : 26, fontWeight: 900, color: TEXT, letterSpacing: '-0.03em' }}>{pct}%</span>} />
             <div style={{ textAlign: isPhone ? 'left' : 'center' }}>
               <div style={{ fontSize: 14, fontWeight: 800, color: TEXT }}>{doneCount} of {total} done</div>
-              {isPhone && <div style={{ marginTop: 3, fontSize: 13, color: TEXT3 }}>Step {step + 1} of {STEPS.length} · <b style={{ color: TEXT }}>{STEPS[step]}</b></div>}
+              {isPhone && <div style={{ marginTop: 3, fontSize: 13, color: TEXT3 }}>{step < 5 ? `Step ${step + 1} of 5` : 'Finished'} · <b style={{ color: TEXT }}>{STEPS[step]}</b></div>}
             </div>
           </div>
           {!isPhone && (

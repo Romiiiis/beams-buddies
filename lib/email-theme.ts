@@ -162,7 +162,8 @@ export function buildService(i: ServiceInput, s: EmailSender): EmailContent {
         : i.days === 0
           ? { text: 'Due today', tone: 'warn' }
           : { text: `In ${plural(i.days)}`, tone: i.days <= 7 ? 'warn' : 'good' }
-  const facts: [string, string][] = [['Equipment', i.what]]
+  // A table value starts with a capital; "iRobot" and the like keep their own
+  const facts: [string, string][] = [['Equipment', /^[a-z]+(\s|$)/.test(i.what) ? i.what.charAt(0).toUpperCase() + i.what.slice(1) : i.what]]
   if (i.address) facts.push(['Address', i.address])
   if (i.location) facts.push(['Location', i.location])
   const callUs = s.phone ? ` or call us on ${s.phone}` : ''
@@ -942,17 +943,26 @@ export function buildMoved(i: MovedInput, s: EmailSender): EmailContent {
   }
 }
 
-export function sampleContent(kind: EmailKind, s: EmailSender, today: Date = new Date()): EmailContent {
+/** What the example customer has, for a trade other than air conditioning (which keeps the split system). */
+export type SampleTrade = { thing: string; line: string; word: string; why: string; hope: string }
+
+export function sampleContent(kind: EmailKind, s: EmailSender, today: Date = new Date(), trade?: SampleTrade | null): EmailContent {
+  const what = trade?.thing || 'Daikin Cora split system'
   const day = (n: number) => new Date(today.getFullYear(), today.getMonth(), today.getDate() + n)
   if (kind === 'visit') {
-    return buildVisit({ first: 'Sophie', when: dateMid(day(1)), time: '9:00am to 10:00am', length: '1 hr', what: 'Service', equipment: 'Daikin Cora split system', address: '14 Marlow Street, Parramatta', tech: 'Sam' }, s)
+    return buildVisit({ first: 'Sophie', when: dateMid(day(1)), time: '9:00am to 10:00am', length: '1 hr', what: 'Service', equipment: what, address: '14 Marlow Street, Parramatta', tech: 'Sam' }, s)
   }
-  const lines: LineInput[] = [
-    { description: 'Split system service, 2 units', qty: 2, unit: 110 },
-    { description: 'Refrigerant top-up', qty: 1, unit: 60 },
-  ]
+  const lines: LineInput[] = trade
+    ? [
+        { description: trade.line, qty: 1, unit: 220 },
+        { description: 'Materials', qty: 1, unit: 60 },
+      ]
+    : [
+        { description: 'Split system service, 2 units', qty: 2, unit: 110 },
+        { description: 'Refrigerant top-up', qty: 1, unit: 60 },
+      ]
   if (kind === 'service') {
-    return buildService({ first: 'Sophie', what: 'Daikin Cora split system', due: day(14), days: 14, address: '14 Marlow Street, Parramatta', location: 'Living room', bookUrl: 'https://jobyra.app/book/preview' }, s)
+    return buildService({ first: 'Sophie', what, word: trade?.word, why: trade?.why, due: day(14), days: 14, address: '14 Marlow Street, Parramatta', location: trade ? '' : 'Living room', bookUrl: 'https://jobyra.app/book/preview' }, s)
   }
   if (kind === 'overdue') {
     return buildOverdue(
@@ -985,11 +995,11 @@ export function sampleContent(kind: EmailKind, s: EmailSender, today: Date = new
         sent: day(-4),
         validUntil: day(21),
         validDays: 21,
-        lines: [{ description: 'Daikin Cora 7.1kW split system, supply and install', qty: 1, unit: 1140 }],
+        lines: [{ description: trade?.line || 'Daikin Cora 7.1kW split system, supply and install', qty: 1, unit: 1140 }],
         total: 1254,
       },
       s
     )
   }
-  return buildReview({ first: 'Sophie', what: 'Daikin Cora split system install', url: 'https://g.page/r/your-review-link' }, s)
+  return buildReview({ first: 'Sophie', what: trade?.thing || 'Daikin Cora split system install', url: 'https://g.page/r/your-review-link', hope: trade?.hope }, s)
 }

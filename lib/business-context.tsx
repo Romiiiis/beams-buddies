@@ -18,6 +18,8 @@ type BusinessContextType = {
   loading: boolean
   refresh: () => void
   plan: string
+  /** Team size the account is on, e.g. "team_6_10". null until it has loaded. */
+  teamBand: string | null
   entitlements: Entitlements
   /** When the free trial ends (ISO). null = this business is not on a trial. */
   trialEndsAt: string | null
@@ -28,6 +30,7 @@ export const BusinessContext = createContext<BusinessContextType>({
   loading: true,
   refresh: () => {},
   plan: 'business',
+  teamBand: null,
   entitlements: buildEntitlements(null),
   trialEndsAt: null,
 })

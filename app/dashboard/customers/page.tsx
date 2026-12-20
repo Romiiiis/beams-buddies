@@ -240,7 +240,7 @@ export default function CustomersPage() {
   function nextServiceLabel(jobs: any[]) {
     const next = soonestJob(jobs)
     const d = next ? nextServiceDate(next) : null
-    return d ? formatDate(d, false) : 'Not set'
+    return d ? formatDate(d, d.getFullYear() !== new Date().getFullYear()) : 'Not set'
   }
 
   const filtered = useMemo(() => {

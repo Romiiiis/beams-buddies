@@ -1,4 +1,7 @@
 import { kitFor } from '@/lib/promo-kits'
+import { getLineItemPlaceholder } from '@/lib/industry-config'
+import { EXAMPLES } from '@/lib/checklists'
+import type { SampleTrade } from '@/lib/email-theme'
 
 // How the automatic emails read for each industry: what the repeat visit is called, how often it usually happens,
 // why it matters, and how the review request opens. Air conditioning keeps the original wording exactly.
@@ -107,6 +110,47 @@ const capFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 export function leadExample(industry?: string | null): string {
   if (!industry || industry === 'hvac') return 'e.g. Split system not cooling, wants a quote for a replacement'
   return `e.g. Needs a ${kitFor(industry).rep}, wants a quote`
+}
+
+/** What a customer of each trade typically has, for the example emails on the Marketing tab. */
+const SAMPLE_THING: Record<string, string> = {
+  plumbing: 'hot water system', electrical: 'switchboard', solar: 'solar panels', gas_fitting: 'gas heater',
+  refrigeration: 'commercial fridge', painting: 'interior walls', carpentry: 'timber deck', tiling: 'floor tiles',
+  roofing: 'metal roof', landscaping: 'lawn and garden', cleaning: 'home', pest_control: 'home', security: 'alarm system',
+  concreting: 'driveway', fencing: 'fence', glazing: 'windows', general_trade: 'property', pool_service: 'pool',
+  tree_care: 'trees', pressure_washing: 'driveway', antenna_tv: 'antenna', appliance_repair: 'washing machine',
+  auto_detailing: 'car', bricklaying: 'garden wall', cabinet_making: 'kitchen cabinets', carpet_cleaning: 'carpets',
+  commercial_cleaning: 'office', demolition: 'site', drain_cleaning: 'drains', excavation: 'site', flooring: 'timber floor',
+  garage_doors: 'garage door', gutter_cleaning: 'gutters', insulation: 'ceiling insulation', irrigation: 'sprinkler system',
+  lawn_mowing: 'lawn', locksmith: 'door locks', paving: 'patio', plastering: 'plasterboard', property_maintenance: 'rental property',
+  removals: 'move', renovations: 'renovation', rubbish_removal: 'household rubbish', septic_services: 'septic tank',
+  waterproofing: 'bathroom', welding: 'gate', window_cleaning: 'windows',
+}
+
+/** null for air conditioning (and unknown trades), which keep the original split system example. */
+export function emailSample(industry?: string | null): SampleTrade | null {
+  const thing = SAMPLE_THING[industry || '']
+  if (!thing) return null
+  const { word, why, hope } = automationProfile(industry)
+  return { thing, line: getLineItemPlaceholder(industry).replace(/^e\.g\.\s*/, ''), word, why, hope }
+}
+
+/** The starting checklists offered, in the business's own trade. Air conditioning keeps its detailed pair. */
+export function examplesFor(industry?: string | null): typeof EXAMPLES {
+  if (!industry || industry === 'hvac') return EXAMPLES
+  const kit = kitFor(industry)
+  return [
+    {
+      name: capFirst(kit.svc),
+      requires_signature: false,
+      items: [
+        { text: 'Photo before you start', type: 'photo' },
+        ...kit.checks.map(text => ({ text, type: 'check' as const })),
+        { text: 'Anything to tell the customer', type: 'text' },
+      ],
+    },
+    EXAMPLES[EXAMPLES.length - 1],
+  ]
 }
 
 /** The example name for a new checklist template. */

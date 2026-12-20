@@ -31,6 +31,8 @@ type Props = {
   onClose: () => void
   onDelete: () => void
   onEdit: () => void
+  /** Start an invoice with this quote's customer and lines. Left out for a declined quote. */
+  onInvoice?: () => void
 }
 
 const MONO = 'ui-monospace, SFMono-Regular, Menlo, monospace'
@@ -42,7 +44,7 @@ const longDate = (v?: string | null) => {
 }
 
 /** The quote as a document: who it is for, the lines, the totals and the notes. Same layout as the invoice view. */
-export function QuoteView({ quote, business, isMobile, statusControl, onClose, onDelete, onEdit }: Props) {
+export function QuoteView({ quote, business, isMobile, statusControl, onClose, onDelete, onEdit, onInvoice }: Props) {
   const c = quote.customers
   const items = quote.line_items || []
   const name = `${c?.first_name || ''} ${c?.last_name || ''}`.trim()
@@ -60,6 +62,7 @@ export function QuoteView({ quote, business, isMobile, statusControl, onClose, o
       }
       headerExtra={
         <>
+          {onInvoice && <button type="button" onClick={onInvoice} style={{ ...BTN.primary, ...BTN_SM }}>Create invoice</button>}
           <button type="button" onClick={onEdit} style={{ ...BTN.secondary, ...BTN_SM }}>Edit</button>
           <button type="button" onClick={onDelete} style={{ ...BTN.danger, ...BTN_SM }}>Delete</button>
           {!isMobile && (

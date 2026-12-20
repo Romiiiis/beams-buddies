@@ -219,4 +219,10 @@ export const PROMO_KITS: Record<string, PromoKit> = {
 }
 
 /** The kit for an industry, or the general trade kit when there is none (hvac has its own wording elsewhere). */
+// A season badge follows the calendar (Australian seasons), so a December email never says "Winter special"
+const SEASONS = ['SUMMER', 'SUMMER', 'AUTUMN', 'AUTUMN', 'AUTUMN', 'WINTER', 'WINTER', 'WINTER', 'SPRING', 'SPRING', 'SPRING', 'SUMMER']
+export function seasonBadge(badge: string, today: Date = new Date()) {
+  return /^(SUMMER|AUTUMN|WINTER|SPRING) SPECIAL$/.test(badge) ? `${SEASONS[today.getMonth()]} SPECIAL` : badge
+}
+
 export const kitFor = (industry: string | null | undefined): PromoKit => PROMO_KITS[industry || ''] || PROMO_KITS.general_trade

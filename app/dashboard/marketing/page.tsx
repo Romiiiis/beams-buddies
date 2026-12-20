@@ -12,7 +12,7 @@ import { LockedCard } from '@/components/LockedCard'
 import { FEATURE_PLAN_HINT, lockedMessage, type FeatureKey } from '@/lib/entitlements'
 import { renderEmail, sampleContent, type EmailKind } from '@/lib/email-theme'
 import { nextServiceDate, toYMD } from '@/lib/service'
-import { automationProfile } from '@/lib/industry-automation'
+import { automationProfile, emailSample } from '@/lib/industry-automation'
 import { AUTOMATION_DAY_OPTIONS, AUTOMATION_DEFAULT_DAYS, AUTOMATION_WHEN, dayWord, overdueDue, quoteDue, reviewDue, serviceDue, visitDue, type AutomationKind } from '@/lib/automation-rules'
 import { Select } from '@/components/Select'
 import { applyCopy, COPY_LIMITS, type EmailCopy } from '@/lib/email-copy'
@@ -171,8 +171,9 @@ export default function MarketingPage() {
   // The preview uses an example customer with your real business name, logo and contact details
   const cur = automations.find(a => a.id === sel) || automations[0]
   const liveCopy = editing && draft ? draft : copySaved[cur.id]
-  const content = useMemo(() => applyCopy(sampleContent(cur.id as EmailKind, sender), sender, liveCopy), [cur.id, sender, liveCopy])
-  const standard = useMemo(() => sampleContent(cur.id as EmailKind, sender), [cur.id, sender])
+  const trade = useMemo(() => emailSample(ctxBusiness?.industry), [ctxBusiness?.industry])
+  const content = useMemo(() => applyCopy(sampleContent(cur.id as EmailKind, sender, undefined, trade), sender, liveCopy), [cur.id, sender, liveCopy, trade])
+  const standard = useMemo(() => sampleContent(cur.id as EmailKind, sender, undefined, trade), [cur.id, sender, trade])
   const emailDoc = useMemo(() => renderEmail(EMAIL_STYLE, content, sender), [content, sender])
   const emailSubject = content.subject
 

@@ -1,5 +1,5 @@
 import type { PromoCampaign } from '@/lib/promo-campaign'
-import { kitFor, type PromoKit } from '@/lib/promo-kits'
+import { kitFor, seasonBadge, type PromoKit } from '@/lib/promo-kits'
 
 /** The kinds of promotion a business can send. Each one starts from its own wording and benefits. */
 export type PromoKind = 'service' | 'installation' | 'quote' | 'repair' | 'custom'
@@ -149,7 +149,7 @@ export function buildPromo(i: PromoInputs, brand = 'our team', industry?: string
   return {
     ...common,
     subject: i.system === 'any' ? 'A cooler home starts with a summer tune-up' : `Keep your ${noun} running at its best`,
-    badge: 'SUMMER SPECIAL',
+    badge: seasonBadge('SUMMER SPECIAL'),
     offerLine: `Your summer ${noun} tune-up`,
     headline: 'Stay cool and\ncomfortable\nthis summer.',
     intro: `Keep your home or business cool, efficient and reliable with a professional ${noun} tune-up from ${brand}.`,
@@ -301,7 +301,7 @@ function buildFromKit(i: PromoInputs, brand: string, kit: PromoKit): PromoCampai
   return {
     ...common,
     subject: `Book your ${kit.svc}`,
-    badge: kit.season,
+    badge: seasonBadge(kit.season),
     offerLine: `Your ${kit.svc}`,
     headline: kit.head,
     intro: `Keep your ${kit.thing} in top shape with a professional ${kit.svc} from ${brand}. Book a time that suits you.`,

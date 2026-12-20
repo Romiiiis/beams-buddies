@@ -31,9 +31,11 @@ const Tick = ({ size = 16 }: { size?: number }) => (
 
 export default function PlansPage() {
   const isPhone = useIsPhone()
-  const { plan: currentPlan, trialEndsAt } = useBusinessData()
+  const { plan: currentPlan, trialEndsAt, teamBand } = useBusinessData()
   const trial = trialState(trialEndsAt)
-  const [size, setSize] = useState(0)
+  const [picked, setSize] = useState<number | null>(null)
+  // Until another size is picked, show prices for the team size this account is already on
+  const size = picked ?? Math.max(0, SIZES.findIndex(s => s.band === teamBand))
   const [annual, setAnnual] = useState(false)
   const router = useRouter()
   const [showCompare, setShowCompare] = useState(true)

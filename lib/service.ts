@@ -99,7 +99,7 @@ export function timingText(job: any): { headline: string; sub: string; bucket: S
   const bucket = bucketForDays(days)
   if (days === null || !next) return { headline: 'No date set', sub: '', bucket }
   const plural = (n: number) => `${n} day${n === 1 ? '' : 's'}`
-  if (days < 0) return { headline: `${plural(Math.abs(days))} overdue`, sub: `Was due ${formatDate(next, false)}`, bucket }
+  if (days < 0) return { headline: `${plural(Math.abs(days))} overdue`, sub: `Was due ${formatDate(next, next.getFullYear() !== new Date().getFullYear())}`, bucket }
   if (days === 0) return { headline: 'Due today', sub: formatDate(next), bucket }
   return { headline: `Due in ${plural(days)}`, sub: formatDate(next), bucket }
 }

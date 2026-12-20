@@ -56,7 +56,7 @@ export function NextVisitPrompt({ visit, intervalMonths, businessId, onBook, onC
         <div style={{ fontSize: 14, lineHeight: 1.5, color: TEXT3 }}>
           Book the next visit for <b style={{ color: '#0B1220' }}>{name}</b>?{suggested ? ` This unit is normally serviced every ${intervalMonths} months.` : ''}
         </div>
-        <div className="jb-chips">
+        <div className="jb-chips wrap">
           {OPTIONS.map(o => {
             const d = later(base, o)
             return (

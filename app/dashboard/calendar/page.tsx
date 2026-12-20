@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import dynamic from 'next/dynamic'
 import { supabase } from '@/lib/supabase'
 import { getUserRow } from '@/lib/session'
-import { daysUntilService } from '@/lib/service'
+import { daysUntilService, toYMD } from '@/lib/service'
 import { PageSkeleton } from '@/components/Skeleton'
 import { StatStrip } from '@/components/StatStrip'
 import { HeaderToolbar } from '@/components/HeaderToolbar'
@@ -125,9 +125,9 @@ export default function CalendarPage() {
     setStaff((data as StaffMember[]) || [])
   }, [businessId])
 
-  // Customers and equipment changed elsewhere
+  // Customers and equipment changed elsewhere, or by saving a visit here (that moves the unit's next service date)
   useEffect(() => {
-    if (!businessId || !live) return
+    if (!businessId || (!live && !tick)) return
     Promise.all([
       supabase.from('customers').select('id, first_name, last_name, suburb').eq('business_id', businessId).order('first_name'),
       supabase.from('jobs').select('id, customer_id, site_id, brand, model, equipment_type, next_service_date, install_date, service_interval_months').eq('business_id', businessId),
@@ -135,7 +135,7 @@ export default function CalendarPage() {
       if (cu.data) setCustomers(cu.data)
       if (jb.data) setJobs(jb.data)
     })
-  }, [businessId, live])
+  }, [businessId, live, tick])
 
   useEffect(() => {
     if (!businessId) return
@@ -239,7 +239,7 @@ export default function CalendarPage() {
       .from('staff_time_off')
       .select('*')
       .eq('business_id', businessId)
-      .gte('end_date', addDays(today, -30).toISOString().slice(0, 10))
+      .gte('end_date', toYMD(addDays(today, -30)))
       .order('start_date')
       .then(({ data }) => data && setTimeOff(data as TimeOff[]))
 

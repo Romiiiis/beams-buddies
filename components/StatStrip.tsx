@@ -149,12 +149,14 @@ export function StatStrip({ items, isMobile, variant = 'compact' }: { items: Sta
         const solid = danger || (isMobile ? pos % 2 === 1 : pos === 1 || pos === 3)
         const hasTrend = !isMobile && !!item.trend && item.trend.length > 1 && item.trend.some(v => v > 0)
         const deco: 'bars' | 'curve' | null = hasTrend ? (pos === 0 ? 'bars' : pos === 1 ? 'curve' : null) : null
-        const showCircle = isMobile || !(pos === 0 && deco)
+        // The first card swaps its circle for bars, but only where the card is wide enough to show them (globals.css)
+        const swap = !isMobile && pos === 0 && !!deco
         const circleBg = danger ? RED_SOLID : solid ? TEAL : '#EEF2F6'
         const ink = solid ? '#FFFFFF' : TEAL_DARK
         return (
           <div
             key={item.label}
+            className="ss-card"
             onClick={item.onClick}
             style={{
               background: WHITE,
@@ -171,8 +173,8 @@ export function StatStrip({ items, isMobile, variant = 'compact' }: { items: Sta
             onMouseEnter={e => { if (item.onClick) e.currentTarget.style.boxShadow = '0 6px 18px rgba(15, 23, 42, 0.09), 0 0 0 1px rgba(15, 23, 42, 0.03)' }}
             onMouseLeave={e => { e.currentTarget.style.boxShadow = '0 2px 12px rgba(15, 23, 42, 0.05), 0 0 0 1px rgba(15, 23, 42, 0.03)' }}
           >
-            {showCircle && (
-              <span aria-hidden="true" style={{ width: icon, height: icon, borderRadius: '50%', background: circleBg, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            {(
+              <span aria-hidden="true" className={swap ? 'ss-swap' : undefined} style={{ width: icon, height: icon, borderRadius: '50%', background: circleBg, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                 <GlyphIcon name={glyphFor(item.label)} ink={ink} knock={circleBg} size={compact ? 17 : 22} />
               </span>
             )}

@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase'
 import { Select } from '@/components/Select'
 import { BTN, BTN_SM, ConfirmDialog, FIELD, LABEL, LINE, Modal, RED, TEXT, TEXT2, TEXT3, useIsPhone, FormError } from '@/components/forms'
 import { useBusinessData } from '@/lib/business-context'
-import { checklistExample } from '@/lib/industry-automation'
+import { checklistExample, examplesFor } from '@/lib/industry-automation'
 import { EXAMPLES, ITEM_TYPES, type ChecklistItemType, type Template, type TemplateItem, newId } from '@/lib/checklists'
 
 type Props = {
@@ -287,7 +287,7 @@ export function ChecklistsModal({ businessId, onClose }: Props) {
             <div>
               <label style={LABEL}>{templates.length === 0 && !loading ? 'Start from an example' : 'Or start from an example'}</label>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                {EXAMPLES.map(ex => (
+                {examplesFor(business?.industry).map(ex => (
                   <button key={ex.name} type="button" onClick={() => { setDraft(draftFromExample(ex)); setError('') }} style={{ ...BTN.secondary, ...BTN_SM }}>
                     {ex.name}
                   </button>

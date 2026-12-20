@@ -67,7 +67,7 @@ export function FindTime({ staff, timeOff, durationMin, from, ignoreVisitId, sel
             </div>
           ) : (
             <>
-              <div className="jb-chips">
+              <div className="jb-chips wrap">
                 {slots.map(s => (
                   <button key={s.start.getTime() + s.staffId} type="button" className="jb-chip" aria-pressed={!!selected && s.start.getTime() === selected.getTime()} onClick={() => onPick(s)}>
                     {fmtDay(s.start)} · {fmtTime(s.start)}

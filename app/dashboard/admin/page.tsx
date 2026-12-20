@@ -74,6 +74,8 @@ type Row = {
 }
 type Req = { id: string; business_id: string; business_name: string; requester_email: string | null; plan: string; team_size: string; billing: string; created_at: string }
 const BAND_OF_SIZE: Record<string, string> = { 'Just me': 'solo', '2-5 people': 'team_2_5', '6-10 people': 'team_6_10', '11-15 people': 'team_11_15', '16+ people': 'team_16_plus' }
+// A request may hold the size as words ("6-10 people") or as its code ("team_6_10")
+const bandOf = (size: string) => BAND_OF_SIZE[size] || BANDS.find(b => b.id === size)?.id || 'solo'
 type Stats = { business_id: string; team_members: number; team_limit: number | null; customers: number; sms_used: number; sms_extra: number; overrides: number; industry: string | null }
 type PlanFeature = { plan: string; feature_key: string; enabled: boolean; limit_value: number | null }
 type AddonFeature = { addon: string; feature_key: string; enabled: boolean }
@@ -232,7 +234,7 @@ export default function AdminPage() {
 
   // A request pre-fills that customer's choices and opens their card, so you see what changes before saving
   function openRequest(q: Req) {
-    patch(q.business_id, { plan: q.plan, team_band: BAND_OF_SIZE[q.team_size] || 'solo', billing_interval: q.billing, plan_status: 'active' })
+    patch(q.business_id, { plan: q.plan, team_band: bandOf(q.team_size), billing_interval: q.billing, plan_status: 'active' })
     setOpen(prev => ({ ...prev, [q.business_id]: true }))
     setSearch(''); setPlanFilter('all')
     setTimeout(() => document.getElementById(`biz-${q.business_id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
@@ -265,7 +267,7 @@ export default function AdminPage() {
       if (addonErr) { setError(addonErr.message); setSavingId(''); return }
     }
     // A saved plan that matches a waiting request settles it
-    for (const q of requests.filter(x => x.business_id === r.id && x.plan === r.plan && (BAND_OF_SIZE[x.team_size] || 'solo') === r.team_band)) await closeRequest(q.id)
+    for (const q of requests.filter(x => x.business_id === r.id && x.plan === r.plan && bandOf(x.team_size) === r.team_band)) await closeRequest(q.id)
     setSaved(prev => ({ ...prev, [r.id]: { ...r, addons: [...r.addons] } }))
     setSavedAt(prev => ({ ...prev, [r.id]: new Date().toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }) }))
     setConfirmId('')
@@ -339,7 +341,7 @@ export default function AdminPage() {
                 style={{ ...selectStyle, width: 'auto', flex: '1 1 220px', maxWidth: 360 }}
               />
               <div style={{ minWidth: 280 }}>
-                <Segmented label="Filter by plan" value={planFilter} options={[{ id: 'all', label: 'All plans' }, ...PLANS.map(p => ({ id: p.id, label: p.label }))] as readonly { id: 'all' | 'starter' | 'pro' | 'business'; label: string }[]} onChange={v => setPlanFilter(v)} />
+                <Segmented label="Filter by plan" value={planFilter} options={[{ id: 'all', label: 'All' }, ...PLANS.map(p => ({ id: p.id, label: p.label }))] as readonly { id: 'all' | 'starter' | 'pro' | 'business'; label: string }[]} onChange={v => setPlanFilter(v)} />
               </div>
             </div>
 
@@ -352,7 +354,7 @@ export default function AdminPage() {
                       <div style={{ flex: '1 1 260px', minWidth: 0 }}>
                         <div style={{ fontSize: 15, fontWeight: 800, color: TEXT }}>{q.business_name} wants {PLANS.find(p => p.id === q.plan)?.label}</div>
                         <div style={{ fontSize: 13, color: TEXT3, marginTop: 2 }}>
-                          {q.team_size} · {q.billing === 'annual' ? 'Annual' : 'Monthly'} · {new Date(q.created_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}{q.requester_email ? ` · ${q.requester_email}` : ''}
+                          {BANDS.find(b => b.id === q.team_size)?.label || q.team_size} · {q.billing === 'annual' ? 'Annual' : 'Monthly'} · {new Date(q.created_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}{q.requester_email ? ` · ${q.requester_email}` : ''}
                         </div>
                       </div>
                       <button type="button" onClick={() => openRequest(q)} style={{ height: 40, padding: '0 16px', borderRadius: 10, border: 'none', background: TEXT, color: WHITE, fontFamily: FONT, fontSize: 14, fontWeight: 800, cursor: 'pointer' }}>Set up</button>
@@ -367,7 +369,7 @@ export default function AdminPage() {
 
             {shown.length === 0 && <div style={{ ...card, padding: 28, textAlign: 'center', color: TEXT3, fontSize: 14 }}>No customers match.</div>}
 
-            <div style={{ display: 'grid', gap: 16 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 16 }}>
               {shown.map(r => {
                 const base = saved[r.id] || r
                 const dirty = !sameRow(r, base)
@@ -418,8 +420,8 @@ export default function AdminPage() {
                     </button>
 
                     {isOpen && (
-                      <div style={{ borderTop: `1px solid ${BORDER}`, padding: 18, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 28 }}>
-                        <div style={{ display: 'grid', gap: 22, alignContent: 'start' }}>
+                      <div style={{ borderTop: `1px solid ${BORDER}`, padding: 18, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))', gap: 28 }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 22, alignContent: 'start' }}>
                           <div>
                             <h2 style={sectionTitle}>Plan</h2>
                             <Segmented label="Plan" value={r.plan as 'starter' | 'pro' | 'business'} options={PLANS} onChange={v => patch(r.id, { plan: v })} />
@@ -462,7 +464,7 @@ export default function AdminPage() {
                           </div>
                         </div>
 
-                        <div style={{ display: 'grid', gap: 22, alignContent: 'start' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 22, alignContent: 'start' }}>
                           <div>
                             <h2 style={sectionTitle}>Usage</h2>
                             {st ? (

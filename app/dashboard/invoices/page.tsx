@@ -308,6 +308,35 @@ export default function InvoicesPage() {
     router.replace('/dashboard/invoices', { scroll: false })
   }, [router])
 
+  // "Create invoice" on a quote lands here with the quote's id: carry its customer, lines and notes across
+  const fromQuote = useRef<{ id: string; customerId: string } | null>(null)
+  useEffect(() => {
+    const quoteId = new URLSearchParams(window.location.search).get('quote_id')
+    if (!quoteId) return
+    let cancelled = false
+    ;(async () => {
+      const [existing, quote] = await Promise.all([
+        supabase.from('invoices').select('*, customers(id, first_name, last_name, suburb, phone, email, address)').eq('quote_id', quoteId).neq('status', 'cancelled').limit(1),
+        supabase.from('quotes').select('*').eq('id', quoteId).maybeSingle(),
+      ])
+      if (cancelled) return
+      router.replace('/dashboard/invoices', { scroll: false })
+      // A quote that has been invoiced opens that invoice, so the same work is not billed twice
+      if (existing.data?.length) { setViewingInvoice(existing.data[0] as Invoice); return }
+      const q = quote.data
+      if (!q) { setErrorNotice('That quote could not be opened. Please try again.'); return }
+      // Optional extras are only billed if the customer ticked them
+      const ticked: number[] = Array.isArray(q.accepted_optional) ? q.accepted_optional : []
+      const lines = (Array.isArray(q.line_items) ? q.line_items : [])
+        .filter((l: any, i: number) => !l.optional || ticked.includes(i))
+        .map((l: any) => ({ description: String(l.description || ''), qty: Number(l.qty) || 0, unit_price: Number(l.unit_price) || 0 }))
+      fromQuote.current = { id: quoteId, customerId: q.customer_id }
+      setForm({ customer_id: q.customer_id, job_id: q.job_id || '', due_date: '', notes: q.notes || '', tax_rate: String(q.tax_rate ?? 10), line_items: lines.length ? lines : [{ description: '', qty: 1, unit_price: 0 }] })
+      setShowForm(true)
+    })()
+    return () => { cancelled = true }
+  }, [router])
+
   const blankForm = { customer_id: '', job_id: '', due_date: '', notes: '', tax_rate: '10', line_items: [{ description: '', qty: 1, unit_price: 0 }] as LineItem[] }
   const prefilledFor = useRef('')
 
@@ -324,6 +353,7 @@ export default function InvoicesPage() {
     setShowForm(false)
     setEditing(null)
     prefilledFor.current = ''
+    fromQuote.current = null
     setForm(blankForm)
   }
 
@@ -425,6 +455,7 @@ export default function InvoicesPage() {
           business_id: businessId,
           customer_id: form.customer_id,
           job_id: form.job_id || null,
+          quote_id: fromQuote.current?.customerId === form.customer_id ? fromQuote.current.id : null,
           invoice_number,
           status: 'draft',
           line_items: form.line_items,

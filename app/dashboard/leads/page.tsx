@@ -5,6 +5,7 @@ import React, { useEffect, useMemo, useState, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { getUserRow } from '@/lib/session'
+import { toYMD } from '@/lib/service'
 import { readCache, writeCache } from '@/lib/page-cache'
 import { PageSkeleton } from '@/components/Skeleton'
 import { StatStrip } from '@/components/StatStrip'
@@ -143,6 +144,8 @@ function LeadDrawer({ lead, onClose, onUpdate, onConvert, onDelete, converting, 
   const [jobType, setJobType] = useState(lead.job_type || '')
   const [issueSummary, setIssueSummary] = useState(lead.issue_summary || '')
   const [status, setStatus] = useState(lead.status)
+  // Converting or dragging the card changes the lead while this is open: follow it, so Save cannot put the old status back
+  useEffect(() => { setStatus(lead.status) }, [lead.status])
   const [preferredDate, setPreferredDate] = useState(lead.preferred_date || '')
   const [preferredTime, setPreferredTime] = useState(lead.preferred_start_time || '')
   const [followUpNote, setFollowUpNote] = useState(lead.follow_up_note || '')
@@ -740,7 +743,7 @@ export default function LeadsPage() {
           customer_id: customer.id,
           equipment_type: 'other',
           brand: 'TBC',
-          install_date: lead.preferred_date || new Date().toISOString().split('T')[0],
+          install_date: lead.preferred_date || toYMD(new Date()),
           notes: [[lead.job_type, lead.issue_summary].filter(Boolean).join(' - '), lead.preferred_date ? `Booked: ${lead.preferred_date}${lead.preferred_start_time ? ` at ${String(lead.preferred_start_time).slice(0, 5)}` : ''}` : ''].filter(Boolean).join('. ') || null,
         },
       ]).select('id').single()

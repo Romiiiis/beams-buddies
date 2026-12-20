@@ -21,6 +21,7 @@ import { BTN, ConfirmDialog, FIELD, FIELD_LINE, LABEL, Modal, Toast } from '@/co
 import { CustomerPicker } from '@/components/CustomerPicker'
 import { QuoteView } from './QuoteView'
 import { randomQuoteNumber } from '@/lib/quote-number'
+import { toYMD } from '@/lib/service'
 import { useIsMobile } from '@/lib/use-is-mobile'
 import { useCachedStart } from '@/lib/use-cached-start'
 
@@ -412,7 +413,9 @@ export default function QuotesPage() {
 
   async function deleteQuote(id: string) {
     setDeleting(true)
-    const { error } = await supabase.from('quotes').delete().eq('id', id)
+    // An invoice made from this quote stays; it just stops pointing at it (the database would refuse the delete)
+    const unlinked = await supabase.from('invoices').update({ quote_id: null }).eq('quote_id', id)
+    const { error } = unlinked.error ? unlinked : await supabase.from('quotes').delete().eq('id', id)
     if (!error) {
       setQuotes(prev => prev.filter(q => q.id !== id))
       if (viewingId === id) setViewingId(null)
@@ -659,9 +662,10 @@ export default function QuotesPage() {
               rowKey={q => q.id}
               emptyText="No quotes found."
               onRowClick={q => setViewingId(q.id)}
-              rowActions={() => [
+              rowActions={row => [
                 { label: 'Open quote', onClick: q => setViewingId(q.id) },
                 { label: 'Edit quote', onClick: q => openEdit(q) },
+                ...(row.status === 'declined' ? [] : [{ label: 'Create invoice', onClick: (q: Quote) => router.push(`/dashboard/invoices?quote_id=${q.id}`) }]),
                 { label: 'Delete quote', danger: true, onClick: q => setDeleteTarget(q) },
               ]}
               tabs={quoteTabs}
@@ -694,6 +698,8 @@ export default function QuotesPage() {
                   render: q => (
                     <TextCell>
                       {q.valid_until ? new Date(q.valid_until).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Not set'}
+                      {/* The online page stops taking acceptances after this date, so say so here too */}
+                      {q.status === 'sent' && q.valid_until && String(q.valid_until).slice(0, 10) < toYMD(new Date()) && <span style={{ display: 'block', color: '#B91C1C', fontWeight: 700 }}>Date passed</span>}
                     </TextCell>
                   ),
                 },
@@ -941,6 +947,7 @@ export default function QuotesPage() {
           onClose={() => setViewingId(null)}
           onDelete={() => setDeleteTarget(viewing)}
           onEdit={() => openEdit(viewing)}
+          onInvoice={viewing.status === 'declined' ? undefined : () => router.push(`/dashboard/invoices?quote_id=${viewing.id}`)}
         />
       )}
 

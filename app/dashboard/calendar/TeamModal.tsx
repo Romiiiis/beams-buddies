@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase'
 import { BTN, BTN_SM, FIELD, LABEL, LINE, Modal, RED, TEAL_DARK, TEXT, TEXT2, TEXT3, FormError } from '@/components/forms'
 import { STAFF_COLOURS, type StaffMember, type TimeOff, WEEKDAY_SHORT, WEEK_ORDER, fmtDay, workSummary } from '@/lib/schedule'
 import { parseAmount } from '@/lib/expenses'
+import { toYMD } from '@/lib/service'
 
 type Props = {
   businessId: string
@@ -41,7 +42,7 @@ export function TeamModal({ businessId, staff, onClose, onChanged }: Props) {
       .from('staff_time_off')
       .select('*')
       .eq('staff_id', form.id)
-      .gte('end_date', new Date().toISOString().slice(0, 10))
+      .gte('end_date', toYMD(new Date()))
       .order('start_date')
       .then(({ data }) => {
         if (!cancelled) setTimeOff((data as TimeOff[]) || [])

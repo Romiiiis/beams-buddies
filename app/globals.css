@@ -293,8 +293,14 @@ button[data-busy][data-tone="light"] .jb-dots i:nth-child(1) { background: #2AA1
 .modal-actions > :only-child { flex: 0 0 auto; }
 
 /* Decorative mini charts on the stat cards: only where the cards are wide enough */
+.ss-card { container-type: inline-size; }
 .ss-deco { display: none; }
-@media (min-width: 1180px) { .ss-deco { display: inline-flex; } svg.ss-deco { display: block; } }
+/* Measured on the card, not the screen: on a laptop the chart squeezed figures down to "$..." */
+@container (min-width: 236px) {
+  .ss-deco { display: inline-flex; }
+  svg.ss-deco { display: block; }
+  .ss-swap { display: none !important; }
+}
 
 /* Option chooser: a soft grey track with the chosen option raised on a white tile (like an iOS segmented control).
    Up to six options share one equal width; more than that wrap. On a phone it spans the width. */

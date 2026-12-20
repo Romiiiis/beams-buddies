@@ -460,12 +460,14 @@ export default function DashboardPage() {
   const jobsCurrMonth = useMemo(() => allJobs.filter(j => inRange(j.created_at, startCurrMonth, startNextMonth)).length, [allJobs])
   const jobsPrevMonth = useMemo(() => allJobs.filter(j => inRange(j.created_at, startPrevMonth, startCurrMonth)).length, [allJobs])
 
-  const totalInv = allInvoices.length
-  const paidInv  = allInvoices.filter(i => i.status === 'paid').length
+  // Drafts and cancelled invoices were never there to be paid, so they are left out of the paid rate
+  const issued   = allInvoices.filter(i => i.status !== 'draft' && i.status !== 'cancelled')
+  const totalInv = issued.length
+  const paidInv  = issued.filter(i => i.status === 'paid').length
   const convRate = totalInv > 0 ? Math.round((paidInv / totalInv) * 100) : 0
 
-  const currWin  = allInvoices.filter(i => inRange(i.created_at, start30, now))
-  const prevWin  = allInvoices.filter(i => inRange(i.created_at, start60, start30))
+  const currWin  = issued.filter(i => inRange(i.created_at, start30, now))
+  const prevWin  = issued.filter(i => inRange(i.created_at, start60, start30))
   const currConv = currWin.length > 0 ? Math.round((currWin.filter(i => i.status === 'paid').length / currWin.length) * 100) : 0
   const prevConv = prevWin.length > 0 ? Math.round((prevWin.filter(i => i.status === 'paid').length / prevWin.length) * 100) : 0
 
