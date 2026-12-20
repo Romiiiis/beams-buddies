@@ -123,16 +123,59 @@ export default function AddJobPage() {
     notes: '',
   })
 
+  // Until the business has loaded the trade reads as air conditioning, so a type picked then is replaced
   useEffect(() => {
-    if (industryConfig.equipmentTypes.length > 0) {
-      setForm(prev => prev.equipment_type ? prev : { ...prev, equipment_type: industryConfig.equipmentTypes[0].value })
-    }
-  }, [industryConfig])
+    const types = industryConfig.equipmentTypes
+    if (!bizContext || !types.length) return
+    setForm(prev => types.some(t => t.value === prev.equipment_type) ? prev : { ...prev, equipment_type: types[0].value })
+  }, [industryConfig, bizContext])
   // The usual time between visits depends on the trade (pest control every 6 months, a septic tank every 3 years...)
   useEffect(() => {
     const months = String(automationProfile(bizContext?.industry).months)
     setForm(prev => (prev.service_interval_months === '12' ? { ...prev, service_interval_months: months } : prev))
   }, [bizContext?.industry])
+
+  // The job can go on a customer already on file, so nobody gets entered twice
+  const [customers, setCustomers] = useState<{ id: string; first_name: string; last_name: string | null; suburb: string | null; phone: string | null; email: string | null }[]>([])
+  const [customerId, setCustomerId] = useState('')
+  const [sites, setSites] = useState<{ id: string; label: string; address: string | null; suburb: string | null }[]>([])
+  const [siteId, setSiteId] = useState('')
+  // Set when "Add job" was pressed on a customer's page: that is where to go back to
+  const [cameFrom, setCameFrom] = useState('')
+
+  useEffect(() => {
+    let cancelled = false
+    ;(async () => {
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session) return
+      const { data: userData } = await getUserRow(session.user.id)
+      if (!userData) return
+      const { data } = await supabase.from('customers').select('id, first_name, last_name, suburb, phone, email').eq('business_id', userData.business_id).order('first_name')
+      if (cancelled || !data) return
+      setCustomers(data)
+      const wanted = new URLSearchParams(window.location.search).get('customer_id')
+      if (wanted && data.some(c => c.id === wanted)) {
+        setCustomerId(wanted)
+        setCameFrom(wanted)
+      }
+    })()
+    return () => { cancelled = true }
+  }, [])
+
+  useEffect(() => {
+    setSiteId('')
+    setSites([])
+    if (!customerId) return
+    let cancelled = false
+    supabase.from('customer_sites').select('id, label, address, suburb').eq('customer_id', customerId).order('created_at').then(({ data }) => {
+      if (!cancelled && data) setSites(data)
+    })
+    return () => { cancelled = true }
+  }, [customerId])
+
+  const existing = customers.find(c => c.id === customerId)
+  const nameOf = (c: { first_name: string; last_name: string | null }) => [c.first_name, c.last_name].filter(Boolean).join(' ')
+  const backTo = cameFrom ? `/dashboard/customers/${cameFrom}` : '/dashboard/jobs'
 
   function set<K extends keyof FormState>(field: K, value: FormState[K]) {
     setForm(prev => ({ ...prev, [field]: value }))
@@ -156,7 +199,7 @@ export default function AddJobPage() {
       const { data: userData } = await getUserRow(session.user.id)
       if (!userData) throw new Error('User profile not found.')
 
-      const customer = await createCustomer({
+      const customer = existing || await createCustomer({
         business_id: userData.business_id,
         first_name: form.first_name,
         last_name: form.last_name,
@@ -170,6 +213,7 @@ export default function AddJobPage() {
       await createJob({
         business_id: userData.business_id,
         customer_id: customer.id,
+        ...(existing && siteId ? { site_id: siteId } : {}),
         installed_by: session.user.id,
         equipment_type: form.equipment_type,
         brand: form.brand,
@@ -184,7 +228,7 @@ export default function AddJobPage() {
         notes: form.notes,
       })
 
-      router.push('/dashboard/jobs')
+      router.push(backTo)
     } catch (err: any) {
       setError(err?.message || 'Something went wrong.')
     } finally {
@@ -319,7 +363,7 @@ export default function AddJobPage() {
 
   // A live summary of what has been filled in so far
   const summaryChips = [
-    { label: 'Customer', value: `${form.first_name} ${form.last_name}`.trim() || 'Not added', sub: form.phone || form.email || 'Name, phone, email' },
+    { label: 'Customer', value: (existing ? nameOf(existing) : `${form.first_name} ${form.last_name}`.trim()) || 'Not added', sub: (existing ? existing.phone || existing.email : form.phone || form.email) || 'Name, phone, email' },
     { label: 'Equipment', value: form.equipment_type ? getEquipmentLabel(form.equipment_type) : 'Not chosen', sub: form.model || 'Type and model' },
     { label: industryConfig.fields.brand.label, value: form.brand || 'Not added', sub: form.serial_number ? `Serial ${form.serial_number}` : 'Brand and serial' },
     { label: 'Install date', value: form.install_date ? formatDate(parseDateLocal(form.install_date)) : 'Not set', sub: `Service every ${form.service_interval_months || 12} months` },
@@ -351,7 +395,7 @@ export default function AddJobPage() {
             Add new job
           </h1>
           <HeaderToolbar isMobile={isMobile} items={[
-            { label: 'Back', icon: <IconArrowLeft size={15} />, onClick: () => router.push('/dashboard/jobs') },
+            { label: 'Back', icon: <IconArrowLeft size={15} />, onClick: () => router.push(backTo) },
             { label: loading ? 'Saving...' : 'Save job', icon: <AppIcon name="tick" size={15} />, tone: 'primary', submitFor: 'job-form', disabled: loading },
           ]} />
         </div>
@@ -422,6 +466,29 @@ export default function AddJobPage() {
                   </div>
 
                   <div style={{ padding: isMobile ? '14px' : '16px', display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: '14px' }}>
+                    {customers.length > 0 && (
+                      <div style={{ gridColumn: isMobile ? '1' : 'span 2' }}>
+                        <label style={labelStyle}>Customer</label>
+                        <Select style={inputStyle} value={customerId} onChange={e => setCustomerId(e.target.value)}>
+                          <option value="">New customer</option>
+                          {customers.map(c => (
+                            <option key={c.id} value={c.id}>{nameOf(c)}{c.suburb ? ` - ${c.suburb}` : ''}</option>
+                          ))}
+                        </Select>
+                      </div>
+                    )}
+                    {existing && sites.length > 0 && (
+                      <div style={{ gridColumn: isMobile ? '1' : 'span 2' }}>
+                        <label style={labelStyle}>Property</label>
+                        <Select style={inputStyle} value={siteId} onChange={e => setSiteId(e.target.value)}>
+                          <option value="">Main address</option>
+                          {sites.map(s => (
+                            <option key={s.id} value={s.id}>{[s.label, s.address, s.suburb].filter(Boolean).join(', ')}</option>
+                          ))}
+                        </Select>
+                      </div>
+                    )}
+                    {!existing && (<>
                     <div>
                       <label style={labelStyle}>First name *</label>
                       <input required style={inputStyle} value={form.first_name} onChange={e => set('first_name', e.target.value)} placeholder="James" />
@@ -450,6 +517,7 @@ export default function AddJobPage() {
                       <label style={labelStyle}>Postcode</label>
                       <input style={inputStyle} value={form.postcode} onChange={e => set('postcode', e.target.value)} placeholder="2042" />
                     </div>
+                    </>)}
                   </div>
                 </div>
 

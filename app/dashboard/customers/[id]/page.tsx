@@ -557,7 +557,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
                     { label: 'Delete', icon: <IconTrash size={15} />, tone: 'danger' as const, onClick: () => setShowDeleteConfirm(true) },
                   ]
                 : []),
-              { label: 'Add job', icon: <IconPlus size={15} />, tone: 'primary' as const, onClick: () => router.push('/dashboard/jobs') },
+              { label: 'Add job', icon: <IconPlus size={15} />, tone: 'primary' as const, onClick: () => router.push(`/dashboard/jobs/add?customer_id=${customer.id}`) },
             ]}
           />
         </div>

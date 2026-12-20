@@ -372,7 +372,7 @@ export default function SchedulePage() {
 
   const statChips = [
     {
-      label: 'Scheduled Jobs',
+      label: 'Scheduled jobs',
       value: counts.all,
       sub: 'With service tracking',
       onClick: () => setFilter('all'),
@@ -384,13 +384,13 @@ export default function SchedulePage() {
       onClick: () => setFilter('overdue'),
     },
     {
-      label: 'Due Soon',
+      label: 'Due soon',
       value: counts.due_soon,
       sub: 'Within 30 days',
       onClick: () => setFilter('due_soon'),
     },
     {
-      label: 'On Track',
+      label: 'On track',
       value: counts.good,
       sub: 'More than 30 days',
       onClick: () => setFilter('good'),
@@ -421,7 +421,7 @@ export default function SchedulePage() {
           }}
         >
           <h1 style={{ fontSize: isMobile ? '20px' : '22px', fontWeight: 900, color: TEXT, letterSpacing: '-0.04em', margin: 0 }}>
-            Schedule
+            Service schedule
           </h1>
           <HeaderToolbar isMobile={isMobile} items={[
             { label: 'Customers', icon: <AppIcon name="customers" size={15} />, onClick: () => router.push('/dashboard/customers') },

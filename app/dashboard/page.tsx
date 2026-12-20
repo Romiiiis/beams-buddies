@@ -546,10 +546,10 @@ export default function DashboardPage() {
 
   // Stat chips (row 1)
   const statChips = [
-    { label: 'Total Customers', value: stats.customers,  danger: false,              icon: <IconUsers size={13} />,       onClick: () => router.push('/dashboard/customers') },
-    { label: 'Upcoming Jobs',   value: scheduledCount,   danger: false,              icon: <IconCalendar size={13} />,    onClick: () => router.push('/dashboard/jobs') },
-    { label: 'Jobs Today',      value: bookedToday,  danger: false,              icon: <IconClock size={13} />,       onClick: () => router.push('/dashboard/calendar') },
-    { label: 'Overdue Jobs',    value: stats.overdue,    danger: stats.overdue > 0,  icon: <IconAlertCircle size={13} />, onClick: () => router.push('/dashboard/jobs?tab=overdue') },
+    { label: 'Total customers', value: stats.customers,  danger: false,              icon: <IconUsers size={13} />,       onClick: () => router.push('/dashboard/customers') },
+    { label: 'Upcoming jobs',   value: scheduledCount,   danger: false,              icon: <IconCalendar size={13} />,    onClick: () => router.push('/dashboard/jobs') },
+    { label: 'Jobs today',      value: bookedToday,  danger: false,              icon: <IconClock size={13} />,       onClick: () => router.push('/dashboard/calendar') },
+    { label: 'Overdue jobs',    value: stats.overdue,    danger: stats.overdue > 0,  icon: <IconAlertCircle size={13} />, onClick: () => router.push('/dashboard/jobs?tab=overdue') },
   ]
 
   // Metric cards (row 2)
@@ -817,9 +817,9 @@ export default function DashboardPage() {
               </div>
               <div style={{ padding: isMobile ? '12px' : '16px 18px', display: 'grid', gridTemplateColumns: isMobile ? 'repeat(2, minmax(0, 1fr))' : 'repeat(4, minmax(0, 1fr))', gap: isMobile ? '10px' : '12px' }}>
                 {([
-                  { label: 'New Job',       sub: 'Add a job for a customer',    onClick: () => router.push('/dashboard/jobs/add') },
-                  { label: 'New Invoice',   sub: 'Create and send an invoice',  onClick: () => router.push('/dashboard/invoices') },
-                  { label: 'Add Customer',  sub: 'Register a new customer',     onClick: () => router.push('/dashboard/customers') },
+                  { label: 'New job',       sub: 'Add a job for a customer',    onClick: () => router.push('/dashboard/jobs/add') },
+                  { label: 'New invoice',   sub: 'Create and send an invoice',  onClick: () => router.push('/dashboard/invoices') },
+                  { label: 'Add customer',  sub: 'Register a new customer',     onClick: () => router.push('/dashboard/customers') },
                   { label: 'Calendar',      sub: 'Plan visits for your team',   onClick: () => router.push('/dashboard/calendar') },
                 ] as { label: string; sub: string; onClick: () => void }[]).map(action => (
                   <button

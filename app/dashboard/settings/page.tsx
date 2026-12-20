@@ -713,7 +713,7 @@ export default function SettingsPage() {
                 <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: '14px' }}>
                   <div>
                     <label style={label}>Your name</label>
-                    <input style={input} value={userProfile.full_name} onChange={e => setUser('full_name', e.target.value)} placeholder="Ramiz Arib" />
+                    <input style={input} value={userProfile.full_name} onChange={e => setUser('full_name', e.target.value)} placeholder="Your full name" />
                     <p style={hint}>Shown in the bottom left of the sidebar</p>
                   </div>
 
@@ -965,7 +965,7 @@ export default function SettingsPage() {
 
                   <div>
                     <label style={label}>Account name</label>
-                    <input style={input} value={bankDetails.account_name} onChange={e => setBank('account_name', e.target.value)} placeholder="e.g. Ramiz Arib Pty Ltd" />
+                    <input style={input} value={bankDetails.account_name} onChange={e => setBank('account_name', e.target.value)} placeholder="e.g. Your Business Pty Ltd" />
                   </div>
 
                   <div>

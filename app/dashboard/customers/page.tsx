@@ -324,27 +324,27 @@ export default function CustomersPage() {
 
   const statChips = [
     {
-      label: 'Total Customers',
+      label: 'Total customers',
       trend: monthlyTrend(customers, c => c.created_at),
       value: stats.totalCustomers,
       sub: 'in your CRM',
       onClick: () => setStatusTab('all'),
     },
     {
-      label: 'Total Jobs',
+      label: 'Total jobs',
       trend: monthlyTrend(customers.flatMap((c: any) => c.jobs || []), (j: any) => j.created_at),
       value: stats.totalUnits,
       sub: 'linked to profiles',
       onClick: () => router.push('/dashboard/jobs'),
     },
     {
-      label: 'Due Soon',
+      label: 'Due soon',
       value: stats.dueSoon,
       sub: 'need attention',
       onClick: () => router.push('/dashboard/schedule?filter=due_soon'),
     },
     {
-      label: 'Review Clicks',
+      label: 'Review clicks',
       value: stats.totalReviewClicks,
       sub:
         totalPlatforms > 0
