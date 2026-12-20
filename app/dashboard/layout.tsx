@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useEffect, useState } from 'react'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { getUserRow } from '@/lib/session'
 import { BusinessContext } from '@/lib/business-context'
@@ -23,6 +23,7 @@ type BusinessData = {
 }
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+  const router = useRouter()
   const [business, setBusiness] = useState<BusinessData | null>(null)
   const [loading, setLoading] = useState(true)
   const [tick, setTick] = useState(0)
@@ -72,6 +73,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       if (planRow && (planRow as { plan?: string }).plan) setPlan((planRow as { plan: string }).plan)
       setTrialEndsAt((planRow as { trial_ends_at?: string | null } | null)?.trial_ends_at ?? null)
 
+      // A sign-up that never finished the setup pages has a business with no name, phone or logo yet (and the
+      // placeholder trade). Send that person back to answer the three setup pages, including their trade.
+      if (bizData && !String(bizData.name ?? '').trim() && !bizData.phone && !bizData.logo_url) {
+        router.replace('/auth/welcome')
+        return
+      }
+
       if (bizData) {
         const data = {
           name: bizData.name,
@@ -89,7 +97,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     }
 
     load()
-  }, [tick])
+  }, [tick, router])
 
   return (
     <BusinessContext.Provider value={{ business, loading, refresh, plan, entitlements, trialEndsAt }}>
