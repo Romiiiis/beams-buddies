@@ -1,13 +1,16 @@
 'use client'
 
 import { useLiveTick } from '@/lib/use-live'
-import React, { useEffect, useMemo, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { getUserRow } from '@/lib/session'
 import { PageSkeleton } from '@/components/Skeleton'
 import { StatStrip } from '@/components/StatStrip'
 import { HeaderToolbar } from '@/components/HeaderToolbar'
+import { AreaChart } from '@/components/AreaChart'
+import { useBusinessData } from '@/lib/business-context'
+import { CrewReportView } from './CrewReport'
 import { AppIcon, type AppIconName } from '@/components/AppIcon'
 import { Select } from '@/components/Select'
 import { DataList, PersonCell, TextCell } from '@/components/DataList'
@@ -33,7 +36,6 @@ import {
   type ReportData,
   type ReportView,
   type RevenueMetric,
-  type SeriesPoint,
 } from '@/lib/report-data'
 
 const TEAL = '#2AA198'
@@ -57,135 +59,10 @@ const RANK_STYLES: Record<number | 'rest', React.CSSProperties> = {
 
 const card: React.CSSProperties = { background: WHITE, border: `1px solid ${BORDER}`, borderRadius: 14, overflow: 'hidden', boxShadow: '0 1px 4px rgba(0,0,0,0.04)' }
 
-const VIEW_ICON: Record<ReportView, AppIconName> = { revenue: 'dollar', jobs: 'jobs', quotes: 'document', services: 'calendar-clock' }
+const VIEW_ICON: Record<ReportView | 'crew', AppIconName> = { revenue: 'dollar', jobs: 'jobs', quotes: 'document', services: 'calendar-clock', crew: 'customers' }
 const TREND_TITLE: Record<ReportView, string> = { revenue: 'Revenue trend', jobs: 'Jobs trend', quotes: 'Quote trend', services: 'Service trend' }
 const SERIES_LABEL: Record<ReportView, string> = { revenue: 'Revenue', jobs: 'Jobs added', quotes: 'Quote value', services: 'Service dates' }
 const STRIP_LINK: Record<ReportView, string> = { revenue: '/dashboard/invoices', jobs: '/dashboard/jobs', quotes: '/dashboard/quotes', services: '/dashboard/schedule' }
-
-function AreaChart({ series, maxVal, height = 240, isMobile = false, formatValue }: { series: SeriesPoint[]; maxVal: number; height?: number; isMobile?: boolean; formatValue: (v: number) => string }) {
-  const [hovered, setHovered] = useState<number | null>(null)
-  const svgRef = useRef<SVGSVGElement>(null)
-  const [svgWidth, setSvgWidth] = useState(600)
-
-  useEffect(() => {
-    function measure() {
-      if (svgRef.current) setSvgWidth(svgRef.current.getBoundingClientRect().width)
-    }
-    measure()
-    window.addEventListener('resize', measure)
-    return () => window.removeEventListener('resize', measure)
-  }, [])
-
-  // Leave room on the left for the widest value label so it is never cut off
-  const PAD_L = Math.max(isMobile ? 8 : 12, Math.ceil(formatValue(Math.round(maxVal)).length * 5.8) + 12)
-  const PAD_R = isMobile ? 8 : 12
-  const PAD_T = 28
-  const PAD_B = 34
-  const chartW = svgWidth - PAD_L - PAD_R
-  const chartH = height - PAD_T - PAD_B
-  const n = series.length
-
-  function xOf(i: number) {
-    return PAD_L + (i / Math.max(n - 1, 1)) * chartW
-  }
-  function yOf(v: number) {
-    const pct = maxVal > 0 ? v / maxVal : 0
-    return PAD_T + chartH - pct * chartH
-  }
-
-  const points = series.map((s, i) => ({ x: xOf(i), y: yOf(s.total), ...s }))
-
-  function smoothPath(pts: { x: number; y: number }[]) {
-    if (pts.length < 2) return ''
-    let d = `M ${pts[0].x} ${pts[0].y}`
-    for (let i = 1; i < pts.length; i++) {
-      const prev = pts[i - 1]
-      const curr = pts[i]
-      const cpx = (prev.x + curr.x) / 2
-      d += ` C ${cpx} ${prev.y}, ${cpx} ${curr.y}, ${curr.x} ${curr.y}`
-    }
-    return d
-  }
-
-  const linePath = smoothPath(points)
-  const areaPath = linePath ? `${linePath} L ${points[n - 1].x} ${PAD_T + chartH} L ${points[0].x} ${PAD_T + chartH} Z` : ''
-
-  // Skip repeated labels (an empty chart would otherwise read $0, $0, $1, $1, $1)
-  const yTicks = [0, 0.25, 0.5, 0.75, 1]
-    .map(f => ({ y: PAD_T + chartH - f * chartH, val: Math.round(maxVal * f) }))
-    .filter((t, i, arr) => arr.findIndex(x => x.val === t.val) === i)
-
-  // With many points, label every few; the newest point is always labelled
-  const every = Math.max(1, Math.ceil(n / (isMobile ? 6 : 14)))
-
-  return (
-    <div style={{ position: 'relative', width: '100%' }}>
-      <svg ref={svgRef} width="100%" height={height} style={{ display: 'block', overflow: 'visible' }} onMouseLeave={() => setHovered(null)}>
-        <defs>
-          <linearGradient id="reportsAreaGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={TEAL} stopOpacity="0.18" />
-            <stop offset="100%" stopColor={TEAL} stopOpacity="0.01" />
-          </linearGradient>
-        </defs>
-
-        {yTicks.map((t, i) => (
-          <g key={i}>
-            <line x1={PAD_L} x2={PAD_L + chartW} y1={t.y} y2={t.y} stroke={i === 0 ? BORDER : '#EEF2F7'} strokeWidth={i === 0 ? 1 : 0.8} strokeDasharray={i === 0 ? '0' : '4 3'} />
-            <text x={PAD_L - 6} y={t.y + 3.5} textAnchor="end" fontSize="9" fontWeight="700" fill={TEXT3} fontFamily={FONT}>
-              {formatValue(t.val)}
-            </text>
-          </g>
-        ))}
-
-        {points.map((p, i) => (
-          <line key={`vl-${i}`} x1={p.x} x2={p.x} y1={PAD_T} y2={PAD_T + chartH} stroke={hovered === i ? '#CBD5E1' : 'transparent'} strokeWidth="1" strokeDasharray="3 2" />
-        ))}
-
-        {areaPath && <path d={areaPath} fill="url(#reportsAreaGrad)" />}
-        {linePath && <path d={linePath} fill="none" stroke={TEAL} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />}
-
-        {points.map((p, i) => (
-          <g key={`dot-${i}`}>
-            {(n <= 40 || hovered === i) && (
-              <circle cx={p.x} cy={p.y} r={hovered === i ? 5 : n > 20 ? 2.5 : 3.5} fill={hovered === i ? TEAL : WHITE} stroke={TEAL} strokeWidth={hovered === i ? 2.5 : 1.8} style={{ transition: 'r 0.15s, fill 0.15s' }} />
-            )}
-            <rect x={p.x - chartW / n / 2} y={PAD_T} width={chartW / n} height={chartH} fill="transparent" style={{ cursor: 'crosshair' }} onMouseEnter={() => setHovered(i)} />
-          </g>
-        ))}
-
-        {points.map((p, i) =>
-          (n - 1 - i) % every === 0 ? (
-            <text key={`xl-${i}`} x={p.x} y={PAD_T + chartH + 20} textAnchor="middle" fontSize="10" fontWeight="700" fill={hovered === i ? TEXT : TEXT3} fontFamily={FONT}>
-              {p.label}
-            </text>
-          ) : null
-        )}
-
-        {hovered !== null &&
-          (() => {
-            const p = points[hovered]
-            const tw = 104
-            const th = 38
-            let tx = p.x - tw / 2
-            if (tx < PAD_L) tx = PAD_L
-            if (tx + tw > PAD_L + chartW) tx = PAD_L + chartW - tw
-            const ty = Math.max(PAD_T - 2, p.y - th - 10)
-            return (
-              <g style={{ pointerEvents: 'none' }}>
-                <rect x={tx} y={ty} width={tw} height={th} rx="8" fill={TEXT} />
-                <text x={tx + tw / 2} y={ty + 13} textAnchor="middle" fontSize="9" fontWeight="700" fill="#94A3B8" fontFamily={FONT}>
-                  {p.tip}
-                </text>
-                <text x={tx + tw / 2} y={ty + 27} textAnchor="middle" fontSize="12" fontWeight="900" fill={WHITE} fontFamily={FONT}>
-                  {formatValue(p.total)}
-                </text>
-              </g>
-            )
-          })()}
-      </svg>
-    </div>
-  )
-}
 
 export default function ReportsPage() {
   const router = useRouter()
@@ -193,7 +70,14 @@ export default function ReportsPage() {
   const [loading, setLoading] = useState(true)
   const [bizId, setBizId] = useState('')
   const [data, setData] = useState<ReportData>({ invoices: [], quotes: [], jobs: [], customers: [] })
-  const [view, setView] = useState<ReportView>('revenue')
+  const { entitlements, loading: planLoading } = useBusinessData()
+  // Until the plan has loaded every feature shows as on, so wait rather than flash a tab that then disappears
+  const crewOn = !planLoading && entitlements.has('reporting_crew')
+  const [pick, setPick] = useState<ReportView | 'crew'>('revenue')
+  // The Crew report is only offered on plans that include it. The other four reports behave as before
+  const choice = pick === 'crew' && !crewOn ? 'revenue' : pick
+  const showCrew = choice === 'crew'
+  const view: ReportView = choice === 'crew' ? 'revenue' : choice
   const [period, setPeriod] = useState<Period>('6m')
   const [metric, setMetric] = useState<RevenueMetric>('invoiced')
   const [owingTab, setOwingTab] = useState('all')
@@ -259,7 +143,7 @@ export default function ReportsPage() {
   // Fetch line items for the dates being looked at, once, and again only if the period reaches further back
   const needFrom = win.start.getTime()
   useEffect(() => {
-    if (loading || !bizId || (view !== 'revenue' && view !== 'quotes')) return
+    if (loading || !bizId || showCrew || (view !== 'revenue' && view !== 'quotes')) return
     if (linesFrom !== null && linesFrom <= needFrom) return
     let cancelled = false
     const since = new Date(needFrom).toISOString()
@@ -278,7 +162,7 @@ export default function ReportsPage() {
     return () => {
       cancelled = true
     }
-  }, [loading, bizId, view, needFrom, linesFrom])
+  }, [loading, bizId, view, showCrew, needFrom, linesFrom])
 
   const linesReady = linesFrom !== null && linesFrom <= needFrom
   const rankings = useMemo(() => rankingsFor(view, metric, data, win, now, linesReady ? lines : null), [view, metric, data, win, now, lines, linesReady])
@@ -380,8 +264,8 @@ export default function ReportsPage() {
           {/* One pair of controls drives everything below: the four figures, the chart and both rankings */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
             <div className="jb-chips" role="group" aria-label="Report">
-              {VIEWS.map(v => (
-                <button key={v.value} type="button" className="jb-chip" aria-pressed={view === v.value} onClick={() => setView(v.value)}>
+              {[...VIEWS, ...(crewOn ? [{ value: 'crew' as const, label: 'Crew' }] : [])].map(v => (
+                <button key={v.value} type="button" className="jb-chip" aria-pressed={choice === v.value} onClick={() => setPick(v.value)}>
                   {!isMobile && <AppIcon name={VIEW_ICON[v.value]} size={16} />}
                   {v.label}
                 </button>
@@ -394,6 +278,10 @@ export default function ReportsPage() {
             </Select>
           </div>
 
+          {showCrew ? (
+            <CrewReportView bizId={bizId} win={win} buckets={buckets} words={words} isMobile={isMobile} now={now} />
+          ) : (
+            <>
           <StatStrip items={stripItems} isMobile={isMobile} variant="full" />
 
           <div style={card}>
@@ -470,6 +358,8 @@ export default function ReportsPage() {
                 </button>
               )}
               <div style={{ fontSize: 12, color: TEXT3, lineHeight: 1.5, marginTop: -6 }}>Counts invoices that are sent or overdue and not fully paid. An invoice with no due date counts as not due yet. This list is as of today and does not change with the period.</div>
+            </>
+          )}
             </>
           )}
         </div>
