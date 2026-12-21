@@ -1,6 +1,5 @@
 import { createHash } from 'crypto'
 import { NextResponse } from 'next/server'
-import { EMAIL_STYLE } from '@/lib/automation-email'
 import { SITE_URL } from '@/lib/booking-token'
 import { renderEmail, renderText, type EmailContent } from '@/lib/email-theme'
 import { serviceClient } from '@/lib/push-server'
@@ -40,11 +39,11 @@ export async function POST(request: Request) {
     signoff: 'Jobyra',
     footer: 'You are getting this because a password reset was requested for this address.',
   }
-  const sender = { name: 'Jobyra', logoUrl: `${SITE_URL}/jobyra-logo.png` }
+  const sender = { name: 'Jobyra' }
   const sent = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: 'Jobyra <accounts@mail.jobyra.app>', to: [email], subject: c.subject, html: renderEmail(EMAIL_STYLE, c, sender), text: renderText(c, sender) }),
+    body: JSON.stringify({ from: 'Jobyra <accounts@mail.jobyra.app>', to: [email], subject: c.subject, html: renderEmail('letter', c, sender), text: renderText(c, sender) }),
   }).catch(() => null)
   if (!sent?.ok) {
     await db.from('password_reset_requests').delete().eq('email_hash', hash)

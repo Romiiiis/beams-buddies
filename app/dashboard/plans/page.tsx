@@ -6,6 +6,7 @@ import { CUSTOM_SIZE, PLAN_INFO, SIZES, planMonthly, planWas, type PlanId } from
 import { useBusinessData } from '@/lib/business-context'
 import { trialState } from '@/lib/trial'
 import { Select } from '@/components/Select'
+import { SubscriptionCard } from '@/components/SubscriptionCard'
 import { BTN, FONT, LABEL, LINE, TEAL, TEAL_DARK, TEXT, TEXT2, TEXT3, WHITE, useIsPhone } from '@/components/forms'
 
 // The pricing page from the website, inside the CRM: every plan with everything it includes, then the full comparison.
@@ -67,6 +68,7 @@ export default function PlansPage() {
         <h1 style={{ fontSize: isPhone ? 20 : 22, fontWeight: 900, color: TEXT, letterSpacing: '-0.04em', margin: 0 }}>Plans</h1>
       </div>
       <div style={{ padding: isPhone ? 12 : '20px 24px', paddingBottom: isPhone ? 'calc(90px + env(safe-area-inset-bottom))' : 48, display: 'grid', gap: 18, maxWidth: 1120 }}>
+        <SubscriptionCard />
         <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'flex-end' }}>
           <div style={{ minWidth: 200, flex: isPhone ? '1 1 100%' : '0 0 240px' }}>
             <label style={LABEL} htmlFor="plan-size">Team size</label>
