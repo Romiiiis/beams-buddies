@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
 import { SITE_URL } from '@/lib/booking-token'
 import { stripeApi, stripeConfigured } from '@/lib/stripe'
+import { billingRow } from '@/lib/billing-server'
 import { ADDONS, CUSTOM_SIZE, PLAN_NAMES, SIZES, addonMonthly, isAddonId, isPlanId, planMonthly } from '@/lib/plan-pricing'
 
 // A signed-in business owner pays for a plan (and add-ons) with Stripe Checkout, as a subscription.
@@ -56,7 +57,12 @@ export async function POST(request: Request) {
   addons.forEach((a, i) => { params = { ...params, ...line(ADDONS.find(x => x.id === a)!.name, addonMonthly(a as any, plan, annual), i + 1) } })
 
   // The line items above are already flat keys, so send them straight to Stripe
+  const db = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } })
+  const known = await billingRow(db, userRow.business_id)
+  if (known?.stripe_customer_id) params.customer = known.stripe_customer_id
   const res = await stripeApi<any>('POST', '/checkout/sessions', params)
   if (!res.ok || !res.data?.url) return json({ error: 'stripe', message: res.data?.error?.message || 'Checkout could not start. Please try again.' }, 502)
+  const { error: saveError } = await db.from('business_billing').upsert({ business_id: userRow.business_id, pending_session_id: res.data.id, pending_at: new Date().toISOString() })
+  if (saveError) return json({ error: 'failed', message: 'Checkout could not start. Please try again.' }, 500)
   return json({ ok: true, url: res.data.url })
 }

@@ -12,7 +12,7 @@ function flatten(value: unknown, prefix: string, out: [string, string][]) {
 
 export const stripeConfigured = () => !!process.env.STRIPE_SECRET_KEY
 
-export async function stripeApi<T = any>(method: 'GET' | 'POST', path: string, params?: Record<string, unknown>, account?: string): Promise<{ ok: boolean; data: T; status: number }> {
+export async function stripeApi<T = any>(method: 'GET' | 'POST' | 'DELETE', path: string, params?: Record<string, unknown>, account?: string): Promise<{ ok: boolean; data: T; status: number }> {
   const key = process.env.STRIPE_SECRET_KEY || ''
   const pairs: [string, string][] = []
   if (params) flatten(params, '', pairs)

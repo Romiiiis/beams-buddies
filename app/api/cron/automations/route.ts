@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
 import { overdueContent, publicInvoiceUrl, publicQuoteUrl, quoteContent, renderAutomation, reviewContent, senderFrom, serviceContent, visitContent } from '@/lib/automation-email'
 import { applyCopy, type EmailCopy } from '@/lib/email-copy'
+import { syncBilling } from '@/lib/billing-server'
 import { bookingUrl } from '@/lib/booking-token'
 import { nextServiceDate, toYMD } from '@/lib/service'
 import { buildEntitlements, type Entitlement, type FeatureKey } from '@/lib/entitlements'
@@ -41,6 +42,10 @@ export async function GET(request: Request) {
   }
 
   const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL ?? '', serviceKey, { auth: { persistSession: false, autoRefreshToken: false } })
+
+  // Catch up on subscriptions first, so a lapsed account sends nothing today
+  const { data: subscribers } = await db.from('business_billing').select('business_id')
+  for (const s of subscribers || []) await syncBilling(db, s.business_id, true).catch(() => null)
 
   const { data: enabledRows } = await db.from('automation_settings').select('business_id, kind, days, subject, intro, closing').eq('enabled', true)
   // Owner-level pause: businesses with auto_reminders_enabled = false are manual only, whatever

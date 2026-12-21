@@ -74,12 +74,11 @@ export default function LoginPage() {
     e.preventDefault()
     setLoading(true)
     setError('')
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: `${window.location.origin}/reset-password`,
-    })
+    const res = await fetch('/api/auth/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email.trim() }) }).catch(() => null)
     setLoading(false)
-    if (error) {
-      setError(error.message)
+    if (!res?.ok) {
+      const out = await res?.json().catch(() => null)
+      setError(out?.message || 'The email could not be sent. Please try again.')
       return
     }
     // Same message whether or not the email has an account, so accounts can't be probed

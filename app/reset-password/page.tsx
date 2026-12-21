@@ -16,7 +16,13 @@ export default function ResetPasswordPage() {
   const [error, setError] = useState('')
   const [done, setDone] = useState(false)
 
+  // The code from our email. It is only used up when the new password is saved, so mail scanners
+  // that open links cannot spend it.
+  const [token, setToken] = useState<string | null>(null)
+
   useEffect(() => {
+    const fromEmail = new URLSearchParams(window.location.search).get('token_hash')
+    if (fromEmail) { setToken(fromEmail); setReady('ok'); return }
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'PASSWORD_RECOVERY' || session) setReady('ok')
     })
@@ -34,6 +40,12 @@ export default function ResetPasswordPage() {
     if (password.length < 8) return setError('Use at least 8 characters.')
     if (password !== confirm) return setError('The two passwords don’t match.')
     setLoading(true)
+    if (token) {
+      const { error: linkError } = await supabase.auth.verifyOtp({ token_hash: token, type: 'recovery' })
+      if (linkError) { setLoading(false); return setReady('expired') }
+      setToken(null)
+      window.history.replaceState(null, '', window.location.pathname)
+    }
     const { error } = await supabase.auth.updateUser({ password })
     setLoading(false)
     if (error) return setError(error.message)

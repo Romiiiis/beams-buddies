@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { getUserRow } from '@/lib/session'
@@ -9,6 +9,8 @@ import { buildEntitlements, type Entitlement, type Entitlements } from '@/lib/en
 import { Sidebar } from '@/components/Sidebar'
 import { TourProvider } from '@/components/Tour'
 import { TrialBar } from '@/components/TrialBar'
+import { AccountLocked, PaymentFailedBar } from '@/components/AccountLocked'
+import { trialState } from '@/lib/trial'
 
 const CACHE_KEY = 'jobyra_business'
 
@@ -32,7 +34,24 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [trialEndsAt, setTrialEndsAt] = useState<string | null>(null)
   const [entitlements, setEntitlements] = useState<Entitlements>(() => buildEntitlements(null))
 
-  function refresh() { setTick(t => t + 1) }
+  const [planStatus, setPlanStatus] = useState('active')
+  const [owner, setOwner] = useState(false)
+  const [payUrl, setPayUrl] = useState<string | null>(null)
+
+  // Stays the same between draws, so the checkout page does not confirm a payment twice
+  const refresh = useCallback(() => setTick(t => t + 1), [])
+
+  // Once per visit: catch up with Stripe (paid without coming back, cancelled, card failed)
+  useEffect(() => {
+    ;(async () => {
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session) return
+      const res = await fetch('/api/billing/status', { method: 'POST', headers: { Authorization: `Bearer ${session.access_token}` } }).catch(() => null)
+      const out = res?.ok ? await res.json().catch(() => null) : null
+      if (out?.payUrl) setPayUrl(out.payUrl)
+      if (out?.changed) refresh()
+    })()
+  }, [refresh])
 
   // The menu is drawn once here (not by each page), so it never flickers when you change pages
   const pathname = usePathname() || '/dashboard'
@@ -70,8 +89,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       // What the plan includes. If the plan tables are not installed yet, everything shows as on.
       const { data: ent, error: entError } = await supabase.rpc('business_entitlements', { p_business: userData.business_id })
       setEntitlements(buildEntitlements(entError ? null : (ent as Entitlement[] | null)))
-      const { data: planRow } = await supabase.from('businesses').select('plan, trial_ends_at, team_band').eq('id', userData.business_id).maybeSingle()
+      const { data: planRow } = await supabase.from('businesses').select('plan, plan_status, trial_ends_at, team_band').eq('id', userData.business_id).maybeSingle()
       if (planRow && (planRow as { plan?: string }).plan) setPlan((planRow as { plan: string }).plan)
+      setPlanStatus((planRow as { plan_status?: string } | null)?.plan_status ?? 'active')
+      const { data: isOwner } = await supabase.rpc('is_platform_admin')
+      setOwner(isOwner === true)
       setTeamBand((planRow as { team_band?: string | null } | null)?.team_band ?? null)
       setTrialEndsAt((planRow as { trial_ends_at?: string | null } | null)?.trial_ends_at ?? null)
 
@@ -101,12 +123,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     load()
   }, [tick, router])
 
+  // Jobyra's own account is never locked. Choosing and paying for a plan always stays open.
+  const trialOver = trialState(trialEndsAt).ended
+  const locked = !owner && (planStatus === 'cancelled' || trialOver) && active !== '/dashboard/plans' && active !== '/dashboard/checkout'
+
   return (
     <BusinessContext.Provider value={{ business, loading, refresh, plan, teamBand, entitlements, trialEndsAt }}>
       <TourProvider>
       <div style={{ display: 'flex', minHeight: '100vh', background: '#FAFAFA' }}>
         <Sidebar active={active} />
-        <div className="jb-route"><TrialBar />{children}</div>
+        <div className="jb-route"><TrialBar />{planStatus === 'past_due' && <PaymentFailedBar payUrl={payUrl} />}{locked ? <AccountLocked trialOver={trialOver} payUrl={payUrl} /> : children}</div>
       </div>
       </TourProvider>
     </BusinessContext.Provider>

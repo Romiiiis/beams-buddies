@@ -80,7 +80,7 @@ export function TrialBar() {
           <div onClick={e => e.stopPropagation()} style={{ width: 'min(860px, 100%)', maxHeight: '90vh', overflow: 'auto', background: '#fff', borderRadius: 16, padding: 22 }}>
             <div style={{ fontSize: 19, fontWeight: 800, color: '#0B1220' }}>What each plan includes</div>
             <div style={{ fontSize: 13.5, color: '#64748B', margin: '4px 0 14px', lineHeight: 1.5 }}>
-              {trial.onTrial ? 'During your trial everything is switched on so you can try it all. After the trial you keep the plan you choose.' : 'Your trial has ended, so you are on Starter. Contact Jobyra to move to Pro or Business.'}
+              {trial.onTrial ? 'During your trial everything is switched on so you can try it all. When it ends, choose a plan to keep using Jobyra.' : 'Your trial has ended. Choose a plan to keep using Jobyra.'}
             </div>
             <div className="plan-grid-mini" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 12 }}>
               {PLANS.map(p => (

@@ -164,7 +164,7 @@ export function AuthShell({ title, subtitle, children, footer }: { title: string
             <>
               By continuing to use Jobyra, you agree to our
               <br />
-              <b>Terms of Service</b> and <b>Privacy Policy</b>
+              <a href="/terms" target="_blank" style={{ color: 'inherit' }}><b>Terms of Service</b></a> and <a href="/privacy" target="_blank" style={{ color: 'inherit' }}><b>Privacy Policy</b></a>
             </>
           )}
         </div>

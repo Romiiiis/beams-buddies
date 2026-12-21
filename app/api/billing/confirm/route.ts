@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
 import { stripeApi, stripeConfigured } from '@/lib/stripe'
-import { SIZES, isAddonId, isPlanId } from '@/lib/plan-pricing'
+import { activateSession } from '@/lib/billing-server'
 
 // The customer comes back from Stripe with a session id. We ask Stripe whether it was paid and, if so, switch the
 // plan and add-ons on straight away. Safe to run twice. Only the business the session was made for can confirm it.
@@ -27,21 +27,10 @@ export async function POST(request: Request) {
   const r = await stripeApi<any>('GET', `/checkout/sessions/${sessionId}`)
   if (!r.ok) return json({ error: 'stripe', message: 'We could not check that payment. Please try again.' }, 502)
   const s = r.data
-  if (s.metadata?.business_id !== userRow.business_id) return json({ error: 'forbidden', message: 'That payment belongs to another business.' }, 403)
-  if (s.status !== 'complete' || s.payment_status !== 'paid') return json({ ok: true, paid: false })
-
-  const plan = String(s.metadata?.plan || '')
-  const size = Number(s.metadata?.size)
-  const billing = s.metadata?.billing === 'annual' ? 'annual' : 'monthly'
-  const addons = String(s.metadata?.addons || '').split(',').filter(Boolean)
-  if (!isPlanId(plan) || !SIZES[size] || !addons.every(isAddonId)) return json({ error: 'bad_session', message: 'That payment could not be matched to a plan.' }, 422)
-
   const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
-  const { error } = await db.from('businesses').update({ plan, team_band: SIZES[size].band, billing_interval: billing, plan_status: 'active', trial_ends_at: null }).eq('id', userRow.business_id)
-  if (error) return json({ error: 'failed', message: 'Your payment went through but the plan did not switch on. Please contact Jobyra.' }, 500)
-  for (const addon of addons) {
-    const { data: have } = await db.from('business_addons').select('id').eq('business_id', userRow.business_id).eq('addon', addon).eq('status', 'active').limit(1)
-    if (!have?.length) await db.from('business_addons').insert({ business_id: userRow.business_id, addon, status: 'active', source: 'stripe', note: 'Paid by card (Stripe)' })
-  }
-  return json({ ok: true, paid: true, plan })
+  const result = await activateSession(db, userRow.business_id, s)
+  if (result === 'unpaid') return json({ ok: true, paid: false })
+  if (result === 'bad') return json({ error: 'bad_session', message: 'That payment could not be matched to a plan.' }, 422)
+  if (result === 'failed') return json({ error: 'failed', message: 'Your payment went through but the plan did not switch on yet. It will be checked again shortly.' }, 500)
+  return json({ ok: true, paid: true, plan: String(s.metadata?.plan || '') })
 }
