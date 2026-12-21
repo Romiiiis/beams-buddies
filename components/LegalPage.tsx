@@ -2,7 +2,7 @@ import React from 'react'
 import Link from 'next/link'
 
 /** Fill in an address that can receive mail and it appears on both legal pages. */
-export const SUPPORT_EMAIL = ''
+export const SUPPORT_EMAIL = 'hello@beamsmarketing.com.au'
 
 export type LegalSection = { title: string; text: string[] }
 
