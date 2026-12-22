@@ -1,7 +1,7 @@
 # Jobuls auth emails
 
 Paste each file into Supabase: Authentication > Emails > Templates (project Jobuls Sydney).
-Set the sender first under Authentication > Emails > SMTP Settings (Resend, sender no-reply@mail.jobyra.app, name Jobuls).
+Set the sender first under Authentication > Emails > SMTP Settings (Resend, sender no-reply@mail.jobuls.app, name Jobuls).
 
 | Template in Supabase | File | Subject line |
 |---|---|---|
