@@ -19,6 +19,7 @@ import {
 import { dayIn, daysUntilService, nextServiceDate, parseDateLocal, businessToday } from '@/lib/service'
 import { termsText } from '@/lib/format'
 import { isTaxInvoice } from '@/lib/tax-invoice'
+import { APP_URL } from '@/lib/brand'
 
 /** The look every automation email uses. Change this one value to restyle them all. */
 export const EMAIL_STYLE: EmailStyleId = 'split'
@@ -26,7 +27,7 @@ export const EMAIL_STYLE: EmailStyleId = 'split'
 const DAY = 86400000
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-const siteUrl = () => (process.env.NEXT_PUBLIC_SITE_URL || 'https://jobyra.app').replace(/\/$/, '')
+const siteUrl = () => APP_URL
 
 export function publicQuoteUrl(token: unknown): string | undefined {
   const value = clean(token)

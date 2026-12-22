@@ -66,7 +66,7 @@ type Props = {
   onChange: (area: PixelCrop | null, round: boolean) => void
 }
 
-/** Logo adjuster: free move and zoom, choice of shape, and a live preview of how it will look in Jobyra. */
+/** Logo adjuster: free move and zoom, choice of shape, and a live preview of how it will look in Jobuls. */
 export function LogoEditor({ image, businessName, personName, onChange }: Props) {
   const [shape, setShape] = useState<Shape>('original')
   const [crop, setCrop] = useState({ x: 0, y: 0 })

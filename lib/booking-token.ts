@@ -1,12 +1,13 @@
 // Signed "book your service" links. The link carries the job id plus a signature only the server can make, so a
 // customer can only ever book their own job and nobody can guess another one. Server-side only.
 import { createHmac, timingSafeEqual } from 'crypto'
+import { APP_URL } from '@/lib/brand'
 
 const secret = () => process.env.BOOKING_SECRET || process.env.CRON_SECRET || ''
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const sig = (jobId: string) => createHmac('sha256', secret()).update(`book:${jobId}`).digest('base64url').slice(0, 24)
 
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://jobyra.app').replace(/\/$/, '')
+export const SITE_URL = APP_URL
 
 export function bookingUrl(jobId: string): string | undefined {
   if (!secret() || !UUID.test(jobId)) return undefined

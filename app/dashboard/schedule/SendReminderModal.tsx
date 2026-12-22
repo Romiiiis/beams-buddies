@@ -80,7 +80,7 @@ export function SendReminderModal({ job, sender, isMobile, onClose, onSent, from
       }
       setError(body.message || 'The email could not be sent. Please try again.')
     } catch {
-      setError('Could not reach Jobyra. Check your connection and try again.')
+      setError('Could not reach Jobuls. Check your connection and try again.')
     } finally {
       setSending(false)
     }

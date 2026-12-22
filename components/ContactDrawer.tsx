@@ -192,7 +192,7 @@ export function ContactDrawer({ customer, jobType, isOpen, onClose, isMobile, pr
         setEmailSent(true)
       }
     } catch {
-      setEmailError('Could not reach Jobyra. Check your connection and try again.')
+      setEmailError('Could not reach Jobuls. Check your connection and try again.')
     } finally {
       setSending(false)
     }

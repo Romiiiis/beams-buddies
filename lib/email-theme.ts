@@ -5,6 +5,8 @@
 // fonts, so it holds up in Gmail, Outlook and phone mail apps.
 // This file has no imports on purpose, so it also runs in plain Node for previews and tests.
 
+import { APP_URL } from '@/lib/brand'
+
 export type EmailKind = 'service' | 'overdue' | 'quote' | 'review' | 'visit'
 /** Every kind of message the app can send. The two after 'visit' are one-off messages about a booked visit. */
 export type MailKind = EmailKind | 'on_the_way' | 'moved' | 'invoice' | 'custom'
@@ -991,7 +993,7 @@ export function sampleContent(kind: EmailKind, s: EmailSender, today: Date = new
         { description: 'Refrigerant top-up', qty: 1, unit: 60 },
       ]
   if (kind === 'service') {
-    return buildService({ first: 'Sophie', what, word: trade?.word, why: trade?.why, due: day(14), days: 14, address: '14 Marlow Street, Parramatta', location: trade ? '' : 'Living room', bookUrl: 'https://jobyra.app/book/preview' }, s)
+    return buildService({ first: 'Sophie', what, word: trade?.word, why: trade?.why, due: day(14), days: 14, address: '14 Marlow Street, Parramatta', location: trade ? '' : 'Living room', bookUrl: `${APP_URL}/book/preview` }, s)
   }
   if (kind === 'overdue') {
     return buildOverdue(

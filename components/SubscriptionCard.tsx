@@ -39,14 +39,14 @@ export function SubscriptionCard() {
     <section aria-label="Your subscription" style={{ background: WHITE, border: `1px solid ${LINE}`, borderRadius: 16, padding: '16px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, flexWrap: 'wrap', fontFamily: FONT }}>
       <div>
         <div style={{ fontSize: 16, fontWeight: 900, color: TEXT }}>Your subscription</div>
-        <div style={{ fontSize: 14, color: TEXT2, marginTop: 3 }}>{state.cancelling ? `Cancelled. You can keep using Jobyra until ${day(state.endsAt)}.` : `Renews on ${day(state.endsAt)}.`}</div>
+        <div style={{ fontSize: 14, color: TEXT2, marginTop: 3 }}>{state.cancelling ? `Cancelled. You can keep using Jobuls until ${day(state.endsAt)}.` : `Renews on ${day(state.endsAt)}.`}</div>
         {err && <div role="alert" style={{ fontSize: 13.5, color: RED, marginTop: 6, fontWeight: 700 }}>{err}</div>}
       </div>
       {state.cancelling
         ? <button type="button" disabled={busy} onClick={() => change(true)} style={{ ...BTN.primary, ...(busy ? BTN.disabled : {}) }}>{busy ? 'Working...' : 'Keep my plan'}</button>
         : <button type="button" onClick={() => setConfirming(true)} style={BTN.secondary}>Cancel subscription</button>}
       {confirming && (
-        <ConfirmDialog title="Cancel your subscription?" message={`You will not be charged again. You can keep using Jobyra until ${day(state.endsAt)}, then the account is locked. Your records are kept.`} confirmLabel="Cancel subscription" busyLabel="Cancelling..." busy={busy} onConfirm={() => change(false)} onCancel={() => setConfirming(false)} />
+        <ConfirmDialog title="Cancel your subscription?" message={`You will not be charged again. You can keep using Jobuls until ${day(state.endsAt)}, then the account is locked. Your records are kept.`} confirmLabel="Cancel subscription" busyLabel="Cancelling..." busy={busy} onConfirm={() => change(false)} onCancel={() => setConfirming(false)} />
       )}
     </section>
   )

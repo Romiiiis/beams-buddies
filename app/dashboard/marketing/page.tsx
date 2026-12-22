@@ -569,7 +569,7 @@ export default function MarketingPage() {
                           </div>
                         ) : (
                           <div style={{ fontSize: 13, color: TEXT3, lineHeight: 1.5, border: `1px solid ${BORDER}`, borderRadius: 12, padding: '12px 14px', background: WHITE }}>
-                            The wording of this message was not kept. Jobyra started keeping copies recently, and it clears copies after 90 days.
+                            The wording of this message was not kept. Jobuls started keeping copies recently, and it clears copies after 90 days.
                           </div>
                         )}
                       </div>

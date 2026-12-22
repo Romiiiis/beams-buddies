@@ -11,7 +11,7 @@ import { ADDONS, CUSTOM_SIZE, PLAN_NAMES, SIZES, addonMonthly, isAddonId, isPlan
 const json = (body: Record<string, unknown>, status = 200) => NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
 
 export async function POST(request: Request) {
-  if (!stripeConfigured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) return json({ error: 'not_configured', message: 'Paying for a plan is not switched on yet. Please contact Jobyra and we will set you up.' }, 503)
+  if (!stripeConfigured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) return json({ error: 'not_configured', message: 'Paying for a plan is not switched on yet. Please contact Jobuls and we will set you up.' }, 503)
   const token = request.headers.get('authorization')?.replace(/^Bearer\s+/i, '')
   if (!token) return json({ error: 'unauthorized', message: 'Please sign in again.' }, 401)
 
@@ -56,7 +56,7 @@ export async function POST(request: Request) {
     'metadata[addons]': addons.join(','),
     'subscription_data[metadata][business_id]': userRow.business_id,
   }
-  params = { ...params, ...line(`Jobyra ${PLAN_NAMES[plan]} (${SIZES[size].label})`, planMonthly(plan, size, annual), 0) }
+  params = { ...params, ...line(`Jobuls ${PLAN_NAMES[plan]} (${SIZES[size].label})`, planMonthly(plan, size, annual), 0) }
   addons.forEach((a, i) => { params = { ...params, ...line(ADDONS.find(x => x.id === a)!.name, addonMonthly(a as any, plan, annual), i + 1) } })
 
   // The line items above are already flat keys, so send them straight to Stripe

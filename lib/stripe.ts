@@ -1,7 +1,7 @@
 import crypto from 'crypto'
 
 // A small Stripe client over plain fetch (no SDK): Stripe's API takes form-encoded bodies with bracketed keys.
-// STRIPE_SECRET_KEY is the platform (Jobyra) key; businesses are connected accounts we act on with Stripe-Account.
+// STRIPE_SECRET_KEY is the platform (Jobuls) key; businesses are connected accounts we act on with Stripe-Account.
 
 function flatten(value: unknown, prefix: string, out: [string, string][]) {
   if (value === undefined || value === null) return

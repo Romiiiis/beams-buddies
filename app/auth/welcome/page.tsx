@@ -89,7 +89,7 @@ export default function WelcomePage() {
           <div><label style={lab}>Website (optional)</label><input style={field} value={a.website} onChange={set('website')} inputMode="url" placeholder="www.yourbusiness.com.au" /></div>
         </>}
         {error && <div className="auth-msg err" role="alert">{error}</div>}
-        <button type="submit" className="auth-btn" disabled={!valid || busy}>{busy ? 'Setting up your account…' : step === 2 ? 'Open Jobyra' : 'Continue'}</button>
+        <button type="submit" className="auth-btn" disabled={!valid || busy}>{busy ? 'Setting up your account…' : step === 2 ? 'Open Jobuls' : 'Continue'}</button>
         {step > 0 && <button type="button" className="auth-btn alt" onClick={() => { setStep(step - 1); setError('') }}>Back</button>}
       </form>
     </AuthShell>

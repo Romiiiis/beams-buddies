@@ -752,7 +752,7 @@ export default function SettingsPage() {
                   <div style={{ marginTop: '18px' }}>
                     <label style={label}>{faceIdLabel() === 'Face ID' ? 'Face ID' : 'Fingerprint or face unlock'} on this phone</label>
                     <button type="button" disabled={fidBusy} onClick={toggleFid} style={{ ...BTN.secondary, ...(fidBusy ? BTN.disabled : {}) }}>{fid.on ? 'Turn off' : 'Turn on'}</button>
-                    <p style={hint}>{fid.on ? 'On. Opening Jobyra on this phone asks for it first. It only applies to this phone.' : 'Off. Turn it on so opening Jobyra on this phone asks for it first.'}</p>
+                    <p style={hint}>{fid.on ? 'On. Opening Jobuls on this phone asks for it first. It only applies to this phone.' : 'Off. Turn it on so opening Jobuls on this phone asks for it first.'}</p>
                   </div>
                 )}
 
@@ -773,7 +773,7 @@ export default function SettingsPage() {
                   <div>
                     <label style={label}>Business name</label>
                     <input style={input} value={business.name} onChange={e => setBiz('name', e.target.value)} placeholder="Your business name" />
-                    <p style={hint}>Shown as subtitle under Jobyra in the sidebar</p>
+                    <p style={hint}>Shown as subtitle under Jobuls in the sidebar</p>
                   </div>
 
                   <div>

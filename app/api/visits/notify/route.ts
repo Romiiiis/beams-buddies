@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server'
 import { renderEmail, renderText, type EmailContent } from '@/lib/email-theme'
 import { EMAIL_STYLE, emailLogoUrl, formatPhone } from '@/lib/automation-email'
 import { customerName, durationLabel, mapsUrl, minutesBetween, visitAddress, VISIT_KINDS } from '@/lib/schedule'
+import { SEND_DOMAIN } from '@/lib/brand'
 
 // Emails a technician the details of a visit they have been given.
 //
@@ -11,7 +12,7 @@ import { customerName, durationLabel, mapsUrl, minutesBetween, visitAddress, VIS
 // The date and time text comes from the browser (the server does not know the business's timezone) and is
 // escaped before it goes into the email.
 
-const DEFAULT_SEND_DOMAIN = 'mail.jobyra.app'
+const DEFAULT_SEND_DOMAIN = SEND_DOMAIN
 const DOMAIN = /^(?!-)[a-z0-9-]+(\.[a-z0-9-]+)+$/i
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const EMAIL = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/
@@ -21,7 +22,7 @@ function json(body: Record<string, unknown>, status: number) {
 }
 
 function safeName(name: string) {
-  return name.replace(/[\r\n<>"\\]/g, '').trim().slice(0, 80) || 'Jobyra'
+  return name.replace(/[\r\n<>"\\]/g, '').trim().slice(0, 80) || 'Jobuls'
 }
 
 const label = (v: unknown, max: number) => String(v ?? '').replace(/[\r\n]+/g, ' ').trim().slice(0, max)
@@ -109,7 +110,7 @@ export async function POST(request: Request) {
     closing: ['It is also on your phone calendar if you have added your calendar link.'],
     button: address ? { text: 'Get directions', href: mapsUrl(address) } : undefined,
     signoff: 'Thanks,',
-    footer: `You are getting this because ${bizName || 'your employer'} gave you a job on Jobyra.`,
+    footer: `You are getting this because ${bizName || 'your employer'} gave you a job on Jobuls.`,
   }
 
   const ownDomain = String((business as any)?.email_domain || '').trim().toLowerCase()

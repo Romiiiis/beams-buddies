@@ -73,7 +73,7 @@ export async function syncBilling(db: SupabaseClient, businessId: string, force 
   let row = await billingRow(db, businessId)
   if (!row) return out
 
-  // A payment made without coming back to Jobyra
+  // A payment made without coming back to Jobuls
   if (row.pending_session_id) {
     const r = await stripeApi<any>('GET', `/checkout/sessions/${row.pending_session_id}`)
     if (r.ok && (await activateSession(db, businessId, r.data)) === 'on') { out.changed = true; row = await billingRow(db, businessId) }

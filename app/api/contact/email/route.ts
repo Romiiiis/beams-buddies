@@ -16,8 +16,9 @@ import {
 } from '@/lib/automation-email'
 import { contactEmailContent, isContactEmailTemplate, type ContactEmailTemplateId } from '@/lib/contact-email'
 import { hasPromoOfferPlaceholder, renderPromoEmail, renderPromoText, SAMPLE_PROMO_EMAIL, sanitizePromoEmailContent } from '@/lib/promo-email'
+import { APP_URL, SEND_DOMAIN } from '@/lib/brand'
 
-const DEFAULT_SEND_DOMAIN = 'mail.jobyra.app'
+const DEFAULT_SEND_DOMAIN = SEND_DOMAIN
 const DOMAIN = /^(?!-)[a-z0-9-]+(\.[a-z0-9-]+)+$/i
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const EMAIL = /^[^\s@<>\"]+@[^\s@<>\"]+\.[^\s@<>\"]+$/
@@ -27,7 +28,7 @@ function json(body: Record<string, unknown>, status = 200) {
 }
 
 function safeDisplayName(name: string) {
-  return name.replace(/[\r\n<>"\\]/g, '').trim().slice(0, 80) || 'Jobyra'
+  return name.replace(/[\r\n<>"\\]/g, '').trim().slice(0, 80) || 'Jobuls'
 }
 
 export async function POST(request: Request) {
@@ -148,7 +149,7 @@ export async function POST(request: Request) {
     }
     const campaign = { ...promoContent, subject: subject || promoContent.subject, preferencesUrl: unsubscribe ? unsubscribePageUrl(unsubscribe) : undefined }
     rendered = {
-      html: renderPromoEmail(campaign, sender, 'https://jobyra.app', businessId, supabaseOrigin),
+      html: renderPromoEmail(campaign, sender, APP_URL, businessId, supabaseOrigin),
       text: renderPromoText(campaign, sender),
       subject: campaign.subject,
     }

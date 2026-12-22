@@ -11,9 +11,9 @@ self.addEventListener('push', event => {
     // an empty or unreadable message still shows something
   }
   event.waitUntil(
-    self.registration.showNotification(message.title || 'Jobyra', {
+    self.registration.showNotification(message.title || 'Jobuls', {
       body: message.body || '',
-      icon: '/icons/icon-192-v2.png',
+      icon: '/icons/icon-192-v3.png',
       tag: message.tag,
       data: { url: message.url || '/dashboard' },
     })

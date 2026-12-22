@@ -1,9 +1,10 @@
 'use client'
 
 import React, { useState } from 'react'
+import { JobulsLogo } from '@/components/JobulsLogo'
 
 // Shared look for the sign-in and password pages (chosen design: option 10, Geist font):
-// centred form, original Jobyra logo, rounded fields with icons, dark navy button. No glow.
+// centred form, Jobuls logo, rounded fields with icons, dark navy button. No glow.
 
 export const AUTH = {
   TEAL: '#2AA198',
@@ -14,7 +15,7 @@ export const AUTH = {
   RED: '#B91C1C',
 }
 
-// Chosen design: option 10 (Geist) - plain light background, original Jobyra logo,
+// Chosen design: option 10 (Geist) - plain light background, Jobuls logo,
 // thin-bordered rounded fields, teal links, dark navy button. Flat, no glow.
 const css = `
   .auth-page {
@@ -30,10 +31,7 @@ const css = `
   }
   .auth-col { width: 100%; max-width: 380px; flex: 1; display: flex; flex-direction: column; }
   .auth-main { flex: 1; display: flex; flex-direction: column; justify-content: center; }
-  /* Original Jobyra logo, unchanged: 38px J mark + "obyra" in the app font (Inter 900) */
   .auth-brand { display: flex; align-items: center; justify-content: center; margin-bottom: 24px; }
-  .auth-brand img { width: 38px; height: 38px; object-fit: contain; mix-blend-mode: multiply; }
-  .auth-word { font-family: var(--font-sans), -apple-system, sans-serif; font-size: 22px; font-weight: 900; letter-spacing: -0.04em; color: ${AUTH.TEXT}; margin-left: -9px; }
   .auth-title { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; text-align: center; margin: 0 0 8px; }
   .auth-sub { font-size: 14px; line-height: 1.55; color: ${AUTH.TEXT3}; text-align: center; margin: 0 auto 26px; max-width: 300px; }
   .auth-form { display: flex; flex-direction: column; gap: 12px; }
@@ -151,9 +149,8 @@ export function AuthShell({ title, subtitle, children, footer }: { title: string
       <style>{css}</style>
       <div className="auth-col">
         <div className="auth-main">
-          <div className="auth-brand" aria-label="Jobyra">
-            <img src="/jobyra-logo.jpg" alt="" />
-            <span className="auth-word">obyra</span>
+          <div className="auth-brand">
+            <JobulsLogo height={56} />
           </div>
           <h1 className="auth-title">{title}</h1>
           <p className="auth-sub">{subtitle}</p>
@@ -162,7 +159,7 @@ export function AuthShell({ title, subtitle, children, footer }: { title: string
         <div className="auth-foot">
           {footer ?? (
             <>
-              By continuing to use Jobyra, you agree to our
+              By continuing to use Jobuls, you agree to our
               <br />
               <a href="/terms" target="_blank" style={{ color: 'inherit' }}><b>Terms of Service</b></a> and <a href="/privacy" target="_blank" style={{ color: 'inherit' }}><b>Privacy Policy</b></a>
             </>

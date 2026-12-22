@@ -465,7 +465,7 @@ const CORE_INDUSTRIES: IndustryConfig[] = [
   },
 ]
 
-// The first 18 are the original setups; the rest add the other trades on the Jobyra website
+// The first 18 are the original setups; the rest add the other trades on the Jobuls website
 export const INDUSTRIES: IndustryConfig[] = [...CORE_INDUSTRIES, ...MORE_INDUSTRIES]
 
 export function getIndustry(id: string | null | undefined): IndustryConfig {

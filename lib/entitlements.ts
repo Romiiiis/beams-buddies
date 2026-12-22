@@ -50,8 +50,8 @@ export function lockedMessage(key: FeatureKey): string {
   const hint = FEATURE_PLAN_HINT[key]
   if (!hint) return `${label} is not available on your current plan.`
   return hint === 'an add-on'
-    ? `${label} is an add-on. Contact Jobyra to switch it on.`
-    : `${label} is part of the ${hint} plan. Contact Jobyra to upgrade.`
+    ? `${label} is an add-on. Contact Jobuls to switch it on.`
+    : `${label} is part of the ${hint} plan. Contact Jobuls to upgrade.`
 }
 
 // Server side: ask the database whether a business has a feature. Pass a Supabase client that uses the

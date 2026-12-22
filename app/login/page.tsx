@@ -87,7 +87,7 @@ export default function LoginPage() {
 
   if (offer) {
     return (
-      <AuthShell title={`Use ${label} next time?`} subtitle={`Open Jobyra with ${label === 'Face ID' ? 'Face ID' : label} instead of typing your password. You can change this any time in Settings.`}>
+      <AuthShell title={`Use ${label} next time?`} subtitle={`Open Jobuls with ${label === 'Face ID' ? 'Face ID' : label} instead of typing your password. You can change this any time in Settings.`}>
         <div className="auth-form">
           {error && <div className="auth-msg err" role="alert">{error}</div>}
           <button type="button" className="auth-btn" disabled={loading} onClick={turnOn}>{loading ? 'Waiting…' : `Turn on ${label}`}</button>
@@ -103,7 +103,7 @@ export default function LoginPage() {
         {sent ? (
           <div className="auth-form">
             <div className="auth-msg ok" role="status">
-              If <b>{email.trim()}</b> has a Jobyra account, a reset link is on its way. Check your inbox (and spam folder).
+              If <b>{email.trim()}</b> has a Jobuls account, a reset link is on its way. Check your inbox (and spam folder).
             </div>
             <button type="button" className="auth-btn" onClick={() => { setMode('login'); setSent(false) }}>
               Back to log in

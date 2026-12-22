@@ -22,7 +22,7 @@ export async function POST(request: Request) {
   if (!process.env[secretName]) missing.push(secretName)
   if (missing.length || !adminDb() || !providerConfigured(provider)) {
     const label = provider === 'google' ? 'Gmail' : 'Outlook'
-    return json({ error: 'not_configured', missing, message: missing.length ? `${label} is not set up yet. Missing or invalid in Vercel: ${missing.join(', ')}.` : `${label} is not set up for Jobyra yet.` }, 503)
+    return json({ error: 'not_configured', missing, message: missing.length ? `${label} is not set up yet. Missing or invalid in Vercel: ${missing.join(', ')}.` : `${label} is not set up for Jobuls yet.` }, 503)
   }
   return json({ url: authUrl(provider, signState({ u: who.userId, b: who.businessId, p: provider })) })
 }

@@ -179,7 +179,7 @@ export default function InboxPage() {
     const r = await authed('/api/email/delete', { message_ids: removing.ids })
     setRemoveBusy(false)
     if (!r.ok) { setNote({ ok: false, text: r.data.message || 'The emails could not be deleted.' }); setRemoving(null); return }
-    setRemoving(null); setOpen(null); setSel([]); setNote({ ok: true, text: 'Deleted from Jobyra. The copy in your mailbox is untouched.' })
+    setRemoving(null); setOpen(null); setSel([]); setNote({ ok: true, text: 'Deleted from Jobuls. The copy in your mailbox is untouched.' })
     await load()
   }
 
@@ -275,7 +275,7 @@ export default function InboxPage() {
             {accounts === 0 && (
               <div style={{ background: WHITE, border: `1px solid ${LINE}`, borderRadius: 16, padding: isMobile ? '24px 18px' : '32px 28px', textAlign: 'center', display: 'grid', gap: 14, justifyItems: 'center' }}>
                 <div style={{ fontSize: 19, fontWeight: 900, color: TEXT, letterSpacing: '-0.03em' }}>Connect your Google account or email</div>
-                <div style={{ fontSize: 14, color: TEXT3, lineHeight: 1.6, maxWidth: 440 }}>Link Gmail or Outlook to see your customer emails here and reply without leaving Jobyra. Only mail to or from your saved customers is shown.</div>
+                <div style={{ fontSize: 14, color: TEXT3, lineHeight: 1.6, maxWidth: 440 }}>Link Gmail or Outlook to see your customer emails here and reply without leaving Jobuls. Only mail to or from your saved customers is shown.</div>
                 <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center', width: '100%' }}>
                   <button type="button" disabled={!!connecting} onClick={() => connectMailbox('google')} style={{ ...BTN.primary, minWidth: 190, height: 46 }}>{connecting === 'google' ? 'Opening Google...' : 'Connect Google / Gmail'}</button>
                   <button type="button" disabled={!!connecting} onClick={() => connectMailbox('microsoft')} style={{ ...BTN.secondary, minWidth: 190, height: 46 }}>{connecting === 'microsoft' ? 'Opening Microsoft...' : 'Connect Outlook'}</button>
@@ -374,7 +374,7 @@ export default function InboxPage() {
         )
       })()}
       {removing && (
-        <ConfirmDialog title="Delete this conversation?" message={`"${removing.label}" (${removing.ids.length} ${removing.ids.length === 1 ? 'email' : 'emails'}) will be removed from Jobyra. The copy in your Gmail or Outlook is not deleted.`}
+        <ConfirmDialog title="Delete this conversation?" message={`"${removing.label}" (${removing.ids.length} ${removing.ids.length === 1 ? 'email' : 'emails'}) will be removed from Jobuls. The copy in your Gmail or Outlook is not deleted.`}
           confirmLabel="Delete" busyLabel="Deleting..." busy={removeBusy} onConfirm={removeEmails} onCancel={() => setRemoving(null)} />
       )}
     </div>

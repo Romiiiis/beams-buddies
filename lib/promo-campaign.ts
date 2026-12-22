@@ -1,4 +1,5 @@
 import type { EmailSender } from '@/lib/email-theme'
+import { APP_URL } from '@/lib/brand'
 
 /**
  * The base promotional email: ticket-style offer banner, headline, hero photo, three benefits, a "what's included"
@@ -113,7 +114,7 @@ const lines = (t: string) => esc(t).replace(/\n/g, '<br>')
 
 /** Render the promotional email as email-safe HTML. Flat solid colours only. */
 export function renderPromoCampaign(raw: PromoCampaign, sender: EmailSender, opts: PromoRenderOptions = {}) {
-  const origin = opts.assetOrigin ?? 'https://jobyra.app'
+  const origin = opts.assetOrigin ?? APP_URL
   const BLUE = raw.brandColor && HEX.test(raw.brandColor) ? raw.brandColor : PROMO_DEFAULT_BLUE
   const NAVY = raw.navyColor && HEX.test(raw.navyColor) ? raw.navyColor : PROMO_DEFAULT_NAVY
   const f = (t: string) => fill(t, sender)

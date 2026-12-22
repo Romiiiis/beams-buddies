@@ -205,7 +205,7 @@ export function CustomerEmails({ customer, isMobile }: { customer: Customer; isM
         )
       })()}
       {removing && (
-        <ConfirmDialog title="Delete this conversation?" message={`"${removing.label}" (${removing.ids.length} ${removing.ids.length === 1 ? 'email' : 'emails'}) will be removed from Jobyra. The copy in your Gmail or Outlook is not deleted.`}
+        <ConfirmDialog title="Delete this conversation?" message={`"${removing.label}" (${removing.ids.length} ${removing.ids.length === 1 ? 'email' : 'emails'}) will be removed from Jobuls. The copy in your Gmail or Outlook is not deleted.`}
           confirmLabel="Delete" busyLabel="Deleting..." busy={removeBusy} onConfirm={removeEmails} onCancel={() => setRemoving(null)} />
       )}
     </div>

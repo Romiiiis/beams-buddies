@@ -74,7 +74,7 @@ export default function PlansPage() {
           <div style={{ minWidth: 200, flex: isPhone ? '1 1 100%' : '0 0 240px' }}>
             <label style={LABEL} htmlFor="plan-size">Team size</label>
             <Select id="plan-size" value={String(size)} onChange={e => setSize(Number(e.target.value))} style={{ width: '100%' }} options={SIZES.map((s, i) => ({ value: String(i), label: s.label }))} />
-            <div style={{ marginTop: 6, fontSize: 12.5, color: TEXT3, lineHeight: 1.45 }}>People who log in to Jobyra, including you</div>
+            <div style={{ marginTop: 6, fontSize: 12.5, color: TEXT3, lineHeight: 1.45 }}>People who log in to Jobuls, including you</div>
           </div>
           <div style={{ flex: isPhone ? '1 1 100%' : '0 0 300px' }}>
             <div style={LABEL}>Billing</div>
@@ -140,7 +140,7 @@ export default function PlansPage() {
         {showCompare && (
           <div style={{ background: WHITE, border: `1px solid ${LINE}`, borderRadius: 16, overflowX: 'auto' }}>
             <table style={{ width: '100%', minWidth: isPhone ? 0 : 560, tableLayout: isPhone ? 'fixed' : 'auto', borderCollapse: 'collapse', fontFamily: FONT }}>
-              <caption style={{ position: 'absolute', left: -9999 }}>Jobyra plan features and limits</caption>
+              <caption style={{ position: 'absolute', left: -9999 }}>Jobuls plan features and limits</caption>
               <thead>
                 <tr>
                   <th scope="col" style={{ ...TH, textAlign: 'left', width: isPhone ? '34%' : '40%' }}><span style={{ position: 'absolute', left: -9999 }}>Feature</span></th>

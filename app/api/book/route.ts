@@ -7,6 +7,7 @@ import { buildVisit, renderEmail, renderText } from '@/lib/email-theme'
 import { AUTOMATION_DEFAULT_DAYS } from '@/lib/automation-rules'
 import { checkFeature } from '@/lib/entitlements'
 import { getEquipmentLabel } from '@/lib/industry-config'
+import { SEND_DOMAIN } from '@/lib/brand'
 
 // Public booking for a service. The link in the customer's reminder email carries a signed job id (see
 // lib/booking-token.ts). GET returns the free times; POST books one. There is no signed-in user, so this uses the
@@ -17,7 +18,7 @@ export const maxDuration = 30
 
 const DURATION_MIN = 60
 const DAYS_AHEAD = 14
-const DEFAULT_SEND_DOMAIN = 'mail.jobyra.app'
+const DEFAULT_SEND_DOMAIN = SEND_DOMAIN
 const DOMAIN = /^(?!-)[a-z0-9-]+(\.[a-z0-9-]+)+$/i
 const EMAIL = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/
 
@@ -185,7 +186,7 @@ export async function POST(request: Request) {
     const sender = senderFrom(business)
     const ownDomain = clean(business.email_domain).toLowerCase()
     const sendDomain = business.email_domain_verified && DOMAIN.test(ownDomain) ? ownDomain : DEFAULT_SEND_DOMAIN
-    const name = clean(business.name).replace(/[\r\n<>"\\]/g, '').trim().slice(0, 80) || 'Jobyra'
+    const name = clean(business.name).replace(/[\r\n<>"\\]/g, '').trim().slice(0, 80) || 'Jobuls'
     const from = `${name} <reminders@${sendDomain}>`
     const replyTo = sender.email && EMAIL.test(sender.email) ? sender.email : undefined
     const when = dayLabel(start, tz)

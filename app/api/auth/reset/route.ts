@@ -3,8 +3,9 @@ import { NextResponse } from 'next/server'
 import { SITE_URL } from '@/lib/booking-token'
 import { renderEmail, renderText, type EmailContent } from '@/lib/email-theme'
 import { serviceClient } from '@/lib/push-server'
+import { SEND_DOMAIN } from '@/lib/brand'
 
-// "Forgot password?": Jobyra sends the email itself (not Supabase). The answer is the same whether or not
+// "Forgot password?": Jobuls sends the email itself (not Supabase). The answer is the same whether or not
 // the address has an account, and one address can only ask once a minute.
 
 const EMAIL = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/
@@ -28,22 +29,22 @@ export async function POST(request: Request) {
 
   const c: EmailContent = {
     kind: 'custom',
-    subject: 'Reset your Jobyra password',
-    preheader: 'Choose a new password for your Jobyra account.',
+    subject: 'Reset your Jobuls password',
+    preheader: 'Choose a new password for your Jobuls account.',
     label: 'Password reset',
     headline: 'Choose a new password',
     greeting: 'Hi,',
-    paragraphs: ['Someone asked to reset the password for your Jobyra account. Use the button below to choose a new one. The link works once and expires after an hour.'],
+    paragraphs: ['Someone asked to reset the password for your Jobuls account. Use the button below to choose a new one. The link works once and expires after an hour.'],
     closing: ['If this was not you, ignore this email. Your password stays the same.'],
     button: { text: 'Choose a new password', href: `${SITE_URL}/reset-password?token_hash=${encodeURIComponent(token)}` },
-    signoff: 'Jobyra',
+    signoff: 'Jobuls',
     footer: 'You are getting this because a password reset was requested for this address.',
   }
-  const sender = { name: 'Jobyra' }
+  const sender = { name: 'Jobuls' }
   const sent = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: 'Jobyra <accounts@mail.jobyra.app>', to: [email], subject: c.subject, html: renderEmail('letter', c, sender), text: renderText(c, sender) }),
+    body: JSON.stringify({ from: `Jobuls <accounts@${SEND_DOMAIN}>`, to: [email], subject: c.subject, html: renderEmail('letter', c, sender), text: renderText(c, sender) }),
   }).catch(() => null)
   if (!sent?.ok) {
     await db.from('password_reset_requests').delete().eq('email_hash', hash)

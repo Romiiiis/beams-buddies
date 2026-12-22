@@ -1,6 +1,6 @@
 import { adminDb, emailAllowed, json, whoIs } from '@/lib/email/accounts'
 
-// Removes emails from Jobyra only. The copy in the customer's Gmail or Outlook is never touched. The removed
+// Removes emails from Jobuls only. The copy in the customer's Gmail or Outlook is never touched. The removed
 // messages are remembered so the next sync does not bring them back.
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i

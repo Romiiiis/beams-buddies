@@ -215,7 +215,7 @@ function Checkout() {
           </div>
           {err && <div role="alert" style={{ fontSize: 13.5, fontWeight: 600, color: RED }}>{err}</div>}
           <button type="button" onClick={pay} disabled={busy} style={{ ...BTN.primary, width: '100%', height: 50, fontSize: 16, ...(busy ? { opacity: 0.6, cursor: 'default' } : {}) }}>{busy ? 'Opening checkout...' : `Pay now · ${money(dueNow)}`}</button>
-          <div style={{ fontSize: 12, color: TEXT3, lineHeight: 1.55, textAlign: 'center' }}>You will be taken to a secure payment page on Stripe to finish. Your card details are never entered or stored in Jobyra.</div>
+          <div style={{ fontSize: 12, color: TEXT3, lineHeight: 1.55, textAlign: 'center' }}>You will be taken to a secure payment page on Stripe to finish. Your card details are never entered or stored in Jobuls.</div>
         </aside>
       </div>
     </div>

@@ -4,6 +4,7 @@ import React, { useEffect, useState, use } from 'react'
 import { supabase } from '@/lib/supabase'
 import { formatCapacity, getEquipmentLabel } from '@/lib/industry-config'
 import { FIELD, LABEL } from '@/components/forms'
+import { JobulsLogo } from '@/components/JobulsLogo'
 
 const TEAL = '#2AA198'
 const TEAL_LIGHT = '#EBFAF7'
@@ -150,8 +151,7 @@ export default function RegisterPage({ params }: { params: Promise<{ token: stri
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-            <img src="/jobyra-logo.jpg" alt="Jobyra" style={{ width: 24, height: 24, objectFit: 'contain', opacity: 0.9 }} />
-            <span style={{ fontSize: 13, fontWeight: 700, color: 'rgba(255,255,255,0.85)', letterSpacing: '-0.02em' }}>Jobyra</span>
+            <JobulsLogo height={32} tone="white" />
           </div>
           <div style={{ fontSize: '10px', fontWeight: 700, color: 'rgba(255,255,255,0.7)', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 6 }}>
             Service registration
@@ -190,7 +190,7 @@ export default function RegisterPage({ params }: { params: Promise<{ token: stri
         <div style={{ background: TEAL, padding: '20px 24px 22px', borderBottom: `1px solid rgba(255,255,255,0.15)` }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
             <span style={{ fontSize: 13, fontWeight: 700, color: 'rgba(255,255,255,0.85)', letterSpacing: '-0.02em' }}>
-              {job?.businesses?.name || 'Jobyra'}
+              {job?.businesses?.name || 'Jobuls'}
             </span>
           </div>
           <div style={{ fontSize: '10px', fontWeight: 700, color: 'rgba(255,255,255,0.7)', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 6 }}>
@@ -266,7 +266,7 @@ export default function RegisterPage({ params }: { params: Promise<{ token: stri
       <div style={{ background: TEAL, padding: '20px 24px 22px', borderBottom: `1px solid rgba(255,255,255,0.15)` }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
           <span style={{ fontSize: 13, fontWeight: 700, color: 'rgba(255,255,255,0.85)', letterSpacing: '-0.02em' }}>
-            {job?.businesses?.name || 'Jobyra'}
+            {job?.businesses?.name || 'Jobuls'}
           </span>
         </div>
         <div style={{ fontSize: '28px', lineHeight: 1, letterSpacing: '-0.04em', fontWeight: 900, color: WHITE, marginBottom: 6 }}>

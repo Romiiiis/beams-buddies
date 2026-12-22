@@ -3,12 +3,13 @@ import { NextResponse } from 'next/server'
 import { EMAIL_STYLE, formatPhone, senderFrom } from '@/lib/automation-email'
 import { renderEmail, renderText, type EmailContent } from '@/lib/email-theme'
 import { SITE_URL } from '@/lib/booking-token'
+import { SEND_DOMAIN } from '@/lib/brand'
 
 // A customer taps "I've paid" on the public invoice page. There is no signed-in user, so this uses the service-role
 // key; the invoice is found only by its unguessable public token. It marks the invoice "payment reported" (it does
 // NOT mark it paid: the business checks its bank and does that) and emails the business once.
 
-const DEFAULT_SEND_DOMAIN = 'mail.jobyra.app'
+const DEFAULT_SEND_DOMAIN = SEND_DOMAIN
 const DOMAIN = /^(?!-)[a-z0-9-]+(\.[a-z0-9-]+)+$/i
 const EMAIL = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -60,7 +61,7 @@ export async function POST(request: Request) {
         label: 'Payment reported',
         headline: `${who} says they have paid`,
         greeting: '',
-        paragraphs: [`They tapped "I've paid" on invoice ${clean(inv.invoice_number)}. Check your bank account for the transfer, then mark the invoice as paid in Jobyra.`],
+        paragraphs: [`They tapped "I've paid" on invoice ${clean(inv.invoice_number)}. Check your bank account for the transfer, then mark the invoice as paid in Jobuls.`],
         highlight: { label: 'Amount', value: money(owing), sub: `Invoice ${clean(inv.invoice_number)}`, chip: { text: 'Waiting for you to confirm', tone: 'warn' } },
         facts,
         closing: [],
@@ -70,7 +71,7 @@ export async function POST(request: Request) {
       }
       const ownDomain = clean((business as any).email_domain).toLowerCase()
       const sendDomain = (business as any).email_domain_verified && DOMAIN.test(ownDomain) ? ownDomain : DEFAULT_SEND_DOMAIN
-      const name = clean(business.name).replace(/[\r\n<>"\\]/g, '').slice(0, 80) || 'Jobyra'
+      const name = clean(business.name).replace(/[\r\n<>"\\]/g, '').slice(0, 80) || 'Jobuls'
       await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },

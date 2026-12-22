@@ -1,6 +1,6 @@
 import { adminDb, emailAllowed, json, whoIs } from '@/lib/email/accounts'
 
-// Marks emails as read or unread (like Gmail or Outlook). Changes only Jobyra's own record, never the mailbox.
+// Marks emails as read or unread (like Gmail or Outlook). Changes only Jobuls's own record, never the mailbox.
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 

@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server'
 import { senderFrom } from '@/lib/automation-email'
 import { hasCampaignPlaceholder, renderPromoCampaign, renderPromoCampaignText, sanitizePromoCampaign } from '@/lib/promo-campaign'
 import { unsubscribeApiUrl, unsubscribeConfigured, unsubscribePageUrl, unsubscribeToken } from '@/lib/unsubscribe-token'
+import { APP_URL, SEND_DOMAIN } from '@/lib/brand'
 
 // Sends one promotion to many customers. Three modes:
 //   count - nothing is sent; says who would get it and who is skipped
@@ -17,13 +18,13 @@ export const maxDuration = 60
 
 const MAX_PER_SEND = 500
 const BATCH = 100
-const DEFAULT_SEND_DOMAIN = 'mail.jobyra.app'
+const DEFAULT_SEND_DOMAIN = SEND_DOMAIN
 const DOMAIN = /^(?!-)[a-z0-9-]+(\.[a-z0-9-]+)+$/i
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const EMAIL = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/
 
 const json = (body: Record<string, unknown>, status = 200) => NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
-const displayName = (n: string) => n.replace(/[\r\n<>"\\]/g, '').trim().slice(0, 80) || 'Jobyra'
+const displayName = (n: string) => n.replace(/[\r\n<>"\\]/g, '').trim().slice(0, 80) || 'Jobuls'
 
 export async function POST(request: Request) {
   const token = request.headers.get('authorization')?.replace(/^Bearer\s+/i, '')
@@ -100,7 +101,7 @@ export async function POST(request: Request) {
     const unsubscribeUrl = t ? unsubscribePageUrl(t) : undefined
     return {
       from, to: [to], ...(replyTo ? { reply_to: replyTo } : {}), subject,
-      html: renderPromoCampaign({ ...content, subject }, sender, { assetOrigin: 'https://jobyra.app', unsubscribeUrl }),
+      html: renderPromoCampaign({ ...content, subject }, sender, { assetOrigin: APP_URL, unsubscribeUrl }),
       text: renderPromoCampaignText({ ...content, subject }, sender, unsubscribeUrl),
       ...(t ? { headers: { 'List-Unsubscribe': `<${unsubscribeApiUrl(t)}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } } : {}),
     }

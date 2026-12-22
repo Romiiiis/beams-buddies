@@ -7,7 +7,7 @@ import { trialState } from '@/lib/trial'
 import { BTN, ConfirmDialog, FONT, LINE, RED, TEXT, TEXT2, TEXT3, WHITE } from '@/components/forms'
 
 // Settings card: connect Gmail or Outlook so customer emails can be read and sent from the CRM.
-// The sign-in itself happens on Google's or Microsoft's own page; Jobyra never sees the password.
+// The sign-in itself happens on Google's or Microsoft's own page; Jobuls never sees the password.
 
 type Account = { id: string; provider: 'google' | 'microsoft'; email: string; status: string; last_synced_at: string | null }
 const NAME = { google: 'Gmail', microsoft: 'Outlook' } as const
@@ -64,7 +64,7 @@ export function EmailAccountsCard({ isMobile }: { isMobile: boolean }) {
     <div id="email-section" style={{ background: WHITE, border: `1px solid ${LINE}`, borderRadius: 16, overflow: 'hidden', fontFamily: FONT }}>
       <div style={{ padding: isMobile ? '16px' : '18px 20px', borderBottom: `1px solid ${LINE}` }}>
         <div style={{ fontSize: 17, fontWeight: 900, color: TEXT, letterSpacing: '-0.035em' }}>Email</div>
-        <div style={{ marginTop: 4, fontSize: 13, color: TEXT3, lineHeight: 1.5 }}>{onTrial ? 'Included in your free trial.' : 'Test feature.'} Connect your Gmail or Outlook to read and send customer emails from their page in Jobyra. Only emails to or from your saved customers are kept.</div>
+        <div style={{ marginTop: 4, fontSize: 13, color: TEXT3, lineHeight: 1.5 }}>{onTrial ? 'Included in your free trial.' : 'Test feature.'} Connect your Gmail or Outlook to read and send customer emails from their page in Jobuls. Only emails to or from your saved customers are kept.</div>
       </div>
       <div style={{ padding: pad, display: 'grid', gap: 12 }}>
         {loading ? <div style={{ fontSize: 13, color: TEXT3 }}>Loading...</div> : accounts.length === 0 ? (
@@ -89,7 +89,7 @@ export function EmailAccountsCard({ isMobile }: { isMobile: boolean }) {
         </div>
         {removing && (
           <ConfirmDialog title={`Disconnect ${removing.email}?`} confirmLabel="Disconnect" busyLabel="Disconnecting..." busy={busy === removing.id}
-            message="Emails saved from this mailbox will be removed from Jobyra. Your mailbox itself is not touched."
+            message="Emails saved from this mailbox will be removed from Jobuls. Your mailbox itself is not touched."
             onCancel={() => setRemoving(null)} onConfirm={async () => { await disconnect(removing); setRemoving(null) }} />
         )}
         {note && <div role="status" style={{ fontSize: 13, color: note.ok ? TEXT2 : RED, fontWeight: note.ok ? 700 : 500 }}>{note.text}</div>}

@@ -7,9 +7,9 @@ import { disablePush, enablePush, pushState, testPush, type PushState } from '@/
 const WORDS: Record<PushState, string> = {
   loading: 'Checking this device...',
   on: 'On for this device.',
-  off: 'Get payments, bookings and enquiries on this device, even when Jobyra is closed.',
-  blocked: 'Blocked. Allow notifications for Jobyra in this device’s settings, then come back.',
-  install: 'On iPhone or iPad, first add Jobyra to your Home Screen (Share, then Add to Home Screen) and open it from there.',
+  off: 'Get payments, bookings and enquiries on this device, even when Jobuls is closed.',
+  blocked: 'Blocked. Allow notifications for Jobuls in this device’s settings, then come back.',
+  install: 'On iPhone or iPad, first add Jobuls to your Home Screen (Share, then Add to Home Screen) and open it from there.',
   unsupported: 'This browser cannot show notifications.',
 }
 

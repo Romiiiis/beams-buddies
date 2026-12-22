@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server'
 import { buildMoved, buildOnTheWay, buildVisit, renderEmail, renderText, type EmailContent, type EmailSender } from '@/lib/email-theme'
 import { EMAIL_STYLE, emailLogoUrl, formatPhone } from '@/lib/automation-email'
 import { durationLabel, minutesBetween, visitAddress, VISIT_KINDS } from '@/lib/schedule'
+import { SEND_DOMAIN } from '@/lib/brand'
 
 // Emails the customer about a booked visit, on request from the visit window: a reminder ("Email a reminder"),
 // "on my way", or "your visit has a new time". Each one is kept in visit_messages so Marketing can show it.
@@ -13,7 +14,7 @@ import { durationLabel, minutesBetween, visitAddress, VISIT_KINDS } from '@/lib/
 // comes from the browser (the server does not know the business's time zone) and is cleaned before it is used.
 // The technician's internal notes are never put in this email.
 
-const DEFAULT_SEND_DOMAIN = 'mail.jobyra.app'
+const DEFAULT_SEND_DOMAIN = SEND_DOMAIN
 const DOMAIN = /^(?!-)[a-z0-9-]+(\.[a-z0-9-]+)+$/i
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const EMAIL = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/
@@ -25,7 +26,7 @@ function json(body: Record<string, unknown>, status: number) {
   return NextResponse.json(body, { status })
 }
 
-const safeName = (name: string) => name.replace(/[\r\n<>"\\]/g, '').trim().slice(0, 80) || 'Jobyra'
+const safeName = (name: string) => name.replace(/[\r\n<>"\\]/g, '').trim().slice(0, 80) || 'Jobuls'
 const label = (v: unknown, max: number) => String(v ?? '').replace(/[\r\n]+/g, ' ').trim().slice(0, max)
 
 export async function POST(request: Request) {

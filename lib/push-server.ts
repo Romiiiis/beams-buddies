@@ -2,6 +2,7 @@
 
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import webpush from 'web-push'
+import { APP_URL } from '@/lib/brand'
 
 export type PushMessage = { title: string; body: string; url: string; tag?: string }
 
@@ -56,7 +57,7 @@ export async function sendPush(db: SupabaseClient, config: Config, devices: Subs
     devices.filter(d => isPushEndpoint(d.endpoint)).map(async d => {
       try {
         await webpush.sendNotification({ endpoint: d.endpoint, keys: { p256dh: d.p256dh, auth: d.auth } }, JSON.stringify(message), {
-          vapidDetails: { subject: 'https://jobyra.app', publicKey: config.public_key, privateKey: config.private_key },
+          vapidDetails: { subject: APP_URL, publicKey: config.public_key, privateKey: config.private_key },
           TTL: 24 * 60 * 60,
           urgency: 'high',
           timeout: 7000,

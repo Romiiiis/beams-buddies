@@ -12,6 +12,7 @@ import { buildEntitlements, type Entitlement, type FeatureKey } from '@/lib/enti
 import { customContent } from '@/lib/automation-email'
 import { jobDoneDue, lastJobDue, quoteSentDue } from '@/lib/custom-automation'
 import { AUTOMATION_DEFAULT_DAYS, overdueDue, quoteDue, reviewDue, serviceDue, visitDue } from '@/lib/automation-rules'
+import { SEND_DOMAIN } from '@/lib/brand'
 
 // Runs once a day (see vercel.json). For every business with an automation switched on, sends the
 // matching customer emails through Resend, at most once per job / invoice / quote.
@@ -21,7 +22,7 @@ import { AUTOMATION_DEFAULT_DAYS, overdueDue, quoteDue, reviewDue, serviceDue, v
 
 export const maxDuration = 60
 
-const DEFAULT_SEND_DOMAIN = 'mail.jobyra.app'
+const DEFAULT_SEND_DOMAIN = SEND_DOMAIN
 const DOMAIN = /^(?!-)[a-z0-9-]+(\.[a-z0-9-]+)+$/i
 const EMAIL = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/
 const PER_BUSINESS_LIMIT = 30
@@ -30,7 +31,7 @@ type Kind = 'service' | 'overdue' | 'quote' | 'review' | 'visit' | 'custom'
 type BuiltIn = Exclude<Kind, 'custom'>
 
 function safeDisplayName(name: string) {
-  return name.replace(/[\r\n<>"\\]/g, '').trim().slice(0, 80) || 'Jobyra'
+  return name.replace(/[\r\n<>"\\]/g, '').trim().slice(0, 80) || 'Jobuls'
 }
 
 export async function GET(request: Request) {

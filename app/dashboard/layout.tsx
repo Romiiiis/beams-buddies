@@ -123,7 +123,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     load()
   }, [tick, router])
 
-  // Jobyra's own account is never locked. Choosing and paying for a plan always stays open.
+  // Jobuls's own account is never locked. Choosing and paying for a plan always stays open.
   const trialOver = trialState(trialEndsAt).ended
   const locked = !owner && (planStatus === 'cancelled' || trialOver) && active !== '/dashboard/plans' && active !== '/dashboard/checkout'
 

@@ -11,6 +11,7 @@ import { SetupRing } from '@/components/SetupRing'
 import { useSetupProgress } from '@/lib/setup-progress'
 import { AppIcon } from '@/components/AppIcon'
 import { SkeletonBox } from '@/components/Skeleton'
+import { JobulsLogo, JobulsMark } from '@/components/JobulsLogo'
 
 const TEAL = '#2AA198'
 const TEAL_DARK = '#1F857C'
@@ -171,7 +172,7 @@ export function Sidebar({ active }: { active: string }) {
   const [isCollapsed, setIsCollapsed] = useState(false)
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [showPromo, setShowPromo] = useState(false)
-  // The Admin tab is only for the Jobyra owner. The database decides who that is; anyone else just never sees it.
+  // The Admin tab is only for the Jobuls owner. The database decides who that is; anyone else just never sees it.
   const [showAdmin, setShowAdmin] = useState(false)
   useEffect(() => {
     supabase.rpc('is_platform_admin').then(({ data }) => setShowAdmin(data === true))
@@ -198,11 +199,11 @@ export function Sidebar({ active }: { active: string }) {
     ...(growItems.length ? [{ label: 'Grow', items: growItems }] : []),
   ]
 
-  // Browser tab and history show which page you are on, e.g. "Invoices · Jobyra"
+  // Browser tab and history show which page you are on, e.g. "Invoices · Jobuls"
   useEffect(() => {
     const all = [...navMain, ...navFinance, ...navManage, ASSISTANT_NAV, PROMO_NAV, INBOX_NAV, ADMIN_NAV, GET_STARTED_NAV, PLANS_NAV, { label: 'Checkout', href: '/dashboard/checkout' }]
     const label = all.find(i => i.href === active)?.label
-    document.title = label ? `${label} · Jobyra` : 'Jobyra'
+    document.title = label ? `${label} · Jobuls` : 'Jobuls'
   }, [active])
 
   // Measured before the first paint, so phones never see the desktop menu flash
@@ -554,7 +555,7 @@ export function Sidebar({ active }: { active: string }) {
                     overflow: 'hidden',
                   }}
                 >
-                  {loading ? '' : business?.role_title || business?.name || 'Jobyra workspace'}
+                  {loading ? '' : business?.role_title || business?.name || 'Jobuls workspace'}
                 </div>
               </div>
 
@@ -899,7 +900,7 @@ export function Sidebar({ active }: { active: string }) {
             transition: 'width 0.2s ease',
           }}
         >
-          {/* Jobyra branding header */}
+          {/* Jobuls branding header */}
           <div
             style={{
               display: 'flex',
@@ -911,26 +912,7 @@ export function Sidebar({ active }: { active: string }) {
               marginBottom: 10,
             }}
           >
-            <img
-              src="/jobyra-logo.jpg"
-              alt="Jobyra"
-              style={{ width: 32, height: 32, objectFit: 'contain', flexShrink: 0, mixBlendMode: 'multiply' }}
-            />
-            {!isCollapsed && (
-              <span
-                style={{
-                  fontSize: 18,
-                  fontWeight: 800,
-                  color: TEXT,
-                  letterSpacing: '-0.035em',
-                  lineHeight: 1,
-                  fontFamily: 'var(--font-sans), -apple-system, sans-serif',
-                  marginLeft: -8,
-                }}
-              >
-                obyra
-              </span>
-            )}
+            {isCollapsed ? <JobulsMark height={30} /> : <JobulsLogo height={40} />}
           </div>
 
           <div

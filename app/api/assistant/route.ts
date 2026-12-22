@@ -17,7 +17,7 @@ type Msg = { role: 'user' | 'assistant'; content: string | Block[] }
 function systemPrompt(business: { name?: string | null; industry?: string | null }, tz: string) {
   const today = todayIn(tz)
   const weekday = new Date().toLocaleDateString('en-AU', { timeZone: tz, weekday: 'long' })
-  return `You are the voice assistant inside Jobyra, a CRM for Australian service businesses${business.name ? ` (this one is ${business.name}${business.industry ? `, a ${String(business.industry).replace(/_/g, ' ')} business` : ''})` : ''}. The owner speaks or types, and you carry it out by using your tools to add and edit their customers, jobs, quotes, invoices, calendar visits and leads.
+  return `You are the voice assistant inside Jobuls, a CRM for Australian service businesses${business.name ? ` (this one is ${business.name}${business.industry ? `, a ${String(business.industry).replace(/_/g, ' ')} business` : ''})` : ''}. The owner speaks or types, and you carry it out by using your tools to add and edit their customers, jobs, quotes, invoices, calendar visits and leads.
 
 Today is ${weekday} ${today}. The timezone is ${tz}. Work out dates such as "next Tuesday" or "the 3rd" from today, and use the local time the person means. Money is Australian dollars. Prices the person says are without GST unless they say "including GST" (then divide by 1.1 for the unit price). GST is 10%.
 
@@ -47,7 +47,7 @@ async function callModel(apiKey: string, system: string, messages: Msg[]) {
 
 export async function POST(request: Request) {
   const apiKey = process.env.ANTHROPIC_API_KEY
-  if (!apiKey) return json({ error: 'not_configured', message: 'The assistant is not switched on yet. Jobyra needs to finish setting it up.' }, 503)
+  if (!apiKey) return json({ error: 'not_configured', message: 'The assistant is not switched on yet. Jobuls needs to finish setting it up.' }, 503)
 
   const who = await signedIn(request)
   if (who instanceof Response) return who

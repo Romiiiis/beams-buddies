@@ -20,6 +20,7 @@ import { senderFrom } from '@/lib/automation-email'
 import { SendReminderModal } from './SendReminderModal'
 import { useIsMobile } from '@/lib/use-is-mobile'
 import { useCachedStart } from '@/lib/use-cached-start'
+import { SEND_DOMAIN } from '@/lib/brand'
 
 const TEAL = '#2AA198'
 const TEAL_DARK = '#1F857C'
@@ -80,7 +81,7 @@ function IconSms({ size = 14 }: { size?: number }) {
 
 /**
  * Email / SMS buttons for a service reminder.
- * Email opens a preview of the formatted reminder (design C) that Jobyra sends itself (Resend),
+ * Email opens a preview of the formatted reminder (design C) that Jobuls sends itself (Resend),
  * so it's ready to send on any device. SMS opens the phone's messages app with a short text.
  */
 function ReminderButtons({ job, sender, compact, onEmail }: { job: any; sender: ReminderSender; compact?: boolean; onEmail: (job: any) => void }) {
@@ -151,9 +152,9 @@ export default function SchedulePage() {
   const [sender, setSender] = useState<ReminderSender>({ name: '', phone: '', email: '' })
   const [notice, setNotice] = useState<string | null>(null)
   const [emailJob, setEmailJob] = useState<any | null>(null)
-  const [fromDomain, setFromDomain] = useState('mail.jobyra.app')
+  const [fromDomain, setFromDomain] = useState(SEND_DOMAIN)
 
-  // After Jobyra sends a reminder: remember when, and confirm it to the user
+  // After Jobuls sends a reminder: remember when, and confirm it to the user
   function handleReminderSent(jobId: string, sentAt: string, to: string) {
     setJobs(prev => prev.map(j => (j.id === jobId ? { ...j, last_reminder_at: sentAt } : j)))
     setEmailJob(null)
@@ -241,7 +242,7 @@ export default function SchedulePage() {
         const emailSender = senderFrom(biz)
         setSender({ name: emailSender.name || '', phone: emailSender.phone || '', email: emailSender.email || '', logoUrl: emailSender.logoUrl })
       }
-      if (biz) setFromDomain(biz.email_domain_verified && biz.email_domain ? String(biz.email_domain).toLowerCase() : 'mail.jobyra.app')
+      if (biz) setFromDomain(biz.email_domain_verified && biz.email_domain ? String(biz.email_domain).toLowerCase() : SEND_DOMAIN)
       setLoading(false)
     }
 

@@ -64,7 +64,7 @@ export function buildIcs(feed: Feed, now: Date = new Date()): string {
   const lines: string[] = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Jobyra//Staff calendar//EN',
+    'PRODID:-//Jobuls//Staff calendar//EN',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     `X-WR-CALNAME:${esc(`${feed.staff.name} - ${feed.business.name}`)}`,

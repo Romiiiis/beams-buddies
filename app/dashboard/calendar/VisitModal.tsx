@@ -499,7 +499,7 @@ export function VisitModal({ businessId, visit, defaults, prefill, customers, jo
         setReminderMsg(body.message || 'The reminder could not be sent.')
       }
     } catch {
-      setReminderMsg('Could not reach Jobyra. Check your connection.')
+      setReminderMsg('Could not reach Jobuls. Check your connection.')
     }
     setReminding(false)
   }

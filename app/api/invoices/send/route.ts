@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js'
 import { checkFeature, lockedMessage } from '@/lib/entitlements'
 import { NextResponse } from 'next/server'
 import { invoiceContent, publicInvoiceUrl, renderAutomation, senderFrom } from '@/lib/automation-email'
+import { SEND_DOMAIN } from '@/lib/brand'
 
 // Sends an invoice email to the invoice's customer through Resend, same as service reminders.
 //
@@ -9,7 +10,7 @@ import { invoiceContent, publicInvoiceUrl, renderAutomation, senderFrom } from '
 // as that user under the normal business-scoped rules. A user can only send invoices that belong
 // to their own business. No service-role key is used.
 
-const DEFAULT_SEND_DOMAIN = 'mail.jobyra.app'
+const DEFAULT_SEND_DOMAIN = SEND_DOMAIN
 const DOMAIN = /^(?!-)[a-z0-9-]+(\.[a-z0-9-]+)+$/i
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const EMAIL = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/
@@ -19,7 +20,7 @@ function json(body: Record<string, unknown>, status: number) {
 }
 
 function safeDisplayName(name: string) {
-  return name.replace(/[\r\n<>"\\]/g, '').trim().slice(0, 80) || 'Jobyra'
+  return name.replace(/[\r\n<>"\\]/g, '').trim().slice(0, 80) || 'Jobuls'
 }
 
 export async function POST(request: Request) {

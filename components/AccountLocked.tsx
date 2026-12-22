@@ -10,7 +10,7 @@ export function AccountLocked({ trialOver, payUrl }: { trialOver: boolean; payUr
     <div style={{ flex: 1, minHeight: '70vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16, fontFamily: FONT }}>
       <div style={{ width: 'min(460px, 100%)', background: WHITE, border: `1px solid ${LINE}`, borderRadius: 16, padding: 26, display: 'grid', gap: 14 }}>
         <h1 style={{ margin: 0, fontSize: 22, fontWeight: 900, color: TEXT, letterSpacing: '-0.03em' }}>{trialOver ? 'Your free trial has ended' : 'Your subscription has stopped'}</h1>
-        <p style={{ margin: 0, fontSize: 14.5, color: TEXT2, lineHeight: 1.55 }}>Choose a plan to keep using Jobyra. Your customers, jobs, quotes and invoices are saved and come straight back once you pay.</p>
+        <p style={{ margin: 0, fontSize: 14.5, color: TEXT2, lineHeight: 1.55 }}>Choose a plan to keep using Jobuls. Your customers, jobs, quotes and invoices are saved and come straight back once you pay.</p>
         {payUrl && <a href={payUrl} style={{ ...BTN.primary, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>Pay the outstanding invoice</a>}
         <Link href="/dashboard/plans" style={{ ...(payUrl ? BTN.secondary : BTN.primary), textDecoration: 'none', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>Choose a plan</Link>
       </div>

@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase'
 import { PageSkeleton } from '@/components/Skeleton'
 import { getIndustry } from '@/lib/industry-config'
 
-// Jobyra owner only. Change a customer's plan and add-ons, and see exactly what that gives them.
+// Jobuls owner only. Change a customer's plan and add-ons, and see exactly what that gives them.
 // The database checks that the signed-in user is a platform admin (supabase/migrations/20261218b and
 // 20261219), so this page showing is not what protects it: anyone else who opens it just sees a message.
 
@@ -310,7 +310,7 @@ export default function AdminPage() {
         <h1 style={{ margin: 0, fontSize: 26, fontWeight: 900, color: TEXT, letterSpacing: '-0.03em' }}>Plans and add-ons</h1>
 
         {state === 'denied' ? (
-          <p style={{ color: TEXT3, fontSize: 15, marginTop: 12 }}>This page is only for the Jobyra owner.</p>
+          <p style={{ color: TEXT3, fontSize: 15, marginTop: 12 }}>This page is only for the Jobuls owner.</p>
         ) : (
           <>
             <p style={{ color: TEXT3, fontSize: 14, margin: '6px 0 20px', lineHeight: 1.55, maxWidth: 640 }}>
@@ -319,7 +319,7 @@ export default function AdminPage() {
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12, marginBottom: 20 }}>
               {[
-                { label: 'Customers', value: String(totals.count), note: 'businesses on Jobyra' },
+                { label: 'Customers', value: String(totals.count), note: 'businesses on Jobuls' },
                 { label: 'Plans', value: `${totals.byPlan.starter || 0} / ${totals.byPlan.pro || 0} / ${totals.byPlan.business || 0}`, note: 'Starter / Pro / Business' },
                 { label: 'Add-ons on', value: String(totals.addons), note: 'across all customers' },
                 { label: 'Needs attention', value: String(totals.attention), note: 'past due or cancelled' },

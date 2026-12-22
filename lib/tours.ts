@@ -80,7 +80,7 @@ export const TOURS: Record<string, TourStep[]> = {
   '/dashboard/settings': [
     { title: 'Settings', body: 'Your business details are filled in from your sign-up. Check them here.' },
     { title: 'Save your changes', text: 'Save changes', body: 'Changes to your details, payments and reviews are saved with this button.' },
-    { title: 'Connect your email', text: 'Connect Gmail', body: 'Connect Gmail or Outlook to read and send customer emails from Jobyra.' },
+    { title: 'Connect your email', text: 'Connect Gmail', body: 'Connect Gmail or Outlook to read and send customer emails from Jobuls.' },
   ],
 }
 

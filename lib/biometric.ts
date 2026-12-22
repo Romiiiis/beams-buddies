@@ -42,8 +42,8 @@ export async function enableFaceId(uid: string, email: string): Promise<boolean>
     const cred = (await navigator.credentials.create({
       publicKey: {
         challenge: bytes(32),
-        rp: { name: 'Jobyra', id: window.location.hostname },
-        user: { id: new TextEncoder().encode(uid).slice(0, 64), name: email || 'Jobyra', displayName: email || 'Jobyra' },
+        rp: { name: 'Jobuls', id: window.location.hostname },
+        user: { id: new TextEncoder().encode(uid).slice(0, 64), name: email || 'Jobuls', displayName: email || 'Jobuls' },
         pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
         authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' },
         timeout: 60000,

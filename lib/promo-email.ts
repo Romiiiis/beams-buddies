@@ -1,6 +1,7 @@
 import type { EmailSender } from '@/lib/email-theme'
+import { APP_URL } from '@/lib/brand'
 
-/** The reusable, image-led campaign content behind Jobyra's promotional email style. */
+/** The reusable, image-led campaign content behind Jobuls's promotional email style. */
 export type PromoEmailSection = {
   kicker: string
   headline: string
@@ -249,7 +250,7 @@ function sectionBlock(section: PromoEmailSection, index: number, assetOrigin: st
 }
 
 /** Render the email-safe promotional campaign. */
-export function renderPromoEmail(content: PromoEmailContent, sender: EmailSender, assetOrigin = 'https://jobyra.app', businessId = '', supabaseOrigin = '') {
+export function renderPromoEmail(content: PromoEmailContent, sender: EmailSender, assetOrigin = APP_URL, businessId = '', supabaseOrigin = '') {
   const brand = sender.name || 'Your local air conditioning team'
   const initials = brand.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0].toUpperCase()).join('') || 'HV'
   const brandMark = sender.logoUrl

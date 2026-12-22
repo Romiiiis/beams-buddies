@@ -3,6 +3,7 @@ import { checkFeature, lockedMessage } from '@/lib/entitlements'
 import { NextResponse } from 'next/server'
 import { renderAutomation, senderFrom, serviceContent } from '@/lib/automation-email'
 import { bookingUrl } from '@/lib/booking-token'
+import { SEND_DOMAIN } from '@/lib/brand'
 
 // Sends the shared Classic service reminder to a job's customer through Resend.
 //
@@ -10,7 +11,7 @@ import { bookingUrl } from '@/lib/booking-token'
 // as that user under the normal business-scoped rules. A user can only send reminders for jobs
 // that belong to their own business. No service-role key is used.
 
-const DEFAULT_SEND_DOMAIN = 'mail.jobyra.app'
+const DEFAULT_SEND_DOMAIN = SEND_DOMAIN
 const DOMAIN = /^(?!-)[a-z0-9-]+(\.[a-z0-9-]+)+$/i
 const DAILY_LIMIT = 50 // per business, keeps well inside Resend's free daily allowance
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -22,7 +23,7 @@ function json(body: Record<string, unknown>, status: number) {
 
 // Display names go into an email header, so strip anything that could break it
 function safeDisplayName(name: string) {
-  return name.replace(/[\r\n<>"\\]/g, '').trim().slice(0, 80) || 'Jobyra'
+  return name.replace(/[\r\n<>"\\]/g, '').trim().slice(0, 80) || 'Jobuls'
 }
 
 export async function POST(request: Request) {
@@ -86,7 +87,7 @@ export async function POST(request: Request) {
   if (!apiKey) return json({ error: 'not_configured', message: 'Email sending is not set up yet.' }, 503)
   const replyTo = EMAIL.test((sender.email || '').trim()) ? sender.email!.trim() : undefined
 
-  // A business sends from its own domain once Jobyra has verified it in Resend (owner-only setting)
+  // A business sends from its own domain once Jobuls has verified it in Resend (owner-only setting)
   const ownDomain = String((business as any)?.email_domain || '').trim().toLowerCase()
   const sendDomain = (business as any)?.email_domain_verified && DOMAIN.test(ownDomain) ? ownDomain : DEFAULT_SEND_DOMAIN
 

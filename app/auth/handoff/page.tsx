@@ -80,7 +80,7 @@ function Handoff() {
   }, [params, router])
 
   return (
-    <AuthShell title={error ? 'Something went wrong' : 'Setting up your account'} subtitle={error || 'One moment while we open Jobyra.'}>
+    <AuthShell title={error ? 'Something went wrong' : 'Setting up your account'} subtitle={error || 'One moment while we open Jobuls.'}>
       {error && <div className="auth-form"><a className="auth-btn" href="/login" style={{ textAlign: 'center', textDecoration: 'none' }}>Go to log in</a></div>}
     </AuthShell>
   )

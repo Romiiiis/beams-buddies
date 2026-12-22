@@ -4,12 +4,13 @@ import { EMAIL_STYLE, senderFrom } from '@/lib/automation-email'
 import { renderEmail, renderText, type EmailContent } from '@/lib/email-theme'
 import { SITE_URL } from '@/lib/booking-token'
 import { verifyStripeSignature } from '@/lib/stripe'
+import { SEND_DOMAIN } from '@/lib/brand'
 
 // Stripe tells us (a "Connect" webhook, covering every connected business) when a card payment succeeded.
 // The invoice is only touched when the signature is valid AND the event came from the Stripe account that
 // belongs to the invoice's business.
 
-const DEFAULT_SEND_DOMAIN = 'mail.jobyra.app'
+const DEFAULT_SEND_DOMAIN = SEND_DOMAIN
 const DOMAIN = /^(?!-)[a-z0-9-]+(\.[a-z0-9-]+)+$/i
 const EMAIL = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/
 const money = (n: unknown) => `$${Number(n || 0).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -65,7 +66,7 @@ export async function POST(request: Request) {
           label: 'Payment received',
           headline: `${who} paid by card`,
           greeting: '',
-          paragraphs: [`Invoice ${number} was paid by card. Jobyra has marked it as paid. The money goes to your Stripe account and is paid out to your bank on Stripe's normal schedule.`],
+          paragraphs: [`Invoice ${number} was paid by card. Jobuls has marked it as paid. The money goes to your Stripe account and is paid out to your bank on Stripe's normal schedule.`],
           highlight: { label: 'Amount', value: money(amount), sub: `Invoice ${number}`, chip: { text: 'Paid by card', tone: 'good' } },
           facts: [['Invoice', number], ['Customer', who]],
           closing: [],
@@ -75,7 +76,7 @@ export async function POST(request: Request) {
         }
         const ownDomain = clean((business as any).email_domain).toLowerCase()
         const sendDomain = (business as any).email_domain_verified && DOMAIN.test(ownDomain) ? ownDomain : DEFAULT_SEND_DOMAIN
-        const name = clean(business.name).replace(/[\r\n<>"\\]/g, '').slice(0, 80) || 'Jobyra'
+        const name = clean(business.name).replace(/[\r\n<>"\\]/g, '').slice(0, 80) || 'Jobuls'
         const sender = senderFrom(business)
         await fetch('https://api.resend.com/emails', {
           method: 'POST',

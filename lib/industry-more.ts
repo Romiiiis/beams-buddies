@@ -1,6 +1,6 @@
 import type { IndustryConfig, IndustryId } from '@/lib/industry-config'
 
-// The trades that are on the Jobyra website but did not have their own setup yet.
+// The trades that are on the Jobuls website but did not have their own setup yet.
 // Each gets its own equipment list and wording. Anything not listed here uses the general trade setup.
 
 type Opts = {

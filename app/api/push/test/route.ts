@@ -16,6 +16,6 @@ export async function POST(request: Request) {
     db.from('push_subscriptions').select('endpoint, p256dh, auth').eq('endpoint', endpoint).eq('user_id', user.userId),
   ])
   if (!config) return json({ error: 'not_configured' }, 503)
-  const sent = await sendPush(db, config, data || [], { title: 'Jobyra', body: 'Notifications are on for this device.', url: '/dashboard', tag: 'test' })
+  const sent = await sendPush(db, config, data || [], { title: 'Jobuls', body: 'Notifications are on for this device.', url: '/dashboard', tag: 'test' })
   return sent ? json({ ok: true }) : json({ error: 'failed' }, 502)
 }

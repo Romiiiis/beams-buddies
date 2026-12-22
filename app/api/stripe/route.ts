@@ -11,7 +11,7 @@ import { stripeApi, stripeConfigured } from '@/lib/stripe'
 const json = (body: Record<string, unknown>, status = 200) => NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
 
 export async function POST(request: Request) {
-  if (!stripeConfigured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) return json({ error: 'not_configured', message: 'Card payments are not switched on for Jobyra yet.' }, 503)
+  if (!stripeConfigured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) return json({ error: 'not_configured', message: 'Card payments are not switched on for Jobuls yet.' }, 503)
   const token = request.headers.get('authorization')?.replace(/^Bearer\s+/i, '')
   if (!token) return json({ error: 'unauthorized', message: 'Please sign in again.' }, 401)
   let action = ''
