@@ -44,6 +44,7 @@ export default function RegisterPage({ params }: { params: Promise<{ token: stri
   const [settings, setSettings] = useState<any>(null)
   const [form, setForm] = useState({ first_name: '', last_name: '', email: '', phone: '' })
   const [submitting, setSubmitting] = useState(false)
+  const [saveError, setSaveError] = useState('')
 
   useEffect(() => {
     async function load() {
@@ -73,8 +74,9 @@ export default function RegisterPage({ params }: { params: Promise<{ token: stri
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setSubmitting(true)
+    setSaveError('')
 
-    await supabase.rpc('register_job_by_qr_token', {
+    const { data: saved, error } = await supabase.rpc('register_job_by_qr_token', {
       p_token: token,
       p_first_name: form.first_name,
       p_last_name: form.last_name,
@@ -88,6 +90,11 @@ export default function RegisterPage({ params }: { params: Promise<{ token: stri
     })
 
     setSubmitting(false)
+    // Only say "registered" when it was actually saved
+    if (error || saved === false) {
+      setSaveError('Your details could not be saved. Check your connection and try again.')
+      return
+    }
     setStep('success')
   }
 
@@ -193,7 +200,7 @@ export default function RegisterPage({ params }: { params: Promise<{ token: stri
             You're registered
           </div>
           <div style={{ fontSize: '13px', fontWeight: 500, lineHeight: 1.5, color: 'rgba(255,255,255,0.8)' }}>
-            You'll receive service reminders automatically for this installation.
+            {job?.businesses?.name || 'The business'} has your details for future service reminders on this installation.
           </div>
         </div>
 
@@ -337,6 +344,7 @@ export default function RegisterPage({ params }: { params: Promise<{ token: stri
             >
               {submitting ? 'Registering...' : 'Confirm registration'}
             </button>
+            {saveError && <div role="alert" style={{ fontSize: '13px', fontWeight: 600, color: '#B91C1C', textAlign: 'center' }}>{saveError}</div>}
           </form>
         </div>
       </div>

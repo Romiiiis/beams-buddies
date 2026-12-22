@@ -411,6 +411,29 @@ export default function SettingsPage() {
       setSaveError('Your account is not fully set up yet. Please refresh the page and try again.')
       return
     }
+    // The message sits above the form and the Save button does not, so bring it into view
+    const stop = (message: string) => {
+      setSaveError(message)
+      requestAnimationFrame(() => document.getElementById('settings-error')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }))
+    }
+    // A blank name would send the account back into first-time set-up
+    if (!business.name.trim()) {
+      stop('Add your business name.')
+      return
+    }
+    // A link without https:// opens the wrong page, and review emails are not sent at all
+    const card = bankDetails.payment_mode === 'card' || bankDetails.payment_mode === 'both'
+    const links: [string, string][] = [
+      ['Google review link', form.google_review_url],
+      ['Facebook review link', form.facebook_review_url],
+      ...platforms.map(p => [`${p.name || 'review'} link`, p.url] as [string, string]),
+      ...(card ? [['card payment link', bankDetails.card_link] as [string, string]] : []),
+    ]
+    const bad = links.find(([, url]) => (url || '').trim() && !/^https:\/\//i.test(url.trim()))
+    if (bad) {
+      stop(`The ${bad[0]} should start with https://`)
+      return
+    }
     setSaving(true)
     setSaved(false)
     setSaveError('')
@@ -422,7 +445,7 @@ export default function SettingsPage() {
       supabase
         .from('businesses')
         .update({
-          name: business.name,
+          name: business.name.trim(),
           logo_url: business.logo_url || null,
           logo_original_url: business.logo_url ? logoOriginalUrl || null : null,
           phone: business.phone,
@@ -446,8 +469,8 @@ export default function SettingsPage() {
       supabase.from('business_settings').upsert(
         {
           business_id: businessId,
-          google_review_url: form.google_review_url || null,
-          facebook_review_url: form.facebook_review_url || null,
+          google_review_url: form.google_review_url.trim() || null,
+          facebook_review_url: form.facebook_review_url.trim() || null,
           review_discount_amount: parseFloat(form.review_discount_amount) || 10,
           review_discount_max: parseFloat(form.review_discount_max) || 30,
           review_discount_enabled: form.review_discount_enabled,
@@ -689,7 +712,7 @@ export default function SettingsPage() {
           }}
         >
           {saveError && (
-            <div style={{
+            <div id="settings-error" role="alert" style={{
               padding: '14px 16px',
               background: '#FEF2F2',
               border: '1px solid #FECACA',

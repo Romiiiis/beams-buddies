@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { isTaxInvoice } from '@/lib/tax-invoice'
 
 // The page a customer reaches from "Pay now" in an invoice email or text: a single card with who it is from, the
@@ -104,6 +104,20 @@ export function PayPage({ data, token, onReloaded }: { data: any; token: string;
   }
 
   const justPaid = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('paid') === '1'
+  // Back from the card page, but the payment has not reached the invoice yet: offer no way to pay again, and keep looking
+  const confirming = !closed && justPaid
+  const reload = useRef(onReloaded)
+  reload.current = onReloaded
+
+  useEffect(() => {
+    if (!confirming) return
+    let tries = 0
+    const timer = setInterval(() => {
+      reload.current?.()
+      if (++tries >= 20) clearInterval(timer)
+    }, 3000)
+    return () => clearInterval(timer)
+  }, [confirming])
 
   async function payByCard() {
     if (busy) return
@@ -124,9 +138,9 @@ export function PayPage({ data, token, onReloaded }: { data: any; token: string;
     if (busy) return
     setBusy(true)
     setError('')
-    const res = await fetch('/api/invoices/reported', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) })
+    const res = await fetch('/api/invoices/reported', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) }).catch(() => null)
     setBusy(false)
-    if (res.ok) {
+    if (res?.ok) {
       setReported(true)
       onReloaded?.()
     } else setError('Sorry, we could not send that. Please contact the business to confirm your payment.')
@@ -198,7 +212,7 @@ export function PayPage({ data, token, onReloaded }: { data: any; token: string;
             <div className="tnum" style={{ fontSize: 44, fontWeight: 800, letterSpacing: '-0.035em', lineHeight: 1.1, textDecoration: cancelled ? 'line-through' : 'none' }}>{money(closed ? total : owing)}</div>
             {!closed && paid > 0 && <div style={{ fontSize: 13.5, color: '#B7C2D2' }}>{money(paid)} of {money(total)} already paid</div>}
             {settled && doc.paid_at && <div style={{ fontSize: 13.5, color: '#B7C2D2' }}>Paid on {longDate(doc.paid_at)}</div>}
-            {!closed && methods.length > 0 && (
+            {!closed && !confirming && methods.length > 0 && (
               <a className="no-print" href="#pay" onClick={e => { e.preventDefault(); document.getElementById('pay')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} style={{ marginTop: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', height: 54, borderRadius: 14, background: TEAL_DARK, color: '#fff', fontSize: 16, fontWeight: 700, textDecoration: 'none' }}>Payment details</a>
             )}
           </section>
@@ -236,7 +250,7 @@ export function PayPage({ data, token, onReloaded }: { data: any; token: string;
           </section>
 
           {/* How to pay */}
-          {!closed && methods.length > 0 && (
+          {!closed && !confirming && methods.length > 0 && (
             <>
               <section id="pay" className="pay-sec" style={{ padding: 18, display: 'grid', gap: 14, minWidth: 0, scrollMarginTop: 16 }}>
               <div style={{ fontSize: 17, fontWeight: 800, color: INK, letterSpacing: '-0.01em' }}>{methods.length > 1 ? 'Payment method' : current === 'card' ? 'Pay by card' : 'Pay by bank transfer'}</div>
@@ -310,13 +324,13 @@ export function PayPage({ data, token, onReloaded }: { data: any; token: string;
             </>
           )}
 
-          {!closed && methods.length === 0 && (
+          {!closed && !confirming && methods.length === 0 && (
             <div className="pay-sec" style={{ background: SOFT, borderRadius: 20, padding: '16px', fontSize: 14, color: TEXT, lineHeight: 1.55 }}>
               {mode === 'off' ? 'This invoice is ready for you.' : 'Please contact'} {business.name || 'the business'}{business.phone ? ` on ${business.phone}` : ''}{mode === 'off' ? '' : ' to arrange payment.'}
             </div>
           )}
 
-          {!closed && justPaid && (
+          {confirming && (
             <div role="status" style={{ background: TINT, color: TEAL_DARK, borderRadius: 16, padding: '13px 16px', fontSize: 14, fontWeight: 600, lineHeight: 1.5 }}>
               Thanks. Your card payment is being confirmed. This page will show it as paid in a moment.
             </div>
@@ -334,7 +348,7 @@ export function PayPage({ data, token, onReloaded }: { data: any; token: string;
             </div>
           )}
 
-          {(closed || methods.length === 0) && contactBlock}
+          {(closed || confirming || methods.length === 0) && contactBlock}
         </div>
       </div>
     </main>

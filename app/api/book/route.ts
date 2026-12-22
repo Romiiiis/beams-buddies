@@ -4,6 +4,8 @@ import { jobFromToken, SITE_URL } from '@/lib/booking-token'
 import { computeSlots, safeZone, type Slot } from '@/lib/booking-slots'
 import { EMAIL_STYLE, formatPhone, senderFrom } from '@/lib/automation-email'
 import { buildVisit, renderEmail, renderText } from '@/lib/email-theme'
+import { AUTOMATION_DEFAULT_DAYS } from '@/lib/automation-rules'
+import { checkFeature } from '@/lib/entitlements'
 import { getEquipmentLabel } from '@/lib/industry-config'
 
 // Public booking for a service. The link in the customer's reminder email carries a signed job id (see
@@ -38,7 +40,7 @@ async function load(db: Db, jobId: string) {
     .maybeSingle()
   if (!job) return null
   const [{ data: business }, { data: staff }] = await Promise.all([
-    db.from('businesses').select('name, phone, email, logo_url, timezone, email_domain, email_domain_verified').eq('id', job.business_id).single(),
+    db.from('businesses').select('name, phone, email, logo_url, timezone, email_domain, email_domain_verified, auto_reminders_enabled').eq('id', job.business_id).single(),
     db.from('staff_members').select('id, name, work_days, work_start, work_end').eq('business_id', job.business_id).eq('active', true),
   ])
   if (!business) return null
@@ -97,13 +99,36 @@ export async function GET(request: Request) {
   return json({ ...base, days: [...byDay.values()] })
 }
 
+// Never throws: the visit is already booked by the time anything is sent
 async function sendMail(apiKey: string, from: string, to: string, replyTo: string | undefined, subject: string, html: string, text: string) {
-  const res = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from, to: [to], ...(replyTo ? { reply_to: replyTo } : {}), subject, html, text }),
-  })
-  return res.ok
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from, to: [to], ...(replyTo ? { reply_to: replyTo } : {}), subject, html, text }),
+    })
+    return res.ok
+  } catch {
+    return false
+  }
+}
+
+/**
+ * When the daily job will remind the customer of this visit, worded to finish "we will send a reminder ...".
+ * Empty when it will not, so nothing is promised that is not going to happen (same rules as app/api/cron/automations).
+ */
+async function reminderPromise(db: Db, businessId: string, paused: boolean, start: Date, tz: string) {
+  if (paused) return ''
+  const [{ data: rule }, allowed] = await Promise.all([
+    db.from('automation_settings').select('enabled, days').eq('business_id', businessId).eq('kind', 'visit').maybeSingle(),
+    checkFeature(db, businessId, 'service_reminders'),
+  ])
+  if (!rule?.enabled || !allowed) return ''
+  const days = Number(rule.days) > 0 ? Number(rule.days) : AUTOMATION_DEFAULT_DAYS.visit
+  const away = Math.round((Date.parse(dateKey(start, tz)) - Date.parse(dateKey(new Date(), tz))) / 86400000)
+  if (away > days) return days === 1 ? 'the day before' : `${days} days before`
+  // Booked at short notice: the reminder goes with the next morning's run
+  return away >= 2 ? 'before the visit' : ''
 }
 
 export async function POST(request: Request) {
@@ -154,6 +179,8 @@ export async function POST(request: Request) {
 
   // Confirmation to the customer and a heads-up to the business (best effort: the booking already stands)
   const apiKey = process.env.RESEND_API_KEY
+  let emailed = false
+  let reminder = ''
   if (apiKey) {
     const sender = senderFrom(business)
     const ownDomain = clean(business.email_domain).toLowerCase()
@@ -173,9 +200,10 @@ export async function POST(request: Request) {
       c.preheader = `Your service is booked for ${when} at ${clockLabel(start, tz)}.`
       c.label = 'Booking confirmed'
       c.headline = `Hi ${first.charAt(0).toUpperCase() + first.slice(1)}, you are booked in`
-      c.paragraphs = [`Thanks for booking online. Your service with ${sender.name || 'us'} is confirmed, and we will send a reminder the day before.`]
+      reminder = await reminderPromise(db, job.business_id, business.auto_reminders_enabled === false, start, tz)
+      c.paragraphs = [`Thanks for booking online. Your service with ${sender.name || 'us'} is confirmed.${reminder ? ` We will send you a reminder ${reminder}.` : ''}`]
       c.highlight = { label: 'Your booking', value: longDay, sub: `${time}, about 1 hour`, chip: { text: 'Confirmed', tone: 'good' } }
-      await sendMail(apiKey, from, to, replyTo, c.subject, renderEmail(EMAIL_STYLE, c, sender), renderText(c, sender))
+      emailed = await sendMail(apiKey, from, to, replyTo, c.subject, renderEmail(EMAIL_STYLE, c, sender), renderText(c, sender))
     }
     const owner = clean(business.email)
     if (EMAIL.test(owner)) {
@@ -205,5 +233,5 @@ export async function POST(request: Request) {
     }
   }
 
-  return json({ ok: true, when: dayLabel(start, tz), time: `${clockLabel(start, tz)} to ${clockLabel(end, tz)}` })
+  return json({ ok: true, when: dayLabel(start, tz), time: `${clockLabel(start, tz)} to ${clockLabel(end, tz)}`, emailed, reminder })
 }

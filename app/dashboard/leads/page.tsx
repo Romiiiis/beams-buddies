@@ -748,7 +748,11 @@ export default function LeadsPage() {
         },
       ]).select('id').single()
 
-      if (jobErr) throw jobErr
+      if (jobErr) {
+        // Take the customer out again, or trying again would make a second copy of them
+        await supabase.from('customers').delete().eq('id', customer.id)
+        throw jobErr
+      }
 
       // A booked enquiry stays on the calendar: it becomes a real visit at the same time
       let visitMissed = false

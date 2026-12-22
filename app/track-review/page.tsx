@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useEffect } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 
@@ -39,8 +39,19 @@ function CenterState({ text }: { text: string }) {
   )
 }
 
+/** A normal web address in one standard form, or '' for anything else (javascript: and other schemes). */
+function webAddress(value: unknown) {
+  try {
+    const u = new URL(String(value || '').trim())
+    return u.protocol === 'https:' || u.protocol === 'http:' ? u.toString() : ''
+  } catch {
+    return ''
+  }
+}
+
 function TrackReviewContent() {
   const searchParams = useSearchParams()
+  const [dead, setDead] = useState(false)
 
   useEffect(() => {
     async function track() {
@@ -50,25 +61,26 @@ function TrackReviewContent() {
 
       // The database looks up the customer and business from the job itself,
       // so a crafted link can't record clicks against another business.
+      // It answers with that business's own review links.
+      let links: unknown[] = []
       if (jobId && platform) {
-        await supabase.rpc('record_review_click', { p_job_id: jobId, p_platform: platform })
+        const { data } = await supabase.rpc('record_review_click', { p_job_id: jobId, p_platform: platform })
+        if (Array.isArray(data)) links = data
       }
 
-      // Only follow normal web links (blocks javascript: and other schemes).
-      if (url) {
-        try {
-          const target = new URL(decodeURIComponent(url))
-          if (target.protocol === 'https:' || target.protocol === 'http:') {
-            window.location.href = target.toString()
-          }
-        } catch {}
+      // Only ever go to one of those links, so this page cannot be used to send someone anywhere else
+      let target = webAddress(url)
+      if (!target && url) {
+        try { target = webAddress(decodeURIComponent(url)) } catch {}
       }
+      if (target && links.some(link => webAddress(link) === target)) window.location.href = target
+      else setDead(true)
     }
 
     track()
   }, [searchParams])
 
-  return <CenterState text="Redirecting…" />
+  return <CenterState text={dead ? 'This link is no longer working. Please contact the business.' : 'Redirecting…'} />
 }
 
 export default function TrackReviewPage() {

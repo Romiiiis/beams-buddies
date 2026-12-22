@@ -33,18 +33,22 @@ export default function BookPage({ params }: { params: Promise<{ token: string }
   const [day, setDay] = useState('')
   const [start, setStart] = useState('')
   const [saving, setSaving] = useState(false)
-  const [done, setDone] = useState<{ when: string; time: string } | null>(null)
+  const [done, setDone] = useState<{ when: string; time: string; emailed: boolean; reminder: string } | null>(null)
 
   async function load() {
-    const res = await fetch(`/api/book?token=${encodeURIComponent(token)}`)
-    const data = await res.json().catch(() => ({}))
-    if (!res.ok) {
-      setError(data.message || 'This booking link is not valid.')
-      return
+    try {
+      const res = await fetch(`/api/book?token=${encodeURIComponent(token)}`)
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        setError(data.message || 'This booking link is not valid.')
+        return
+      }
+      setInfo(data)
+      setDay(data.days?.[0]?.date || '')
+      setStart('')
+    } catch {
+      setError('We could not load the free times. Check your connection and reload the page.')
     }
-    setInfo(data)
-    setDay(data.days?.[0]?.date || '')
-    setStart('')
   }
 
   useEffect(() => {
@@ -56,15 +60,20 @@ export default function BookPage({ params }: { params: Promise<{ token: string }
     if (!start || saving) return
     setSaving(true)
     setError('')
-    const res = await fetch('/api/book', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, start }) })
-    const data = await res.json().catch(() => ({}))
-    setSaving(false)
-    if (res.ok) {
-      setDone({ when: data.when, time: data.time })
-      return
+    try {
+      const res = await fetch('/api/book', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, start }) })
+      const data = await res.json().catch(() => ({}))
+      if (res.ok) {
+        setDone({ when: data.when, time: data.time, emailed: !!data.emailed, reminder: data.reminder || '' })
+        return
+      }
+      setError(data.message || 'Sorry, we could not book that.')
+      if (res.status === 409) await load()
+    } catch {
+      setError('We could not reach the booking service. Check your connection and try again.')
+    } finally {
+      setSaving(false)
     }
-    setError(data.message || 'Sorry, we could not book that.')
-    if (res.status === 409) await load()
   }
 
   const selected = info?.days?.find(d => d.date === day)
@@ -92,8 +101,8 @@ export default function BookPage({ params }: { params: Promise<{ token: string }
             <div style={{ fontSize: 26, fontWeight: 800, color: TEXT, letterSpacing: '-0.02em', margin: '8px 0 4px' }}>{done.when}</div>
             <div style={{ fontSize: 16, fontWeight: 600, color: TEXT2 }}>{done.time}</div>
             <p style={{ fontSize: 14, color: TEXT3, lineHeight: 1.5, margin: '14px 0 0' }}>
-              We have emailed you the details and will send a reminder the day before.
-              {info.business.phone ? ` To change the time, call us on ${info.business.phone}.` : ' To change the time, reply to the email.'}
+              {done.emailed ? `We have emailed you the details${done.reminder ? ` and will send a reminder ${done.reminder}` : ''}.` : 'Please keep a note of this time.'}
+              {info.business.phone ? ` To change the time, call us on ${info.business.phone}.` : done.emailed ? ' To change the time, reply to the email.' : ' To change the time, reply to your reminder email.'}
             </p>
           </div>
         )}

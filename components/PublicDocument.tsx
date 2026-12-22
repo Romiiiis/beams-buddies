@@ -35,10 +35,15 @@ export function PublicDocument({ kind, token }: Props) {
   const [reported, setReported] = useState(false)
   const [copied, setCopied] = useState('')
 
-  async function load() {
-    setLoading(true)
+  // `quiet` looks again without blanking the page, and keeps what is on screen if the check fails
+  async function load(quiet = false) {
+    if (!quiet) setLoading(true)
     const rpc = kind === 'quote' ? 'get_public_quote' : 'get_public_invoice'
     const { data: result, error: loadError } = await supabase.rpc(rpc, { p_token: token })
+    if (quiet) {
+      if (result && !loadError) setData(result)
+      return
+    }
     if (loadError || !result) {
       setData(null)
       setError('This link may have expired or is no longer available. Please contact the business if you need help.')
@@ -84,7 +89,16 @@ export function PublicDocument({ kind, token }: Props) {
     })
     setActing(false)
     if (responseError || !result?.ok) {
-      setError(result?.error === 'expired' ? 'This quote has expired. Please contact the business for an updated quote.' : 'We could not save your response. Check your name and try again.')
+      const why: Record<string, string> = {
+        expired: 'This quote has expired. Please contact the business for an updated quote.',
+        slow_down: 'Your last message has just been sent. Please wait a couple of minutes before sending another.',
+        already_answered: 'This quote has already been answered.',
+        name_required: 'Please enter your name.',
+        message_required: 'Please type your question first.',
+      }
+      // Already answered (perhaps in another tab): show how it stands now
+      if (result?.error === 'already_answered') await load(true)
+      setError(why[result?.error] || 'We could not save your response. Check your connection and try again.')
       return
     }
     setResponded(action === 'accept' ? 'Thank you. Your acceptance has been recorded.' : action === 'decline' ? 'Your response has been recorded.' : 'Your question has been sent to the business.')
@@ -113,7 +127,7 @@ export function PublicDocument({ kind, token }: Props) {
   // Invoices get their own pay-now layout (see PayPage)
   if ((kind as string) === 'invoice') {
     if (loading) return <PayLoading />
-    if (data && document) return <PayPage data={data} token={token} />
+    if (data && document) return <PayPage data={data} token={token} onReloaded={() => load(true)} />
     return <PayMessage title="This invoice is not available" text="The link may have expired or is no longer valid. Please contact the business if you need help." />
   }
 
@@ -126,7 +140,7 @@ export function PublicDocument({ kind, token }: Props) {
         </header>
 
         {loading && <section className="jobyra-email-ui"><div className="d-card d-card-border" style={cardStyle}><div className="d-card-body" style={{ padding: 0, color: MUTED }}>Loading {kind}…</div></div></section>}
-        {!loading && error && <section className="jobyra-email-ui"><div role="alert" className="d-card d-card-border" style={cardStyle}><div className="d-card-body" style={{ padding: 0 }}><h1 style={{ margin: 0, color: INK, fontSize: 21 }}>This document is unavailable</h1><p style={{ margin: '8px 0 0', color: MUTED, lineHeight: 1.55 }}>{error}</p></div></div></section>}
+        {!loading && error && !document && <section className="jobyra-email-ui"><div role="alert" className="d-card d-card-border" style={cardStyle}><div className="d-card-body" style={{ padding: 0 }}><h1 style={{ margin: 0, color: INK, fontSize: 21 }}>This document is unavailable</h1><p style={{ margin: '8px 0 0', color: MUTED, lineHeight: 1.55 }}>{error}</p></div></div></section>}
 
         {!loading && document && (
           <section className="jobyra-email-ui" style={{ display: 'grid', gap: 16 }}>

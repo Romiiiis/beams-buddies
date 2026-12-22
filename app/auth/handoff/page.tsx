@@ -38,7 +38,8 @@ function Handoff() {
         // Coming back from Google / Apple the URL carries a code or tokens and no ?provider. Arriving WITH ?provider
         // means the person just pressed the button: never reuse a session already on this device. Sign out first and
         // send them through Google's / Apple's own account choice and consent screen.
-        await supabase.auth.signOut()
+        // This device only: the same account stays signed in on the person's other phones and computers.
+        await supabase.auth.signOut({ scope: 'local' })
         // If the provider is not switched on yet, say so here instead of landing on a raw error page
         try {
           const res = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '' } })

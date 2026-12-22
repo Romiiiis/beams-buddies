@@ -205,7 +205,7 @@ export function renderPromoText(content: PromoEmailContent, sender: EmailSender)
     sender.name || 'Your local team',
     sender.phone || '',
     sender.email || '',
-    'To update your email preferences, reply to this email or contact us.',
+    content.preferencesUrl ? `To stop receiving promotional emails: ${content.preferencesUrl}` : 'To update your email preferences, reply to this email or contact us.',
   ]
   return lines.filter(Boolean).join('\n\n')
 }

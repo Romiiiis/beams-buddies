@@ -19,6 +19,10 @@ export type QuoteForView = {
   valid_until: string | null
   created_at: string
   line_items: Item[]
+  /** What the customer wrote when they replied from the quote's online page */
+  response_message?: string | null
+  responded_name?: string | null
+  responded_at?: string | null
   customers: { first_name?: string; last_name?: string; suburb?: string; phone?: string; email?: string; address?: string } | null
 }
 
@@ -71,6 +75,16 @@ export function QuoteView({ quote, business, isMobile, statusControl, onClose, o
         </>
       }
     >
+      {/* Outside the printed quote: it is a note to the business, not part of the document */}
+      {quote.response_message && (
+        <div style={{ margin: isMobile ? '16px 16px 0' : '24px 36px 0', border: `1px solid ${LINE}`, borderRadius: 12, padding: '12px 14px' }}>
+          <div style={{ fontSize: 13, fontWeight: 700, color: TEXT }}>
+            Message from {quote.responded_name || name || 'the customer'}
+            {quote.responded_at ? <span style={{ fontWeight: 500, color: TEXT3 }}> · {longDate(quote.responded_at)}</span> : null}
+          </div>
+          <div style={{ fontSize: 14, color: TEXT2, lineHeight: 1.6, marginTop: 4, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{quote.response_message}</div>
+        </div>
+      )}
       <div style={{ padding: isMobile ? '20px 16px' : '32px 36px' }} id="quote-print">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: isMobile ? 24 : 36, gap: isMobile ? 16 : 24, flexWrap: 'wrap' }}>
           <div>

@@ -30,10 +30,10 @@ export default function UnsubscribePage({ params }: { params: Promise<{ token: s
 
   async function confirm() {
     setBusy(true); setError('')
-    const res = await fetch(`/api/unsubscribe?token=${encodeURIComponent(token)}`, { method: 'POST' })
-    const d = await res.json().catch(() => ({}))
+    const res = await fetch(`/api/unsubscribe?token=${encodeURIComponent(token)}`, { method: 'POST' }).catch(() => null)
+    const d = res ? await res.json().catch(() => ({})) : {}
     setBusy(false)
-    if (!res.ok) { setError(d.message || 'Something went wrong. Please try again.'); return }
+    if (!res?.ok) { setError(d.message || 'Something went wrong. Please try again.'); return }
     setState('done')
   }
 

@@ -50,10 +50,12 @@ export function useCustomAutomations(bizId: string) {
   }
 
   async function remove(id: string) {
-    setSaving(true)
-    await supabase.from('custom_automations').delete().eq('id', id)
+    setSaving(true); setError('')
+    const { error: e } = await supabase.from('custom_automations').delete().eq('id', id)
     setSaving(false)
+    if (e) { setError('Could not delete. Please try again.'); return false }
     await load()
+    return true
   }
 
   return { rows, saving, error, save, toggle, remove, setError }

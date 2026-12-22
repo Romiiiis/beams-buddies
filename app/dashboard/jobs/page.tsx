@@ -96,6 +96,7 @@ function JobDrawer({
   const [editing, setEditing] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [saveError, setSaveError] = useState('')
   const [showContact, setShowContact] = useState(false)
   const [servicing, setServicing] = useState(false)
   const [invoiceTick, setInvoiceTick] = useState(0)
@@ -159,6 +160,12 @@ function JobDrawer({
   const nextDueText = nextDue ? nextDue.toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' }) : '-'
 
   async function saveJob() {
+    setSaveError('')
+    // Both are needed on every job (as on the Add job page)
+    if (!form.brand.trim() || !form.install_date) {
+      setSaveError(`Add the ${industryConfig.fields.brand.label.toLowerCase()} and the ${industryConfig.fields.installDate.label.toLowerCase()} before saving.`)
+      return
+    }
     setSaving(true)
 
     const payload = {
@@ -184,6 +191,8 @@ function JobDrawer({
       setEditing(false)
       setSaved(true)
       setTimeout(() => setSaved(false), 2500)
+    } else {
+      setSaveError('The changes could not be saved. Please try again.')
     }
 
     setSaving(false)
@@ -513,6 +522,7 @@ function JobDrawer({
             </>
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr 2fr' : '1fr', gap: '8px' }}>
+              {saveError && <div role="alert" style={{ gridColumn: '1 / -1', fontSize: '13px', fontWeight: 700, color: RED }}>{saveError}</div>}
               <button
                 onClick={saveJob}
                 disabled={saving}
@@ -538,7 +548,7 @@ function JobDrawer({
               </button>
 
               <button
-                onClick={() => setEditing(false)}
+                onClick={() => { setEditing(false); setSaveError('') }}
                 style={{
                   order: isMobile ? 1 : 0,
                   height: '44px',
@@ -640,13 +650,22 @@ function QrModal({
     if (!dataUrl) return
     const w = window.open('', '_blank', 'width=480,height=640')
     if (!w) return
+    // Anyone holding the QR sticker can set the customer's name, and this window runs as the app, so every piece
+    // of text is made harmless before it is written in
+    const text = (s: string) => s.replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`)
     w.document.write(
-      `<html><head><title>QR - ${name}</title></head><body style="font-family:sans-serif;text-align:center;padding:40px"><h2 style="margin:0 0 4px">${name}</h2><p style="margin:0 0 24px;color:#64748B">${jobLine}</p><img src="${dataUrl}" style="width:320px;height:320px" /></body></html>`
+      `<html><head><title>QR - ${text(name)}</title></head><body style="font-family:sans-serif;text-align:center;padding:40px"><h2 style="margin:0 0 4px">${text(name)}</h2><p style="margin:0 0 24px;color:#64748B">${text(jobLine)}</p><img src="${dataUrl}" style="width:320px;height:320px" /></body></html>`
     )
     w.document.close()
     w.focus()
-    w.onload = () => w.print()
-    setTimeout(() => w.print(), 400)
+    let printed = false
+    const print = () => {
+      if (printed) return
+      printed = true
+      w.print()
+    }
+    w.onload = print
+    setTimeout(print, 400)
   }
 
   return (

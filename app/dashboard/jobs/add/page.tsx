@@ -226,6 +226,10 @@ export default function AddJobPage() {
         service_interval_months: parseInt(form.service_interval_months, 10),
         reminder_lead_days: parseInt(form.reminder_lead_days, 10),
         notes: form.notes,
+      }).catch(async jobError => {
+        // A customer made just now is taken out again, or trying again would make a second copy of them
+        if (!existing) await supabase.from('customers').delete().eq('id', customer.id)
+        throw jobError
       })
 
       router.push(backTo)

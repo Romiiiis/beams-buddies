@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js'
 import { checkFeature, lockedMessage, type FeatureKey } from '@/lib/entitlements'
 import { NextResponse } from 'next/server'
 import { bookingUrl } from '@/lib/booking-token'
+import { unsubscribeApiUrl, unsubscribePageUrl, unsubscribeToken } from '@/lib/unsubscribe-token'
 import {
   invoiceContent,
   overdueContent,
@@ -74,7 +75,7 @@ export async function POST(request: Request) {
   if (needs && !(await checkFeature(supabase, businessId, needs))) return json({ error: 'feature_locked', message: lockedMessage(needs) }, 403)
 
   const [{ data: customer }, { data: business }, { data: settings }] = await Promise.all([
-    supabase.from('customers').select('id, first_name, last_name, email').eq('id', String(customerId || '')).eq('business_id', businessId).single(),
+    supabase.from('customers').select('id, first_name, last_name, email, marketing_unsubscribed_at').eq('id', String(customerId || '')).eq('business_id', businessId).single(),
     supabase.from('businesses').select('name, phone, email, logo_url, email_domain, email_domain_verified, industry, timezone').eq('id', businessId).single(),
     supabase.from('business_settings').select('*').eq('business_id', businessId).maybeSingle(),
   ])
@@ -87,6 +88,10 @@ export async function POST(request: Request) {
 
   const sender = senderFrom(business)
   const recipient = { customers: customer }
+  // A promotion is marketing: it carries an unsubscribe link and never goes to someone who has used it.
+  // (Messages about a customer's own job, quote or invoice are not affected.)
+  const optedOut = template === 'promo' && !!(customer as any).marketing_unsubscribed_at
+  const unsubscribe = template === 'promo' ? unsubscribeToken(customerId) : undefined
   let baseContent
   let resourceMissing = false
   let createUrl: string | undefined
@@ -133,7 +138,7 @@ export async function POST(request: Request) {
     baseContent = invoice ? overdueContent(invoice, sender, settings, publicInvoiceUrl((invoice as any).public_token)) : undefined
   }
 
-  const canSend = !resourceMissing
+  const canSend = !resourceMissing && !optedOut
   let rendered: { html: string; text: string; subject: string }
   if (template === 'promo') {
     const promoContent = sanitizePromoEmailContent(payload.promo_content ?? (settings as any)?.promo_email_config ?? SAMPLE_PROMO_EMAIL, businessId, supabaseOrigin)
@@ -141,7 +146,7 @@ export async function POST(request: Request) {
     if (mode === 'send' && hasPromoOfferPlaceholder(promoContent)) {
       return json({ error: 'unfinished_offer', message: 'Replace the bracketed offer amount and date before sending this promotion.' }, 400)
     }
-    const campaign = { ...promoContent, subject: subject || promoContent.subject }
+    const campaign = { ...promoContent, subject: subject || promoContent.subject, preferencesUrl: unsubscribe ? unsubscribePageUrl(unsubscribe) : undefined }
     rendered = {
       html: renderPromoEmail(campaign, sender, 'https://jobyra.app', businessId, supabaseOrigin),
       text: renderPromoText(campaign, sender),
@@ -165,9 +170,12 @@ export async function POST(request: Request) {
       to,
       can_send: canSend,
       needs_resource: resourceMissing,
+      unsubscribed: optedOut,
       create_url: resourceMissing ? createUrl : undefined,
     })
   }
+  if (optedOut) return json({ error: 'unsubscribed', message: 'This customer has unsubscribed from promotional emails, so it was not sent.' }, 409)
+  if (template === 'promo' && !unsubscribe) return json({ error: 'not_configured', message: 'Unsubscribe links are not set up yet, so promotions cannot be sent.' }, 503)
   if (!canSend) {
     const label = template === 'new_quote' ? 'quote' : template === 'outstanding' ? 'outstanding invoice' : 'service record'
     return json({ error: 'missing_resource', message: `This customer has no ${label} to link yet. Create one first.` }, 409)
@@ -191,6 +199,7 @@ export async function POST(request: Request) {
         subject: rendered.subject,
         html: rendered.html,
         text: rendered.text,
+        ...(unsubscribe ? { headers: { 'List-Unsubscribe': `<${unsubscribeApiUrl(unsubscribe)}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } } : {}),
       }),
     })
   } catch {

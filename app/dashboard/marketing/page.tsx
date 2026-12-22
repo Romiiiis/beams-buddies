@@ -267,12 +267,22 @@ export default function MarketingPage() {
     setBodies(prev => ({ ...prev, [m.key]: (data as { body_html: string | null } | null)?.body_html ?? null }))
   }
 
+  // The daily send runs at 22:00 UTC (see vercel.json), worded in this device's own time
+  function nextRun() {
+    const now = new Date()
+    const run = new Date(now)
+    run.setUTCHours(22, 0, 0, 0)
+    if (run <= now) run.setUTCDate(run.getUTCDate() + 1)
+    const time = run.toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }).replace(':00', '').replace(/\s/g, '')
+    return `${run.toDateString() === now.toDateString() ? 'Today' : 'Tomorrow'} around ${time}`
+  }
+
   function nextLine(a: Automation) {
     const k = a.id as AutomationKind
     if (k === 'review' && !/^https:\/\//i.test(String(settings?.google_review_url || '').trim())) return { text: 'Add your Google review link in Settings first', tone: 'warn' as const }
     if (!enabled[a.id]) return { text: 'Off, nothing will be sent', tone: 'off' as const }
     const n = eligibleCount(k)
-    return { text: n > 0 ? `Tomorrow around 8am to ${n} customer${n === 1 ? '' : 's'}` : 'Tomorrow around 8am, no one is due right now', tone: 'on' as const }
+    return { text: n > 0 ? `${nextRun()} to ${n} customer${n === 1 ? '' : 's'}` : `${nextRun()}, no one is due right now`, tone: 'on' as const }
   }
 
   const customAllowed = entitlements.has('custom_email_wording')
@@ -292,7 +302,7 @@ export default function MarketingPage() {
   async function deleteCustom() {
     if (!cDraft?.id) return
     if (!window.confirm(`Delete "${cDraft.name}"? It will stop sending. Emails it already sent are not affected.`)) return
-    await custom.remove(cDraft.id)
+    if (!(await custom.remove(cDraft.id))) return
     setCDraft(null); setSel('service'); setMobileOpen(null)
   }
   const customPanel = (key: string) => cDraft && sel === key ? (
