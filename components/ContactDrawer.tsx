@@ -506,7 +506,7 @@ export function ContactDrawer({ customer, jobType, isOpen, onClose, isMobile, pr
                   )}
                   {previewInfo?.unsubscribed && (
                     <div role="status" style={{ marginBottom: 8, border: '1px solid #CBD5E1', background: '#F1F5F9', color: '#0B1220', borderRadius: 10, padding: '10px 12px', fontSize: 12, lineHeight: 1.45 }}>
-                      This customer has unsubscribed from promotional emails.
+                      This customer has unsubscribed from reminders and offers.
                     </div>
                   )}
                   <div className="d-card d-card-border" style={{ overflow: 'hidden', borderRadius: 12, background: '#FFFFFF' }}>

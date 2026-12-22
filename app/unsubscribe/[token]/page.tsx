@@ -2,7 +2,7 @@
 
 import React, { use, useEffect, useState } from 'react'
 
-// The page a customer reaches from "unsubscribe" in a promotional email. The server decides everything
+// The page a customer reaches from "unsubscribe" in a reminder or promotional email. The server decides everything
 // (app/api/unsubscribe/route.ts); this page only shows the choice.
 
 const TEXT = '#0B1220'
@@ -45,13 +45,13 @@ export default function UnsubscribePage({ params }: { params: Promise<{ token: s
         {state === 'invalid' && <><h1 style={{ fontSize: 20, margin: 0, color: TEXT }}>Link not valid</h1><p style={{ color: TEXT3, fontSize: 14, lineHeight: 1.6, margin: '10px 0 0' }}>This unsubscribe link could not be used. Reply to the email and we will take you off the list.</p></>}
         {state === 'ready' && (
           <>
-            <h1 style={{ fontSize: 20, margin: 0, color: TEXT, letterSpacing: '-0.02em' }}>Unsubscribe from promotions</h1>
-            <p style={{ color: TEXT3, fontSize: 14, lineHeight: 1.6, margin: '10px 0 20px' }}>Stop promotional emails from {name}. You will still get messages about your jobs, quotes and invoices.</p>
+            <h1 style={{ fontSize: 20, margin: 0, color: TEXT, letterSpacing: '-0.02em' }}>Unsubscribe from reminders and offers</h1>
+            <p style={{ color: TEXT3, fontSize: 14, lineHeight: 1.6, margin: '10px 0 20px' }}>Stop service reminders, review requests and offers from {name}. You will still get messages about your bookings, quotes and invoices.</p>
             {error && <p style={{ color: '#B91C1C', fontSize: 13 }}>{error}</p>}
             <button type="button" onClick={confirm} disabled={busy} style={{ height: 44, padding: '0 22px', borderRadius: 10, border: 'none', background: '#1F857C', color: '#FFFFFF', fontFamily: FONT, fontSize: 15, fontWeight: 700, cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.6 : 1 }}>{busy ? 'Working...' : 'Unsubscribe'}</button>
           </>
         )}
-        {state === 'done' && <><h1 style={{ fontSize: 20, margin: 0, color: TEXT }}>You are unsubscribed</h1><p style={{ color: TEXT3, fontSize: 14, lineHeight: 1.6, margin: '10px 0 0' }}>{name} will not send you promotional emails.</p></>}
+        {state === 'done' && <><h1 style={{ fontSize: 20, margin: 0, color: TEXT }}>You are unsubscribed</h1><p style={{ color: TEXT3, fontSize: 14, lineHeight: 1.6, margin: '10px 0 0' }}>{name} will not send you service reminders, review requests or offers.</p></>}
       </div>
     </div>
   )

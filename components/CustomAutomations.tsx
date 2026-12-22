@@ -82,7 +82,7 @@ export function CustomPanel({ draft, setDraft, onSave, onDelete, onCancel, savin
   const valid = !!(draft.name.trim() && draft.subject.trim() && draft.body.trim() && days >= 1 && days <= 365)
   const trig = CUSTOM_TRIGGERS.find(t => t.id === draft.trigger)
   const doc = useMemo(
-    () => renderEmail(EMAIL_STYLE, customContent({ first_name: 'Sophie' }, { subject: draft.subject || 'Your subject line', body: draft.body || 'Your message appears here.' }, sender), sender),
+    () => renderEmail(EMAIL_STYLE, { ...customContent({ first_name: 'Sophie' }, { subject: draft.subject || 'Your subject line', body: draft.body || 'Your message appears here.' }, sender), unsubscribeUrl: '#' }, sender),
     [draft.subject, draft.body, sender],
   )
   const hint: React.CSSProperties = { marginTop: 6, fontSize: 12, color: TEXT3, lineHeight: 1.5 }

@@ -1,5 +1,8 @@
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
+import type { EmailContent } from '@/lib/email-theme'
+import { unsubscribeApiUrl, unsubscribePageUrl, unsubscribeToken } from '@/lib/unsubscribe-token'
+import { unsubscribedEmails } from '@/lib/unsubscribed'
 import { overdueContent, publicInvoiceUrl, publicQuoteUrl, quoteContent, renderAutomation, reviewContent, senderFrom, serviceContent, visitContent } from '@/lib/automation-email'
 import { applyCopy, type EmailCopy } from '@/lib/email-copy'
 import { syncBilling } from '@/lib/billing-server'
@@ -107,11 +110,11 @@ export async function GET(request: Request) {
     const days = (k: BuiltIn) => daysFor.get(`${businessId}:${k}`) ?? AUTOMATION_DEFAULT_DAYS[k]
 
     // Claims the right to send (unique key stops duplicates), sends, and releases the claim if sending fails
-    async function deliver(kind: Kind, refId: string, cycle: string, to: string, mail: { subject: string; html: string; text: string }) {
+    async function deliver(kind: Kind, refId: string, cycle: string, to: string, mail: { subject: string; html: string; text: string }, stopToken?: string) {
       if (budget <= 0 || !EMAIL.test(to)) return false
       const { data: claim, error } = await db
         .from('automation_log')
-        .insert({ business_id: businessId, kind, ref_id: refId, cycle, to_email: to, subject: mail.subject, body_html: mail.html })
+        .insert({ business_id: businessId, kind, ref_id: refId, cycle, to_email: to, subject: mail.subject, body_html: stopToken ? mail.html.split(unsubscribePageUrl(stopToken)).join('#') : mail.html })
         .select('id')
         .single()
       if (error || !claim) return false // already sent (or could not record), so do not send
@@ -125,6 +128,7 @@ export async function GET(request: Request) {
           subject: mail.subject,
           html: mail.html,
           text: mail.text,
+          ...(stopToken ? { headers: { 'List-Unsubscribe': `<${unsubscribeApiUrl(stopToken)}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } } : {}),
         }),
       })
       const result = await res.json().catch(() => ({}))
@@ -142,6 +146,15 @@ export async function GET(request: Request) {
 
     const emailOf = (c: any) => String(c?.email || '').trim()
 
+    // Service reminders, review requests and the business's own emails can be unsubscribed from. Messages about a
+    // booked visit, a quote or an invoice still go. If the list cannot be read, the optional ones wait for tomorrow.
+    const optedOut = kinds.has('service') || kinds.has('review') || myCustoms.length ? await unsubscribedEmails(db, businessId) : null
+    async function deliverOptional(kind: Kind, refId: string, cycle: string, to: string, customerId: string, content: EmailContent) {
+      const token = unsubscribeToken(String(customerId || ''))
+      if (!optedOut || !token || optedOut.has(to.toLowerCase())) return false
+      return deliver(kind, refId, cycle, to, renderAutomation({ ...content, unsubscribeUrl: unsubscribePageUrl(token) }, sender), token)
+    }
+
     if (kinds.has('service') || kinds.has('review')) {
       const { data: jobs } = await db
         .from('jobs')
@@ -155,14 +168,14 @@ export async function GET(request: Request) {
         if (kinds.has('service')) {
           if (serviceDue(job, days('service'), zone)) {
             const next = nextServiceDate(job)
-            await deliver('service', job.id, next ? toYMD(next) : '', to, renderAutomation(applyCopy(serviceContent(job, sender, bookingUrl(job.id), business.industry), sender, copyOf('service')), sender))
+            await deliverOptional('service', job.id, next ? toYMD(next) : '', to, job.customer_id, applyCopy(serviceContent(job, sender, bookingUrl(job.id), business.industry), sender, copyOf('service')))
           }
         }
 
         if (kinds.has('review')) {
           const url = String(settings?.google_review_url || '').trim()
           if (/^https:\/\//i.test(url) && reviewDue(job, days('review'), zone)) {
-            await deliver('review', job.id, '', to, renderAutomation(applyCopy(reviewContent(job, sender, url, business.industry), sender, copyOf('review')), sender))
+            await deliverOptional('review', job.id, '', to, job.customer_id, applyCopy(reviewContent(job, sender, url, business.industry), sender, copyOf('review')))
           }
         }
       }
@@ -239,7 +252,7 @@ export async function GET(request: Request) {
         ? await db.from('jobs').select('id, customer_id, install_date, customers(first_name, email)').eq('business_id', businessId).not('install_date', 'is', null)
         : { data: [] as any[] }
       const { data: cQuotes } = wantQuotes
-        ? await db.from('quotes').select('id, status, created_at, customers(first_name, email)').eq('business_id', businessId).eq('status', 'sent')
+        ? await db.from('quotes').select('id, customer_id, status, created_at, customers(first_name, email)').eq('business_id', businessId).eq('status', 'sent')
         : { data: [] as any[] }
       // Each customer's most recent job date, for the "since their last job" trigger
       const lastJob = new Map<string, { date: string; customer: any }>()
@@ -248,21 +261,20 @@ export async function GET(request: Request) {
         if (j.customer_id && d && (!lastJob.has(j.customer_id) || d > lastJob.get(j.customer_id)!.date)) lastJob.set(j.customer_id, { date: d, customer: j.customers })
       }
       for (const a of myCustoms) {
-        const send = (customer: any) => renderAutomation(customContent(customer, a, sender), sender)
         if (a.trigger === 'job_done') {
           for (const j of (cJobs || []) as any[]) {
             const to = emailOf(j.customers)
-            if (to && jobDoneDue(j, a.days, zone)) await deliver('custom', j.id, a.id, to, send(j.customers))
+            if (to && jobDoneDue(j, a.days, zone)) await deliverOptional('custom', j.id, a.id, to, j.customer_id, customContent(j.customers, a, sender))
           }
         } else if (a.trigger === 'quote_sent') {
           for (const q of (cQuotes || []) as any[]) {
             const to = emailOf(q.customers)
-            if (to && quoteSentDue(q, a.days, zone)) await deliver('custom', q.id, a.id, to, send(q.customers))
+            if (to && quoteSentDue(q, a.days, zone)) await deliverOptional('custom', q.id, a.id, to, q.customer_id, customContent(q.customers, a, sender))
           }
         } else {
           for (const [customerId, last] of lastJob) {
             const to = emailOf(last.customer)
-            if (to && lastJobDue(last.date, a.days, zone)) await deliver('custom', customerId, `${a.id}:${last.date}`, to, send(last.customer))
+            if (to && lastJobDue(last.date, a.days, zone)) await deliverOptional('custom', customerId, `${a.id}:${last.date}`, to, customerId, customContent(last.customer, a, sender))
           }
         }
       }

@@ -377,7 +377,7 @@ export default function PromotionsPage() {
                         {(counts.skipped.noEmail + counts.skipped.unsubscribed + counts.skipped.duplicate) > 0 && <span style={{ color: TEXT3 }}> Skipped: {counts.skipped.noEmail} with no email, {counts.skipped.unsubscribed} unsubscribed{counts.skipped.duplicate ? `, ${counts.skipped.duplicate} duplicate emails` : ''}.</span>}
                         {counts.over_limit && <span style={{ color: '#B91C1C' }}> That is over the limit of {counts.limit} at a time. Choose customers instead.</span>}</>}
                   </div>
-                  <div style={{ fontSize: 12, color: TEXT3, lineHeight: 1.5 }}>Every email includes an unsubscribe link. Customers who unsubscribe are never sent promotions again.</div>
+                  <div style={{ fontSize: 12, color: TEXT3, lineHeight: 1.5 }}>Every email includes an unsubscribe link. Customers who unsubscribe get no more promotions, service reminders or review requests.</div>
 
                   {unfinished && <div style={{ fontSize: 12, color: WARN }}>{customMissing.length ? 'Fill in the subject line, main heading and button text in step 3 before sending.' : 'Confirm the discount and end date above before sending.'}</div>}
                   {sendMsg && <div role="status" style={{ fontSize: 13, color: sendMsg.ok ? '#166534' : '#B91C1C' }}>{sendMsg.text}</div>}

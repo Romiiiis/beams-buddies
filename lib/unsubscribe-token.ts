@@ -1,4 +1,4 @@
-// Signed "unsubscribe" links for promotional emails. The link carries the customer id plus a signature only the
+// Signed "unsubscribe" links for reminder, review request and promotional emails. The link carries the customer id plus a signature only the
 // server can make, so a link can only ever unsubscribe the customer it was sent to. Server-side only.
 import { createHmac, timingSafeEqual } from 'crypto'
 import { SITE_URL } from '@/lib/booking-token'

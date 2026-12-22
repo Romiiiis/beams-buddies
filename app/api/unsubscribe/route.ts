@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
 import { customerFromUnsubscribeToken } from '@/lib/unsubscribe-token'
 
-// Public. A customer reaches this from the unsubscribe link in a promotional email (or their mail app's own
+// Public. A customer reaches this from the unsubscribe link in a reminder or promotional email (or their mail app's own
 // unsubscribe button, which POSTs here). There is no signed-in user, so it uses the service-role key and only ever
 // touches the one customer named in the signed link.
 

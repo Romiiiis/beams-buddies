@@ -10,6 +10,7 @@ import { EMAIL_STYLE, senderFrom } from '@/lib/automation-email'
 import { useBusinessData } from '@/lib/business-context'
 import { LockedCard } from '@/components/LockedCard'
 import { FEATURE_PLAN_HINT, lockedMessage, type FeatureKey } from '@/lib/entitlements'
+import { unsubscribedEmails } from '@/lib/unsubscribed'
 import { renderEmail, sampleContent, type EmailKind } from '@/lib/email-theme'
 import { nextServiceDate, toYMD } from '@/lib/service'
 import { automationProfile, emailSample } from '@/lib/industry-automation'
@@ -117,6 +118,7 @@ export default function MarketingPage() {
   const [savingCopy, setSavingCopy] = useState(false)
   const [visits, setVisits] = useState<any[]>([])
   const [visitSent, setVisitSent] = useState<Set<string>>(new Set())
+  const [optedOut, setOptedOut] = useState<Set<string>>(new Set())
 
   useEffect(() => {
     async function load() {
@@ -130,7 +132,7 @@ export default function MarketingPage() {
       const nowIso = new Date().toISOString()
       const cust = 'customers(email)'
       // Only what the "Next" lines and the message list need: a few columns each, filtered in the database
-      const [j, i, r, b, s, st, lg, rc, qs, vs, vr, vm] = await Promise.all([
+      const [j, i, r, b, s, st, lg, rc, qs, vs, vr, vm, un] = await Promise.all([
         supabase.from('jobs').select(`id, install_date, next_service_date, service_interval_months, ${cust}`).eq('business_id', bid),
         supabase.from('invoices').select(`id, status, total, amount_paid, due_date, ${cust}`).eq('business_id', bid).in('status', ['sent', 'overdue']),
         supabase.from('reminder_emails').select('id, to_email, subject, sent_at').eq('business_id', bid).gte('sent_at', since).order('sent_at', { ascending: false }).limit(8),
@@ -143,6 +145,7 @@ export default function MarketingPage() {
         supabase.from('job_visits').select(`id, status, start_at, ${cust}`).eq('business_id', bid).eq('status', 'scheduled').gt('start_at', nowIso).lt('start_at', new Date(Date.now() + 10 * 86400000).toISOString()),
         supabase.from('visit_reminders').select('visit_id, for_start').eq('business_id', bid).gte('for_start', new Date(Date.now() - 86400000).toISOString()),
         supabase.from('visit_messages').select('id, kind, to_email, subject, sent_at').eq('business_id', bid).gte('sent_at', since).order('sent_at', { ascending: false }).limit(8),
+        unsubscribedEmails(supabase, bid),
       ])
       const merged: RecentMessage[] = [
         ...(r.data || []).map((m: any) => ({ ...m, key: `reminder_emails:${m.id}`, source: 'reminder_emails' as const, kind: 'service' })),
@@ -151,6 +154,7 @@ export default function MarketingPage() {
       ]
       setRecent(merged.sort((x, y) => (x.sent_at < y.sent_at ? 1 : -1)).slice(0, 8))
       setVisits(vs.data || [])
+      setOptedOut(un || new Set())
       setQuotes(qs.data || [])
       setVisitSent(new Set((vr.data || []).map((m: any) => `${m.visit_id}:${new Date(m.for_start).toISOString()}`)))
       setCopySaved(Object.fromEntries((st.data || []).map((x: any) => [x.kind, { subject: x.subject, intro: x.intro, closing: x.closing }])))
@@ -174,7 +178,7 @@ export default function MarketingPage() {
   const trade = useMemo(() => emailSample(ctxBusiness?.industry), [ctxBusiness?.industry])
   const content = useMemo(() => applyCopy(sampleContent(cur.id as EmailKind, sender, undefined, trade), sender, liveCopy), [cur.id, sender, liveCopy, trade])
   const standard = useMemo(() => sampleContent(cur.id as EmailKind, sender, undefined, trade), [cur.id, sender, trade])
-  const emailDoc = useMemo(() => renderEmail(EMAIL_STYLE, content, sender), [content, sender])
+  const emailDoc = useMemo(() => renderEmail(EMAIL_STYLE, cur.id === 'service' || cur.id === 'review' ? { ...content, unsubscribeUrl: '#' } : content, sender), [cur.id, content, sender])
   const emailSubject = content.subject
 
   const daysOf = (kind: string) => daysSel[kind] ?? AUTOMATION_DEFAULT_DAYS[kind as AutomationKind]
@@ -228,7 +232,9 @@ export default function MarketingPage() {
   function eligibleCount(kind: AutomationKind) {
     const d = daysOf(kind)
     const hasEmail = (c: any) => !!String(c?.email || '').trim()
-    if (kind === 'service') return jobs.filter(j => hasEmail(j.customers) && serviceDue(j, d) && !alreadySent.has(`service:${j.id}:${nextServiceDate(j) ? toYMD(nextServiceDate(j)!) : ''}`)).length
+    // Unsubscribed customers get no reminders or review requests, so they are not counted
+    const wants = (c: any) => hasEmail(c) && !optedOut.has(String(c.email).trim().toLowerCase())
+    if (kind === 'service') return jobs.filter(j => wants(j.customers) && serviceDue(j, d) && !alreadySent.has(`service:${j.id}:${nextServiceDate(j) ? toYMD(nextServiceDate(j)!) : ''}`)).length
     if (kind === 'overdue') return invoices.filter(i => hasEmail(i.customers) && overdueDue(i, d) && !alreadySent.has(`overdue:${i.id}:`)).length
     if (kind === 'quote') return quotes.filter(q => hasEmail(q.customers) && quoteDue(q, d) && !alreadySent.has(`quote:${q.id}:`)).length
     if (kind === 'visit') {
@@ -250,7 +256,7 @@ export default function MarketingPage() {
     }
     const url = String(settings?.google_review_url || '').trim()
     if (!/^https:\/\//i.test(url)) return 0
-    return jobs.filter(j => hasEmail(j.customers) && reviewDue(j, d) && !alreadySent.has(`review:${j.id}:`)).length
+    return jobs.filter(j => wants(j.customers) && reviewDue(j, d) && !alreadySent.has(`review:${j.id}:`)).length
   }
 
   const KIND_LABEL: Record<string, string> = { custom: 'Custom automation', service: `${Word} reminder`, visit: 'Visit reminder', overdue: 'Overdue invoice', quote: 'Quote follow-up', review: 'Review request', on_the_way: 'On my way', moved: 'Visit moved' }

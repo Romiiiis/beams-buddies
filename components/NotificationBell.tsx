@@ -57,7 +57,7 @@ async function loadItems(): Promise<Item[]> {
   for (const q of (quotes.data as any[]) || []) {
     const at = new Date(q.responded_at).getTime()
     const verb = q.status === 'accepted' ? 'accepted' : q.status === 'declined' ? 'declined' : 'replied to'
-    out.push({ id: `quote:${q.id}:${q.status}`, at, kind: 'quote', title: `${q.responded_name || nm(q.customers)} ${verb} quote ${q.quote_number}`, sub: ago(at), href: `/dashboard/quotes?open=${q.id}` })
+    out.push({ id: `quote:${q.id}:${q.status}:${at}`, at, kind: 'quote', title: `${q.responded_name || nm(q.customers)} ${verb} quote ${q.quote_number}`, sub: ago(at), href: `/dashboard/quotes?open=${q.id}` })
   }
   for (const v of (bookings.data as any[]) || []) {
     const at = new Date(v.created_at).getTime()
