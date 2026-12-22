@@ -44,7 +44,12 @@ export async function POST(request: Request) {
 
     const amount = Math.round(Number(s.amount_total || 0)) / 100
     if (amount <= 0) return NextResponse.json({ received: true })
-    const { error } = await db.from('invoice_payments').insert({ business_id: inv.business_id, invoice_id: inv.id, amount, method: 'card', note: 'Paid by card (Stripe)', stripe_session_id: clean(s.id) })
+    // Date the payment in the business's own timezone: the database default is the UTC day, a day early in Australian mornings
+    const { data: zone } = await db.from('businesses').select('timezone').eq('id', inv.business_id).maybeSingle()
+    const day = (timeZone: string) => new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
+    let paid_on: string
+    try { paid_on = day(clean(zone?.timezone) || 'Australia/Sydney') } catch { paid_on = day('Australia/Sydney') }
+    const { error } = await db.from('invoice_payments').insert({ business_id: inv.business_id, invoice_id: inv.id, amount, paid_on, method: 'card', note: 'Paid by card (Stripe)', stripe_session_id: clean(s.id) })
     if (error) {
       // A repeated delivery of the same session hits the unique index: that is fine, it is already recorded.
       if ((error as any).code === '23505') return NextResponse.json({ received: true })
