@@ -13,7 +13,7 @@ self.addEventListener('push', event => {
   event.waitUntil(
     self.registration.showNotification(message.title || 'Jobuls', {
       body: message.body || '',
-      icon: '/icons/icon-192-v3.png',
+      icon: '/icons/icon-192-v4.png',
       tag: message.tag,
       data: { url: message.url || '/dashboard' },
     })

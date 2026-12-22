@@ -1,10 +1,10 @@
 // The Jobuls logo. The hat is the "o", so never put the name in text beside the full logo.
 //   colour:   on white or pale backgrounds
-//   reversed: on navy
+//   reversed: on black
 //   white:    on teal or a photo
-//   navy:     one colour, for printing
+//   black:    one colour, for printing
 
-type Tone = 'colour' | 'reversed' | 'white' | 'navy'
+type Tone = 'colour' | 'reversed' | 'white' | 'black'
 type Props = { height?: number; tone?: Tone; style?: React.CSSProperties }
 
 const file = (kind: 'logo' | 'mark', tone: Tone) => `/brand/jobuls-${kind}${tone === 'colour' ? '' : `-${tone}`}.svg`

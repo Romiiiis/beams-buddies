@@ -13,6 +13,6 @@ export const SEND_DOMAIN = process.env.NEXT_PUBLIC_SEND_DOMAIN || 'mail.jobyra.a
 
 export const BRAND_COLOURS = {
   teal: '#1F857C', // logo and app icon
-  navy: '#0B1220', // logo lettering
-  tealOnDark: '#3DBFB2', // the hat, on navy only
+  black: '#000000', // logo lettering, and the logo's dark background
+  tealOnDark: '#3DBFB2', // the hat, on black only
 } as const
