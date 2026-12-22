@@ -25,6 +25,17 @@ export async function stripeApi<T = any>(method: 'GET' | 'POST' | 'DELETE', path
   return { ok: res.ok, data, status: res.status }
 }
 
+// Connected businesses use Stripe's Accounts v2 API, which takes JSON and a version header.
+const V2_VERSION = '2026-12-16.endive'
+
+export async function stripeV2<T = any>(method: 'GET' | 'POST', path: string, body?: Record<string, unknown>): Promise<{ ok: boolean; data: T; status: number }> {
+  const headers: Record<string, string> = { Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY || ''}`, 'Stripe-Version': V2_VERSION }
+  if (method === 'POST') headers['Content-Type'] = 'application/json'
+  const res = await fetch(`https://api.stripe.com/v2${path}`, { method, headers, body: method === 'POST' ? JSON.stringify(body || {}) : undefined, cache: 'no-store' })
+  const data = (await res.json().catch(() => ({}))) as T
+  return { ok: res.ok, data, status: res.status }
+}
+
 // Checks the Stripe-Signature header on a webhook (HMAC-SHA256 of "timestamp.body", five minute tolerance).
 export function verifyStripeSignature(rawBody: string, header: string | null, secret: string): boolean {
   if (!header || !secret) return false

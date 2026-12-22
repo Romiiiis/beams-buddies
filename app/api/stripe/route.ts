@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
 import { SITE_URL } from '@/lib/booking-token'
-import { stripeApi, stripeConfigured } from '@/lib/stripe'
+import { stripeConfigured, stripeV2 } from '@/lib/stripe'
 
 // Signed-in business owners connect (or disconnect) their own Stripe account here.
 //   action "connect"    -> creates the Stripe account if needed and returns the Stripe onboarding link
@@ -35,9 +35,9 @@ export async function POST(request: Request) {
 
   if (action === 'status') {
     if (!row) return json({ ok: true, connected: false, ready: false })
-    const r = await stripeApi<any>('GET', `/accounts/${row.account_id}`)
+    const r = await stripeV2<any>('GET', `/core/accounts/${row.account_id}?include[0]=configuration.merchant`)
     if (!r.ok) return json({ ok: true, connected: true, ready: !!row.charges_enabled })
-    const ready = !!r.data.charges_enabled
+    const ready = r.data.configuration?.merchant?.capabilities?.card_payments?.status === 'active'
     if (ready !== row.charges_enabled) await db.from('business_stripe').update({ charges_enabled: ready, updated_at: new Date().toISOString() }).eq('business_id', businessId)
     return json({ ok: true, connected: true, ready })
   }
@@ -46,13 +46,25 @@ export async function POST(request: Request) {
     let accountId = row?.account_id as string | undefined
     if (!accountId) {
       const { data: biz } = await db.from('businesses').select('name, email').eq('id', businessId).single()
-      const created = await stripeApi<any>('POST', '/accounts', { type: 'standard', country: 'AU', email: biz?.email || undefined, business_profile: { name: biz?.name || undefined }, metadata: { jobyra_business_id: businessId } })
+      // The business gets its own full Stripe Dashboard; Stripe charges its fees to them and carries losses
+      const created = await stripeV2<any>('POST', '/core/accounts', {
+        contact_email: biz?.email || auth.user.email,
+        display_name: biz?.name || 'My business',
+        dashboard: 'full',
+        identity: { country: 'au' },
+        configuration: { merchant: { capabilities: { card_payments: { requested: true } } } },
+        defaults: { responsibilities: { fees_collector: 'stripe', losses_collector: 'stripe' } },
+        metadata: { jobyra_business_id: businessId },
+      })
       if (!created.ok || !created.data?.id) return json({ error: 'stripe', message: created.data?.error?.message || 'Stripe could not start the connection. Please try again.' }, 502)
       accountId = created.data.id as string
       const { error } = await db.from('business_stripe').upsert({ business_id: businessId, account_id: accountId, charges_enabled: false, updated_at: new Date().toISOString() })
       if (error) return json({ error: 'failed', message: 'Sorry, that did not save. Please try again.' }, 500)
     }
-    const link = await stripeApi<any>('POST', '/account_links', { account: accountId, type: 'account_onboarding', refresh_url: `${SITE_URL}/dashboard/settings?stripe=refresh`, return_url: `${SITE_URL}/dashboard/settings?stripe=return` })
+    const link = await stripeV2<any>('POST', '/core/account_links', {
+      account: accountId,
+      use_case: { type: 'account_onboarding', account_onboarding: { configurations: ['merchant'], refresh_url: `${SITE_URL}/dashboard/settings?stripe=refresh`, return_url: `${SITE_URL}/dashboard/settings?stripe=return` } },
+    })
     if (!link.ok || !link.data?.url) return json({ error: 'stripe', message: link.data?.error?.message || 'Stripe could not open the setup page. Please try again.' }, 502)
     return json({ ok: true, url: link.data.url })
   }
