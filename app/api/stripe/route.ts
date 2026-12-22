@@ -63,7 +63,7 @@ export async function POST(request: Request) {
     }
     const link = await stripeV2<any>('POST', '/core/account_links', {
       account: accountId,
-      use_case: { type: 'account_onboarding', account_onboarding: { configurations: ['merchant'], refresh_url: `${SITE_URL}/dashboard/settings?stripe=refresh`, return_url: `${SITE_URL}/dashboard/settings?stripe=return` } },
+      use_case: { type: 'account_onboarding', account_onboarding: { refresh_url: `${SITE_URL}/dashboard/settings?stripe=refresh`, return_url: `${SITE_URL}/dashboard/settings?stripe=return` } },
     })
     if (!link.ok || !link.data?.url) return json({ error: 'stripe', message: link.data?.error?.message || 'Stripe could not open the setup page. Please try again.' }, 502)
     return json({ ok: true, url: link.data.url })
