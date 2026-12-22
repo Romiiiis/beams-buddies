@@ -10,4 +10,4 @@ Set the sender first under Authentication > Emails > SMTP Settings (Resend, send
 | Magic link | magic-link.html | Your Jobuls sign-in link |
 
 The templates use Supabase's own `{{ .ConfirmationURL }}` placeholder for the button, so leave that part as it is.
-The logo loads from https://jobyra.app/jobuls-logo.png.
+The logo loads from https://jobuls.app/jobuls-logo.png.
