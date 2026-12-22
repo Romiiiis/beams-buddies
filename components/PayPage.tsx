@@ -273,7 +273,8 @@ export function PayPage({ data, token, onReloaded }: { data: any; token: string;
 
               {contactBlock}
 
-              <div className="pay-cta" style={{ position: 'sticky', bottom: 0, background: '#fff', margin: '0 -20px -20px', padding: '12px 20px 20px', borderRadius: '0 0 28px 28px', display: 'grid', gap: 10, boxShadow: '0 -10px 14px -10px rgba(15,23,42,0.08)' }}>
+              {/* Not printed: stuck to the bottom of the sheet it covers the GST and total lines of a downloaded copy */}
+              <div className="pay-cta no-print" style={{ position: 'sticky', bottom: 0, background: '#fff', margin: '0 -20px -20px', padding: '12px 20px 20px', borderRadius: '0 0 28px 28px', display: 'grid', gap: 10, boxShadow: '0 -10px 14px -10px rgba(15,23,42,0.08)' }}>
                 {reported && !(current === 'card' && stripeCard) ? (
                   <div role="status" style={{ background: TINT, color: TEAL_DARK, borderRadius: 16, padding: '13px 16px', fontSize: 14, fontWeight: 600, lineHeight: 1.5 }}>
                     Thanks. We have let {business.name || 'the business'} know you have paid. They will confirm once it arrives.
