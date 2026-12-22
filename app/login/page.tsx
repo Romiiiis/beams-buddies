@@ -6,7 +6,7 @@ import { supabase } from '@/lib/supabase'
 import { AuthShell, AuthField, MailIcon, LockIcon } from './AuthShell'
 import { declineFaceId, enableFaceId, faceIdDeclined, faceIdEnabled, faceIdLabel, faceIdSupported, verifyFaceId } from '@/lib/biometric'
 
-const CONTACT = 'https://mail.google.com/mail/?view=cm&to=hello@beamsmarketing.com.au'
+const CONTACT = 'https://mail.google.com/mail/?view=cm&to=hello@jobuls.com.au'
 
 export default function LoginPage() {
   const router = useRouter()
