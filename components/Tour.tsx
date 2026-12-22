@@ -73,7 +73,7 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener('resize', check)
   }, [])
 
-  const seenKey = `jobyra_tour_seen_${uid}`
+  const seenKey = `jobuls_tour_seen_${uid}`
   const markSeen = useCallback(() => {
     try {
       const seen: string[] = JSON.parse(localStorage.getItem(seenKey) || '[]')

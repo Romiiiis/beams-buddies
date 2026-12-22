@@ -83,7 +83,7 @@ export function buildIcs(feed: Feed, now: Date = new Date()): string {
     if (v.status === 'completed') desc.push('Status: Completed')
     lines.push(
       'BEGIN:VEVENT',
-      `UID:${v.id}@jobyra.app`,
+      `UID:${v.id}@jobuls.app`,
       `DTSTAMP:${stamp(now.toISOString())}`,
       `DTSTART:${stamp(v.start_at)}`,
       `DTEND:${stamp(v.end_at)}`,

@@ -12,7 +12,7 @@ import { TrialBar } from '@/components/TrialBar'
 import { AccountLocked, PaymentFailedBar } from '@/components/AccountLocked'
 import { trialState } from '@/lib/trial'
 
-const CACHE_KEY = 'jobyra_business'
+const CACHE_KEY = 'jobuls_business'
 
 type BusinessData = {
   name: string

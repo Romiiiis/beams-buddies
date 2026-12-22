@@ -108,7 +108,7 @@ export function SendReminderModal({ job, sender, isMobile, onClose, onSent, from
         </>
       }
     >
-      <div className="jobyra-email-ui">
+      <div className="jobuls-email-ui">
       <div style={{ padding: phone ? '12px 16px' : '12px 24px', borderBottom: `1px solid ${LINE}`, display: 'grid', gap: 6 }}>
         <div style={{ fontSize: 12, color: TEXT3, marginBottom: 2 }}>{lastSent ? `Last reminder sent ${lastSent}` : 'This is exactly what the customer will receive.'}</div>
         <div style={metaRow}>

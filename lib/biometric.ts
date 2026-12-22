@@ -2,8 +2,8 @@
 // (WebAuthn). It is a local lock: the sign-in itself stays remembered by the device, and when the lock is on the app
 // asks the phone to recognise you before opening. Nothing biometric ever leaves the phone.
 
-const key = (uid: string) => `jobyra_faceid_${uid}`
-const declinedKey = (uid: string) => `jobyra_faceid_declined_${uid}`
+const key = (uid: string) => `jobuls_faceid_${uid}`
+const declinedKey = (uid: string) => `jobuls_faceid_declined_${uid}`
 
 const bytes = (n: number) => crypto.getRandomValues(new Uint8Array(n))
 const b64 = (b: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(b)))

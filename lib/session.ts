@@ -9,7 +9,7 @@ import { supabase } from './supabase'
 export type UserRow = { business_id: string; full_name: string | null; role_title: string | null }
 
 const memory = new Map<string, Promise<{ data: UserRow | null }>>()
-const key = (id: string) => `jobyra_user_${id}`
+const key = (id: string) => `jobuls_user_${id}`
 
 function readCache(id: string): UserRow | null {
   try {

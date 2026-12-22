@@ -139,11 +139,11 @@ export function PublicDocument({ kind, token }: Props) {
           <div style={{ fontSize: 18, fontWeight: 800, color: INK }}>{business.name || ''}</div>
         </header>
 
-        {loading && <section className="jobyra-email-ui"><div className="d-card d-card-border" style={cardStyle}><div className="d-card-body" style={{ padding: 0, color: MUTED }}>Loading {kind}…</div></div></section>}
-        {!loading && error && !document && <section className="jobyra-email-ui"><div role="alert" className="d-card d-card-border" style={cardStyle}><div className="d-card-body" style={{ padding: 0 }}><h1 style={{ margin: 0, color: INK, fontSize: 21 }}>This document is unavailable</h1><p style={{ margin: '8px 0 0', color: MUTED, lineHeight: 1.55 }}>{error}</p></div></div></section>}
+        {loading && <section className="jobuls-email-ui"><div className="d-card d-card-border" style={cardStyle}><div className="d-card-body" style={{ padding: 0, color: MUTED }}>Loading {kind}…</div></div></section>}
+        {!loading && error && !document && <section className="jobuls-email-ui"><div role="alert" className="d-card d-card-border" style={cardStyle}><div className="d-card-body" style={{ padding: 0 }}><h1 style={{ margin: 0, color: INK, fontSize: 21 }}>This document is unavailable</h1><p style={{ margin: '8px 0 0', color: MUTED, lineHeight: 1.55 }}>{error}</p></div></div></section>}
 
         {!loading && document && (
-          <section className="jobyra-email-ui" style={{ display: 'grid', gap: 16 }}>
+          <section className="jobuls-email-ui" style={{ display: 'grid', gap: 16 }}>
             {showPay && (
               <article style={{ ...cardStyle, display: 'grid', gap: 16, borderColor: '#BFE7E3' }}>
                 <div>

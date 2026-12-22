@@ -1,7 +1,7 @@
 @import "tailwindcss";
 @plugin "daisyui" {
   themes: light --default;
-  root: ".jobyra-email-ui";
+  root: ".jobuls-email-ui";
   include: button, card, input, textarea;
   prefix: d-;
   logs: false;

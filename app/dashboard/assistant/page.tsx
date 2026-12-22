@@ -63,7 +63,7 @@ export default function AssistantPage() {
   useEffect(() => {
     setMicOk(!!speechCtor())
     setCanSpeak('speechSynthesis' in window)
-    try { setReadAloud(localStorage.getItem('jobyra-assistant-aloud') === '1') } catch {}
+    try { setReadAloud(localStorage.getItem('jobuls-assistant-aloud') === '1') } catch {}
   }, [])
 
   // Earlier requests, so changes made yesterday can still be undone
@@ -192,7 +192,7 @@ export default function AssistantPage() {
   function toggleAloud() {
     const next = !readAloud
     setReadAloud(next)
-    try { localStorage.setItem('jobyra-assistant-aloud', next ? '1' : '0') } catch {}
+    try { localStorage.setItem('jobuls-assistant-aloud', next ? '1' : '0') } catch {}
     if (!next && typeof window !== 'undefined') window.speechSynthesis?.cancel()
   }
 

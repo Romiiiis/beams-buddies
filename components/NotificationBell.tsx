@@ -111,10 +111,10 @@ export function NotificationBell() {
       if (!session) return
       uid.current = session.user.id
       try {
-        const raw = localStorage.getItem(`jobyra_notif_seen_${uid.current}`)
+        const raw = localStorage.getItem(`jobuls_notif_seen_${uid.current}`)
         setSeen(raw ? Number(raw) : Date.now() - 3 * 86400000)
       } catch { setSeen(Date.now() - 3 * 86400000) }
-      try { setGone(JSON.parse(localStorage.getItem(`jobyra_notif_gone_${uid.current}`) || '[]')) } catch {}
+      try { setGone(JSON.parse(localStorage.getItem(`jobuls_notif_gone_${uid.current}`) || '[]')) } catch {}
       const cached = readCache<Item[]>('notifications', uid.current)
       if (cached) setItems(cached)
       refresh()
@@ -142,7 +142,7 @@ export function NotificationBell() {
   const markRead = useCallback(() => {
     const t = Math.max(Date.now(), ...items.map(i => i.at))
     setSeen(t)
-    try { localStorage.setItem(`jobyra_notif_seen_${uid.current}`, String(t)) } catch {}
+    try { localStorage.setItem(`jobuls_notif_seen_${uid.current}`, String(t)) } catch {}
   }, [items])
 
   const dismiss = useCallback((id: string) => {
@@ -152,7 +152,7 @@ export function NotificationBell() {
     setTimeout(() => {
       setGone(prev => {
         const next = [...prev, id].slice(-200)
-        try { localStorage.setItem(`jobyra_notif_gone_${uid.current}`, JSON.stringify(next)) } catch {}
+        try { localStorage.setItem(`jobuls_notif_gone_${uid.current}`, JSON.stringify(next)) } catch {}
         return next
       })
       setOut(null)

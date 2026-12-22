@@ -7,7 +7,7 @@ import { supabase } from '@/lib/supabase'
 // same in the menu and on the Get started page. The page calls refreshSetupProgress() after each save to update the menu.
 
 export const SETUP_STEPS = ['Your business', 'Your logo', 'Getting paid', 'Reviews', 'First customer'] as const
-const EVENT = 'jobyra-setup-changed'
+const EVENT = 'jobuls-setup-changed'
 
 export const refreshSetupProgress = () => { if (typeof window !== 'undefined') window.dispatchEvent(new Event(EVENT)) }
 

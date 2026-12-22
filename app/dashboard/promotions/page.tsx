@@ -16,7 +16,7 @@ import { LockedCard } from '@/components/LockedCard'
 import { BTN, ConfirmDialog, FIELD, FIELD_TEXTAREA, LABEL, LINE, TEXT, TEXT2, TEXT3, TEAL, TEAL_LIGHT, WHITE, FONT, useIsPhone } from '@/components/forms'
 
 const BG = '#FAFAFA'
-const STORE = 'jobyra-promotions-v1'
+const STORE = 'jobuls-promotions-v1'
 const linkBtn: React.CSSProperties = { border: 'none', background: 'none', padding: 0, color: '#1F857C', fontWeight: 700, cursor: 'pointer', fontFamily: FONT, fontSize: 12 }
 const CONFIRM_FIELD: React.CSSProperties = { borderColor: TEXT }
 const DATE_FIELD: React.CSSProperties = { ...FIELD, minWidth: 0, maxWidth: '100%', display: 'block', boxSizing: 'border-box' }

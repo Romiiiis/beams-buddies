@@ -130,7 +130,7 @@ export function ContactDrawer({ customer, jobType, isOpen, onClose, isMobile, pr
     let active = true
     setPromoLoading(true)
     try {
-      const key = `jobyra:promo-email:${promoBusinessId}`
+      const key = `jobuls:promo-email:${promoBusinessId}`
       const savedValue = window.localStorage.getItem(key)
       const saved = savedValue
         ? sanitizePromoEmailContent(JSON.parse(savedValue), promoBusinessId, process.env.NEXT_PUBLIC_SUPABASE_URL || '')
@@ -214,7 +214,7 @@ export function ContactDrawer({ customer, jobType, isOpen, onClose, isMobile, pr
         process.env.NEXT_PUBLIC_SUPABASE_URL || '',
       )
       if (!savedCampaign) throw new Error('Check that the subject, button links and required campaign text are valid.')
-      window.localStorage.setItem(`jobyra:promo-email:${promoBusinessId}`, JSON.stringify(savedCampaign))
+      window.localStorage.setItem(`jobuls:promo-email:${promoBusinessId}`, JSON.stringify(savedCampaign))
       setPromoContent(savedCampaign)
       setPromoSaved(true)
     } catch (error) {
@@ -497,7 +497,7 @@ export function ContactDrawer({ customer, jobType, isOpen, onClose, isMobile, pr
                   {customer.phone ? 'Open Messages' : 'No phone number on file'}
                 </a>
               ) : (
-                <div className="jobyra-email-ui">
+                <div className="jobuls-email-ui">
                   {previewInfo?.needs_resource && (
                     <div role="status" style={{ marginBottom: 8, border: '1px solid #CBD5E1', background: '#F1F5F9', color: '#0B1220', borderRadius: 10, padding: '10px 12px', fontSize: 12, lineHeight: 1.45 }}>
                       {template === 'new_quote' ? 'There is no sent quote for this customer yet.' : template === 'outstanding' ? 'There is no outstanding invoice for this customer yet.' : 'There is no service record for this customer yet.'}

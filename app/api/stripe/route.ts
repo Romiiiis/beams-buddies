@@ -54,7 +54,7 @@ export async function POST(request: Request) {
         identity: { country: 'au' },
         configuration: { merchant: { capabilities: { card_payments: { requested: true } } } },
         defaults: { responsibilities: { fees_collector: 'stripe', losses_collector: 'stripe' } },
-        metadata: { jobyra_business_id: businessId },
+        metadata: { jobuls_business_id: businessId },
       })
       if (!created.ok || !created.data?.id) return json({ error: 'stripe', message: created.data?.error?.message || 'Stripe could not start the connection. Please try again.' }, 502)
       accountId = created.data.id as string

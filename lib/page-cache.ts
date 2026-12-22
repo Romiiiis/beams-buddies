@@ -5,7 +5,7 @@
 // moment later. The copy is per signed-in user, is wiped on sign-out, and is skipped if it would be too big.
 // Row-level security still decides what the fresh fetch returns, so a stale copy can never reveal another business's data.
 
-const PREFIX = 'jobyra_pc_'
+const PREFIX = 'jobuls_pc_'
 const MAX_AGE_MS = 14 * 24 * 3600 * 1000
 const MAX_BYTES = 900_000
 
