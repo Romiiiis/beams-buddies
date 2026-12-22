@@ -1,6 +1,6 @@
 // When each automation fires. Shared by the daily sender and the Marketing page so the
 // "will send to N customers" counts always match what really goes out.
-import { daysUntilService, parseDateLocal, startOfDay } from '@/lib/service'
+import { dayIn, daysUntilService, parseDateLocal, startOfDay, businessToday } from '@/lib/service'
 
 export type AutomationKind = 'service' | 'overdue' | 'quote' | 'review' | 'visit'
 
@@ -31,33 +31,35 @@ export function describeWhen(kind: AutomationKind, days: number) {
   return `${dayWord(days)} ${AUTOMATION_WHEN[kind].after.replace(/^days /, '')}`
 }
 
-function daysSince(iso?: string | null) {
-  const d = parseDateLocal(iso)
-  return d ? Math.round((startOfDay(new Date()).getTime() - d.getTime()) / 86400000) : null
+// The daily job passes the business's time zone (the server's own date is UTC). In the browser the device's date is right.
+function daysSince(iso?: string | null, timeZone?: string) {
+  const d = timeZone ? dayIn(iso, timeZone) : parseDateLocal(iso)
+  const today = timeZone ? businessToday(timeZone) : startOfDay(new Date())
+  return d ? Math.round((today.getTime() - d.getTime()) / 86400000) : null
 }
 
 /** Service: inside the chosen window, or up to 30 days overdue (older ones are left for you to chase). */
-export function serviceDue(job: any, days: number) {
-  const d = daysUntilService(job)
+export function serviceDue(job: any, days: number, timeZone?: string) {
+  const d = daysUntilService(job, timeZone ? businessToday(timeZone) : undefined)
   return d !== null && d <= days && d >= -30
 }
 
 /** Overdue invoice: unpaid, and at least `days` past due (for up to 30 days after that). */
-export function overdueDue(inv: any, days: number) {
-  const late = daysSince(inv.due_date)
+export function overdueDue(inv: any, days: number, timeZone?: string) {
+  const late = daysSince(inv.due_date, timeZone)
   const owing = Number(inv.total || 0) - Number(inv.amount_paid || 0)
   return (inv.status === 'sent' || inv.status === 'overdue') && owing > 0 && late !== null && late >= days && late <= days + 30
 }
 
 /** Quote follow-up: sent, still unanswered, `days` after it was created. */
-export function quoteDue(q: any, days: number) {
-  const age = daysSince(q.created_at)
+export function quoteDue(q: any, days: number, timeZone?: string) {
+  const age = daysSince(q.created_at, timeZone)
   return q.status === 'sent' && age !== null && age >= days && age <= days + 11
 }
 
 /** Review request: `days` after the install date. */
-export function reviewDue(job: any, days: number) {
-  const since = daysSince(job.install_date)
+export function reviewDue(job: any, days: number, timeZone?: string) {
+  const since = daysSince(job.install_date, timeZone)
   return since !== null && since >= days && since <= days + 12
 }
 

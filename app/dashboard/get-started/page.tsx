@@ -8,6 +8,7 @@ import { useBusinessData } from '@/lib/business-context'
 import { Select } from '@/components/Select'
 import { SetupRing } from '@/components/SetupRing'
 import { refreshSetupProgress } from '@/lib/setup-progress'
+import { typedNumber } from '@/lib/format'
 import { BTN, FIELD, FIELD_TEXTAREA, FONT, LABEL, LINE, RED, TEAL, TEAL_DARK, TEXT, TEXT2, TEXT3, WHITE, useIsPhone } from '@/components/forms'
 
 // A guided set-up for a new business: one screen at a time, each saved as you go, so nobody has to find their way
@@ -51,7 +52,7 @@ export default function GetStartedPage() {
     const sd = (s.data || {}) as Partial<Pay> & { google_review_url?: string | null }
     const nb: Biz = { name: bd.name || '', phone: bd.phone || '', email: bd.email || '', abn: bd.abn || '', address: bd.address || '', website: bd.website || '', logo_url: bd.logo_url || '' }
     setBiz(nb)
-    setPay({ payment_mode: sd.payment_mode || 'bank', bank_name: sd.bank_name || '', account_name: sd.account_name || '', bsb: sd.bsb || '', account_number: sd.account_number || '', payid: sd.payid || '', payment_terms: String(sd.payment_terms || '14'), invoice_notes: sd.invoice_notes || '' })
+    setPay({ payment_mode: sd.payment_mode || 'bank', bank_name: sd.bank_name || '', account_name: sd.account_name || '', bsb: sd.bsb || '', account_number: sd.account_number || '', payid: sd.payid || '', payment_terms: String(sd.payment_terms ?? '14'), invoice_notes: sd.invoice_notes || '' })
     setReview(sd.google_review_url || '')
     const d = [
       !!(nb.name && nb.phone && nb.address),
@@ -110,7 +111,7 @@ export default function GetStartedPage() {
     const { error } = await supabase.from('business_settings').upsert({
       business_id: bizId, payment_mode: pay.payment_mode, bank_name: pay.bank_name.trim() || null, account_name: pay.account_name.trim() || null,
       bsb: bsb ? `${bsb.slice(0, 3)}-${bsb.slice(3)}` : null, account_number: acc || null, payid: pay.payid.trim() || null,
-      payment_terms: parseInt(pay.payment_terms) || 14, invoice_notes: pay.invoice_notes.trim() || null, updated_at: new Date().toISOString(),
+      payment_terms: typedNumber(pay.payment_terms, 14), invoice_notes: pay.invoice_notes.trim() || null, updated_at: new Date().toISOString(),
     }, { onConflict: 'business_id' })
     setBusy(false)
     if (error) { setErr('Could not save. Please try again.'); return }
@@ -228,7 +229,7 @@ export default function GetStartedPage() {
               </div>
               {field('PayID (optional)', <input style={FIELD} value={pay.payid} maxLength={120} onChange={e => setPay({ ...pay, payid: e.target.value })} />)}
             </>)}
-            {field('Payment terms', <Select value={pay.payment_terms} onChange={e => setPay({ ...pay, payment_terms: e.target.value })} style={{ width: '100%' }} options={[{ value: '0', label: 'Due on receipt' }, { value: '7', label: '7 days' }, { value: '14', label: '14 days' }, { value: '30', label: '30 days' }]} />, 'How long customers have to pay an invoice.')}
+            {field('Payment terms', <Select value={pay.payment_terms} onChange={e => setPay({ ...pay, payment_terms: e.target.value })} style={{ width: '100%' }} options={[{ value: '0', label: 'Due on receipt' }, { value: '7', label: '7 days' }, { value: '14', label: '14 days' }, { value: '21', label: '21 days' }, { value: '30', label: '30 days' }]} />, 'How long customers have to pay an invoice.')}
             {field('Note on invoices (optional)', <textarea style={{ ...FIELD_TEXTAREA, minHeight: 80 }} value={pay.invoice_notes} maxLength={500} onChange={e => setPay({ ...pay, invoice_notes: e.target.value })} />, 'For example: Thank you for your business.')}
             {err && <div role="alert" style={ERR}>{err}</div>}
             {actions(savePay)}

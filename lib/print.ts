@@ -19,9 +19,11 @@ export function printElement(id: string, title = 'Print') {
     return
   }
   const styles = Array.from(document.querySelectorAll('link[rel="stylesheet"], style')).map(n => n.outerHTML).join('\n')
+  // The app's typeface is named by a class on <html>. Without it the copy prints in the device's default font instead.
+  const fontClass = document.documentElement.className.replace(/["<>&]/g, '')
   doc.open()
   doc.write(
-    `<!doctype html><html><head><meta charset="utf-8"><title>${title.replace(/[<>&]/g, '')}</title>${styles}` +
+    `<!doctype html><html class="${fontClass}"><head><meta charset="utf-8"><title>${title.replace(/[<>&]/g, '')}</title>${styles}` +
       `<style>html,body{height:auto!important;overflow:visible!important;background:#fff!important}body{margin:0;padding:24px;font-family:var(--font-sans),-apple-system,'Segoe UI',sans-serif}` +
       `@page{margin:12mm}</style></head><body>${el.outerHTML}</body></html>`
   )

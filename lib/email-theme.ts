@@ -332,7 +332,7 @@ export function buildInvoice(i: InvoiceInput, s: EmailSender): EmailContent {
   const owing = Math.max(0, Number(i.total) - Number(i.paid || 0))
   const paidUp = owing <= 0 && Number(i.total) > 0
   const callUs = s.phone ? ` or call us on ${s.phone}` : ''
-  const totals: NonNullable<EmailContent['totals']> = [{ label: 'Total including GST', value: money(i.total), strong: true }]
+  const totals: NonNullable<EmailContent['totals']> = [{ label: Number(i.tax) > 0 ? 'Total including GST' : 'Total', value: money(i.total), strong: true }]
   if (i.taxInvoice) totals.unshift({ label: 'Subtotal', value: money(i.subtotal) }, { label: `GST (${i.taxRate}%)`, value: money(i.tax) })
   if (Number(i.paid) > 0) totals.push({ label: 'Paid', value: money(i.paid) }, { label: 'Amount due', value: money(owing), strong: true })
   const payRows = i.payRows.filter(([, v]) => v)

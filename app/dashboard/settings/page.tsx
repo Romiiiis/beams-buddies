@@ -12,6 +12,7 @@ import { useBusinessData } from '@/lib/business-context'
 import { AppIcon } from '@/components/AppIcon'
 import { INDUSTRIES } from '@/lib/industry-config'
 import { Select } from '@/components/Select'
+import { typedNumber } from '@/lib/format'
 import { BTN, FIELD, LABEL, Modal } from '@/components/forms'
 import { disableFaceId, enableFaceId, faceIdEnabled, faceIdLabel, faceIdSupported } from '@/lib/biometric'
 import { LogoEditor, renderLogo, type PixelCrop } from '@/components/LogoEditor'
@@ -458,7 +459,7 @@ export default function SettingsPage() {
           payid: bankDetails.payid.trim() || null,
           card_link: bankDetails.card_link.trim() || null,
           payment_mode: bankDetails.payment_mode,
-          payment_terms: parseInt(bankDetails.payment_terms) || 14,
+          payment_terms: typedNumber(bankDetails.payment_terms, 14),
           invoice_notes: bankDetails.invoice_notes || null,
           updated_at: new Date().toISOString(),
         },
@@ -988,6 +989,7 @@ export default function SettingsPage() {
                   <div>
                     <label style={label}>Payment terms</label>
                     <Select style={selectStyle} value={bankDetails.payment_terms} onChange={e => setBank('payment_terms', e.target.value)}>
+                      <option value="0">Due on receipt</option>
                       <option value="7">7 days</option>
                       <option value="14">14 days</option>
                       <option value="21">21 days</option>

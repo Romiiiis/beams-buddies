@@ -16,7 +16,8 @@ import {
   type EmailSender,
   type EmailStyleId,
 } from '@/lib/email-theme'
-import { daysUntilService, nextServiceDate, parseDateLocal, startOfDay } from '@/lib/service'
+import { dayIn, daysUntilService, nextServiceDate, parseDateLocal, businessToday } from '@/lib/service'
+import { termsText } from '@/lib/format'
 import { isTaxInvoice } from '@/lib/tax-invoice'
 
 /** The look every automation email uses. Change this one value to restyle them all. */
@@ -63,18 +64,6 @@ export function senderFrom(b: { name?: string | null; phone?: string | null; ema
   return { name: clean(b?.name), phone: formatPhone(b?.phone), email: clean(b?.email), logoUrl: emailLogoUrl(b?.logo_url), abn: clean(b?.abn), timeZone: clean(b?.timezone) }
 }
 
-/** The calendar day a moment fell on for the business. The server runs in UTC, which is a day behind each morning. */
-function dayIn(value: unknown, timeZone?: string): Date | null {
-  const at = new Date(clean(value))
-  if (!clean(value) || Number.isNaN(at.getTime())) return null
-  const ymd = (zone: string) => new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(at)
-  try {
-    return parseDateLocal(ymd(timeZone || 'Australia/Sydney'))
-  } catch {
-    return parseDateLocal(ymd('Australia/Sydney'))
-  }
-}
-
 function equipment(job: any) {
   return [job?.brand, job?.model].map(clean).filter(Boolean).join(' ') || getEquipmentLabel(job?.equipment_type) || 'system'
 }
@@ -83,7 +72,7 @@ function lines(items: any): { description: string; qty: number; unit: number }[]
   return (Array.isArray(items) ? items : []).map(i => ({ description: clean(i?.description), qty: Number(i?.qty) || 0, unit: Number(i?.unit_price) || 0 }))
 }
 
-const daysFromToday = (d: Date | null) => (d ? Math.round((d.getTime() - startOfDay(new Date()).getTime()) / DAY) : null)
+const daysFromToday = (d: Date | null, timeZone?: string) => (d ? Math.round((d.getTime() - businessToday(timeZone).getTime()) / DAY) : null)
 
 export function serviceContent(job: any, s: EmailSender, bookUrl?: string, industry?: string | null): EmailContent {
   const profile = automationProfile(industry)
@@ -94,7 +83,7 @@ export function serviceContent(job: any, s: EmailSender, bookUrl?: string, indus
       why: profile.why,
       what: equipment(job),
       due: nextServiceDate(job),
-      days: daysUntilService(job),
+      days: daysUntilService(job, businessToday(s.timeZone)),
       // The property the unit is at, or the customer's own address
       address: [(job?.customer_sites || job?.customers)?.address, (job?.customer_sites || job?.customers)?.suburb].map(clean).filter(Boolean).join(', '),
       location: clean(job?.install_location),
@@ -106,7 +95,7 @@ export function serviceContent(job: any, s: EmailSender, bookUrl?: string, indus
 
 export function overdueContent(inv: any, s: EmailSender, settings?: any, invoiceUrl?: string): EmailContent {
   const due = parseDateLocal(inv?.due_date)
-  const late = daysFromToday(due)
+  const late = daysFromToday(due, s.timeZone)
   const bank: [string, string][] = [
     ['Bank', clean(settings?.bank_name)],
     ['Account name', clean(settings?.account_name)],
@@ -116,14 +105,14 @@ export function overdueContent(inv: any, s: EmailSender, settings?: any, invoice
   // Only show a payment box when there are real bank details to put in it
   const cardOnly = settings?.payment_mode === 'card'
   const payRows: [string, string][] = bank.some(([, v]) => v) && !cardOnly
-    ? [...bank, ['Reference', clean(inv?.invoice_number)], ['Terms', clean(settings?.payment_terms)]]
+    ? [...bank, ['Reference', clean(inv?.invoice_number)], ['Terms', termsText(settings?.payment_terms)]]
     : []
   const owingNow = Math.max(0, (Number(inv?.total) || 0) - (Number(inv?.amount_paid) || 0))
   return buildOverdue(
     {
       first: clean(inv?.customers?.first_name),
       number: clean(inv?.invoice_number),
-      issued: parseDateLocal(inv?.created_at),
+      issued: dayIn(inv?.created_at, s.timeZone),
       due,
       daysLate: late === null ? 0 : Math.max(0, -late),
       lines: lines(inv?.line_items),
@@ -143,9 +132,9 @@ export function quoteContent(q: any, s: EmailSender, quoteUrl?: string): EmailCo
     {
       first: clean(q?.customers?.first_name),
       number: clean(q?.quote_number),
-      sent: parseDateLocal(q?.created_at),
+      sent: dayIn(q?.created_at, s.timeZone),
       validUntil: valid,
-      validDays: daysFromToday(valid),
+      validDays: daysFromToday(valid, s.timeZone),
       lines: lines(q?.line_items),
       total: Number(q?.total) || 0,
       quoteUrl,
@@ -162,7 +151,7 @@ export function invoiceContent(inv: any, s: EmailSender, settings?: any, invoice
     ['BSB', clean(settings?.bsb)],
     ['Account no.', clean(settings?.account_number)],
     ['Reference', clean(inv?.invoice_number)],
-    ['Terms', clean(settings?.payment_terms)],
+    ['Terms', termsText(settings?.payment_terms)],
   ]
   const hasBankDetails = bank.slice(0, 4).some(([, value]) => value) && settings?.payment_mode !== 'card'
   const owingNow = Math.max(0, (Number(inv?.total) || 0) - (Number(inv?.amount_paid) || 0))

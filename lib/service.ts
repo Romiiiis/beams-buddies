@@ -26,6 +26,25 @@ export function parseDateLocal(value?: string | null): Date | null {
   return isNaN(d.getTime()) ? null : startOfDay(d)
 }
 
+/** The calendar day a moment falls on for a business. Servers run in UTC, which is still yesterday each Australian morning. */
+export function dayIn(value: unknown, timeZone?: string | null): Date | null {
+  const text = String(value ?? '').trim()
+  if (!text) return null
+  // A plain date has no time zone to convert
+  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return parseDateLocal(text)
+  const at = value instanceof Date ? value : new Date(text)
+  if (Number.isNaN(at.getTime())) return null
+  const ymd = (zone: string) => new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(at)
+  try {
+    return parseDateLocal(ymd(timeZone || 'Australia/Sydney'))
+  } catch {
+    return parseDateLocal(ymd('Australia/Sydney'))
+  }
+}
+
+/** Today's date for a business. */
+export const businessToday = (timeZone?: string | null) => dayIn(new Date(), timeZone) as Date
+
 export function toYMD(d: Date) {
   const mm = String(d.getMonth() + 1).padStart(2, '0')
   const dd = String(d.getDate()).padStart(2, '0')
@@ -45,10 +64,10 @@ export function nextServiceDate(job: any): Date | null {
   return d
 }
 
-export function daysUntilService(job: any): number | null {
+export function daysUntilService(job: any, today: Date = startOfDay(new Date())): number | null {
   const next = nextServiceDate(job)
   if (!next) return null
-  return Math.round((next.getTime() - startOfDay(new Date()).getTime()) / 86400000)
+  return Math.round((next.getTime() - today.getTime()) / 86400000)
 }
 
 export function bucketForDays(days: number | null): ServiceBucket {

@@ -9,3 +9,17 @@ export function money(n: unknown) {
 export function moneyWhole(n: unknown) {
   return '$' + Math.round(Number(n) || 0).toLocaleString('en-AU')
 }
+
+// A typed number, where 0 is a real answer (no GST, due on receipt) and only an empty or unreadable box takes the default
+export function typedNumber(value: unknown, fallback: number) {
+  const n = parseFloat(String(value ?? ''))
+  return Number.isFinite(n) ? n : fallback
+}
+
+// Payment terms as a person reads them. The setting is a number of days, and 0 means due on receipt.
+export function termsText(days: unknown) {
+  const text = String(days ?? '').trim()
+  const n = Number(text)
+  if (!text || !Number.isInteger(n)) return text
+  return n === 0 ? 'Due on receipt' : `Due within ${n} day${n === 1 ? '' : 's'}`
+}

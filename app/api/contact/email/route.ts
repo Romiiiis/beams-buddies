@@ -75,7 +75,7 @@ export async function POST(request: Request) {
 
   const [{ data: customer }, { data: business }, { data: settings }] = await Promise.all([
     supabase.from('customers').select('id, first_name, last_name, email').eq('id', String(customerId || '')).eq('business_id', businessId).single(),
-    supabase.from('businesses').select('name, phone, email, logo_url, email_domain, email_domain_verified, industry').eq('id', businessId).single(),
+    supabase.from('businesses').select('name, phone, email, logo_url, email_domain, email_domain_verified, industry, timezone').eq('id', businessId).single(),
     supabase.from('business_settings').select('*').eq('business_id', businessId).maybeSingle(),
   ])
 

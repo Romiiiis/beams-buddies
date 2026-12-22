@@ -16,7 +16,7 @@ import { AppIcon } from '@/components/AppIcon'
 import { DataList, PersonCell, TextCell, StatusSelect } from '@/components/DataList'
 import type { StatusTone } from '@/components/Status'
 import { Select } from '@/components/Select'
-import { money, moneyWhole } from '@/lib/format'
+import { money, moneyWhole, typedNumber } from '@/lib/format'
 import { BTN, ConfirmDialog, FIELD, FIELD_LINE, LABEL, Modal, Toast } from '@/components/forms'
 import { CustomerPicker } from '@/components/CustomerPicker'
 import { QuoteView } from './QuoteView'
@@ -327,7 +327,7 @@ export default function QuotesPage() {
     if (!form.customer_id) return
 
     setSaving(true)
-    const taxRate = parseFloat(form.tax_rate) || 10
+    const taxRate = typedNumber(form.tax_rate, 10)
     const { subtotal, tax_amount, total } = calcTotals(form.line_items, taxRate)
 
     if (editing) {
@@ -468,7 +468,7 @@ export default function QuotesPage() {
     year: 'numeric',
   })
 
-  const taxRatePreview = parseFloat(form.tax_rate) || 10
+  const taxRatePreview = typedNumber(form.tax_rate, 10)
   const previewTotals = calcTotals(form.line_items, taxRatePreview)
 
   const totalValue = useMemo(() => quotes.reduce((sum, q) => sum + Number(q.total || 0), 0), [quotes])

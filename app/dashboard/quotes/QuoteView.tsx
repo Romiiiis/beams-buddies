@@ -145,7 +145,7 @@ export function QuoteView({ quote, business, isMobile, statusControl, onClose, o
         </div>
 
         {quote.notes && (
-          <div style={{ borderTop: `1px solid ${LINE}`, paddingTop: 18 }}>
+          <div style={{ borderTop: `1px solid ${LINE}`, paddingTop: 18, breakInside: 'avoid' }}>
             <div style={{ fontSize: 11, fontWeight: 700, color: TEXT3, textTransform: 'uppercase', letterSpacing: '0.8px', marginBottom: 8 }}>Notes</div>
             <div style={{ fontSize: 13, color: TEXT2, lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>{quote.notes}</div>
           </div>

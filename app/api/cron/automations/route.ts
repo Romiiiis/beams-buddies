@@ -97,6 +97,8 @@ export async function GET(request: Request) {
     const ownWording = ent.has('custom_email_wording')
 
     const sender = senderFrom(business)
+    // This server's date is UTC, still yesterday when the job runs each Australian morning
+    const zone = String((business as any).timezone || 'Australia/Sydney')
     const replyTo = sender.email && EMAIL.test(sender.email) ? sender.email : undefined
     const ownDomain = String((business as any).email_domain || '').trim().toLowerCase()
     const sendDomain = (business as any).email_domain_verified && DOMAIN.test(ownDomain) ? ownDomain : DEFAULT_SEND_DOMAIN
@@ -151,7 +153,7 @@ export async function GET(request: Request) {
         if (!to) continue
 
         if (kinds.has('service')) {
-          if (serviceDue(job, days('service'))) {
+          if (serviceDue(job, days('service'), zone)) {
             const next = nextServiceDate(job)
             await deliver('service', job.id, next ? toYMD(next) : '', to, renderAutomation(applyCopy(serviceContent(job, sender, bookingUrl(job.id), business.industry), sender, copyOf('service')), sender))
           }
@@ -159,7 +161,7 @@ export async function GET(request: Request) {
 
         if (kinds.has('review')) {
           const url = String(settings?.google_review_url || '').trim()
-          if (/^https:\/\//i.test(url) && reviewDue(job, days('review'))) {
+          if (/^https:\/\//i.test(url) && reviewDue(job, days('review'), zone)) {
             await deliver('review', job.id, '', to, renderAutomation(applyCopy(reviewContent(job, sender, url, business.industry), sender, copyOf('review')), sender))
           }
         }
@@ -174,7 +176,7 @@ export async function GET(request: Request) {
         .in('status', ['sent', 'overdue'])
       for (const inv of invoices || []) {
         const to = emailOf(inv.customers)
-        if (to && overdueDue(inv, days('overdue'))) {
+        if (to && overdueDue(inv, days('overdue'), zone)) {
           await deliver('overdue', inv.id, '', to, renderAutomation(applyCopy(overdueContent(inv, sender, settings, publicInvoiceUrl(inv.public_token)), sender, copyOf('overdue')), sender))
         }
       }
@@ -224,7 +226,7 @@ export async function GET(request: Request) {
         .eq('status', 'sent')
       for (const q of quotes || []) {
         const to = emailOf(q.customers)
-        if (to && quoteDue(q, days('quote'))) {
+        if (to && quoteDue(q, days('quote'), zone)) {
           await deliver('quote', q.id, '', to, renderAutomation(applyCopy(quoteContent(q, sender, publicQuoteUrl(q.public_token)), sender, copyOf('quote')), sender))
         }
       }
@@ -250,17 +252,17 @@ export async function GET(request: Request) {
         if (a.trigger === 'job_done') {
           for (const j of (cJobs || []) as any[]) {
             const to = emailOf(j.customers)
-            if (to && jobDoneDue(j, a.days)) await deliver('custom', j.id, a.id, to, send(j.customers))
+            if (to && jobDoneDue(j, a.days, zone)) await deliver('custom', j.id, a.id, to, send(j.customers))
           }
         } else if (a.trigger === 'quote_sent') {
           for (const q of (cQuotes || []) as any[]) {
             const to = emailOf(q.customers)
-            if (to && quoteSentDue(q, a.days)) await deliver('custom', q.id, a.id, to, send(q.customers))
+            if (to && quoteSentDue(q, a.days, zone)) await deliver('custom', q.id, a.id, to, send(q.customers))
           }
         } else {
           for (const [customerId, last] of lastJob) {
             const to = emailOf(last.customer)
-            if (to && lastJobDue(last.date, a.days)) await deliver('custom', customerId, `${a.id}:${last.date}`, to, send(last.customer))
+            if (to && lastJobDue(last.date, a.days, zone)) await deliver('custom', customerId, `${a.id}:${last.date}`, to, send(last.customer))
           }
         }
       }

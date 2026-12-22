@@ -35,6 +35,14 @@ const PAY_CSS = `
   .pay-shell { padding: 0 !important; display: block !important; background: #F4F6F8 !important; }
   .pay-card { border-radius: 0 !important; box-shadow: none !important; min-height: 100vh; align-content: start; padding: 20px 14px 0 !important; }
   .pay-cta { margin: 0 -14px 0 !important; padding: 12px 18px calc(18px + env(safe-area-inset-bottom)) !important; border-radius: 0 !important; }
+}
+.pay-paper { display: none; }
+@media print {
+  .pay-shell { min-height: 0 !important; padding: 0 !important; display: block !important; background: #fff !important; }
+  .pay-shell > div { margin: 0 auto !important; }
+  .pay-card { min-height: 0 !important; padding: 0 !important; background: #fff !important; box-shadow: none !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .pay-sec, .pay-amount { break-inside: avoid; }
+  .pay-paper { display: block; }
 }`
 
 const contactBtn: React.CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'center', height: 48, borderRadius: 16, border: `1px solid ${LINE}`, background: '#fff', color: TEAL_DARK, fontSize: 15, fontWeight: 700, textDecoration: 'none' }
@@ -137,11 +145,13 @@ export function PayPage({ data, token, onReloaded }: { data: any; token: string;
           <div style={{ fontSize: 13.5, color: MUTED, marginTop: 2 }}>Get in touch with {business.name || 'the business'}.</div>
         </div>
         {(business.phone || business.email) && (
-          <div style={{ display: 'grid', gridTemplateColumns: business.phone && business.email ? '1fr 1fr' : '1fr', gap: 10 }}>
+          <div className="no-print" style={{ display: 'grid', gridTemplateColumns: business.phone && business.email ? '1fr 1fr' : '1fr', gap: 10 }}>
             {business.phone && <a href={`tel:${String(business.phone).replace(/[^0-9+]/g, '')}`} style={contactBtn}>Call</a>}
             {business.email && <a href={`mailto:${business.email}?subject=${encodeURIComponent('Invoice ' + (doc.invoice_number || ''))}`} style={contactBtn}>Email</a>}
           </div>
         )}
+        {/* Buttons are no use on paper, so the printed copy spells the details out */}
+        {(business.phone || business.email) && <div className="pay-paper" style={{ fontSize: 14, color: INK, overflowWrap: 'anywhere' }}>{[business.phone, business.email].filter(Boolean).join(' · ')}</div>}
         {business.abn && !taxInvoice && <div style={{ fontSize: 12.5, color: MUTED }}>ABN {business.abn}</div>}
       </section>
     ) : null
@@ -183,13 +193,13 @@ export function PayPage({ data, token, onReloaded }: { data: any; token: string;
           </div>
 
           {/* The amount, first */}
-          <section style={{ background: INK, color: '#fff', borderRadius: 22, padding: 20, display: 'grid', gap: 6, minWidth: 0 }}>
+          <section className="pay-amount" style={{ background: INK, color: '#fff', borderRadius: 22, padding: 20, display: 'grid', gap: 6, minWidth: 0 }}>
             <div style={{ fontSize: 14, color: '#B7C2D2' }}>{cancelled ? 'Cancelled, nothing to pay' : settled ? 'Paid in full' : 'Amount due'}</div>
             <div className="tnum" style={{ fontSize: 44, fontWeight: 800, letterSpacing: '-0.035em', lineHeight: 1.1, textDecoration: cancelled ? 'line-through' : 'none' }}>{money(closed ? total : owing)}</div>
             {!closed && paid > 0 && <div style={{ fontSize: 13.5, color: '#B7C2D2' }}>{money(paid)} of {money(total)} already paid</div>}
             {settled && doc.paid_at && <div style={{ fontSize: 13.5, color: '#B7C2D2' }}>Paid on {longDate(doc.paid_at)}</div>}
             {!closed && methods.length > 0 && (
-              <a href="#pay" onClick={e => { e.preventDefault(); document.getElementById('pay')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} style={{ marginTop: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', height: 54, borderRadius: 14, background: TEAL_DARK, color: '#fff', fontSize: 16, fontWeight: 700, textDecoration: 'none' }}>Payment details</a>
+              <a className="no-print" href="#pay" onClick={e => { e.preventDefault(); document.getElementById('pay')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} style={{ marginTop: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', height: 54, borderRadius: 14, background: TEAL_DARK, color: '#fff', fontSize: 16, fontWeight: 700, textDecoration: 'none' }}>Payment details</a>
             )}
           </section>
 
@@ -220,7 +230,7 @@ export function PayPage({ data, token, onReloaded }: { data: any; token: string;
               {paid > 0 && !closed && <div style={{ ...totalRow, fontWeight: 800, color: INK }}><span>Amount due</span><span className="tnum">{money(owing)}</span></div>}
             </div>
             {[doc.notes, pay.invoice_notes].filter(Boolean).length > 0 && <div style={{ fontSize: 13.5, color: MUTED, lineHeight: 1.55, whiteSpace: 'pre-line' }}>{[doc.notes, pay.invoice_notes].filter(Boolean).join('\n')}</div>}
-            <div>
+            <div className="no-print">
               <button type="button" onClick={() => window.print()} style={{ border: 'none', background: 'none', padding: 0, color: TEAL_DARK, fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: FONT }}>Download invoice</button>
             </div>
           </section>
@@ -255,7 +265,7 @@ export function PayPage({ data, token, onReloaded }: { data: any; token: string;
                         <div style={{ fontSize: 15, fontWeight: 700, color: INK, overflowWrap: 'anywhere' }}>{value}</div>
                       </div>
                       {label !== 'Bank' && (
-                        <button type="button" onClick={() => copy(label, value)} style={{ ...pill, padding: '5px 12px', fontSize: 12.5, color: TEAL_DARK, fontWeight: 700, background: '#fff', cursor: 'pointer', fontFamily: FONT }}>{copied === label ? 'Copied' : 'Copy'}</button>
+                        <button type="button" className="no-print" onClick={() => copy(label, value)} style={{ ...pill, padding: '5px 12px', fontSize: 12.5, color: TEAL_DARK, fontWeight: 700, background: '#fff', cursor: 'pointer', fontFamily: FONT }}>{copied === label ? 'Copied' : 'Copy'}</button>
                       )}
                     </div>
                   ))}

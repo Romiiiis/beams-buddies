@@ -19,7 +19,7 @@ import { useBusinessData } from '@/lib/business-context'
 import { getLineItemPlaceholder } from '@/lib/industry-config'
 import { jobLabel, type JobOption } from '@/lib/job-label'
 import { Select } from '@/components/Select'
-import { money, moneyWhole } from '@/lib/format'
+import { money, moneyWhole, termsText, typedNumber } from '@/lib/format'
 import { isOverdue as invoiceIsOverdue, owing as invoiceOwing } from '@/lib/report-data'
 import { BTN, BTN_SM, ConfirmDialog, FIELD, FIELD_LINE, LABEL, Modal, Toast } from '@/components/forms'
 import { printElement } from '@/lib/print'
@@ -398,7 +398,7 @@ export default function InvoicesPage() {
   async function handleSave() {
     if (!form.customer_id) return
     setSaving(true)
-    const taxRate = parseFloat(form.tax_rate) || 10
+    const taxRate = typedNumber(form.tax_rate, 10)
     const { subtotal, tax_amount, total } = calcTotals(form.line_items, taxRate)
 
     if (editing) {
@@ -904,7 +904,7 @@ export default function InvoicesPage() {
               {editing?.status === 'paid' && <div style={{ fontSize: 12.5, color: TEXT3 }}>This invoice is paid, so only the notes can be changed.</div>}
 
               {(() => {
-                const taxRate = parseFloat(form.tax_rate) || 10
+                const taxRate = typedNumber(form.tax_rate, 10)
                 const { subtotal, tax_amount, total } = calcTotals(form.line_items, taxRate)
                 return (
                   <div style={{ background: '#F8FAFC', border: `1px solid ${BORDER}`, borderRadius: '12px', padding: '16px 18px' }}>
@@ -1003,7 +1003,7 @@ export default function InvoicesPage() {
                       {businessInfo?.logo_url ? (
                         <img src={businessInfo.logo_url} alt="Logo" style={{ height: 44, width: 'auto', maxWidth: 120, objectFit: 'contain', flexShrink: 0 }} />
                       ) : (
-                        <span style={{ width: 44, height: 44, borderRadius: 12, background: TEAL, color: WHITE, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, fontWeight: 800, flexShrink: 0 }}>{initial}</span>
+                        <span style={{ width: 44, height: 44, borderRadius: 12, background: TEAL, color: WHITE, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, fontWeight: 800, flexShrink: 0, WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}>{initial}</span>
                       )}
                       <div style={{ minWidth: 0 }}>
                         <div style={{ fontSize: 17, fontWeight: 700, color: TEXT }}>{businessInfo?.name || 'Your Business'}</div>
@@ -1061,7 +1061,7 @@ export default function InvoicesPage() {
                       <div style={{ borderTop: `1px solid ${BORDER}`, paddingTop: 8 }}>
                         {row('Subtotal', money(inv.subtotal), false, TEXT)}
                         {row(`GST (${inv.tax_rate}%)`, money(inv.tax_amount), false, TEXT)}
-                        {row('Total including GST', money(total), true, TEXT)}
+                        {row(Number(inv.tax_amount) > 0 ? 'Total including GST' : 'Total', money(total), true, TEXT)}
                         {paidAmt > 0 && row('Paid', money(paidAmt), false, TEAL_DARK)}
                         {paidAmt > 0 && !settled && row('Amount due', money(owing), true, TEXT)}
                       </div>
@@ -1071,20 +1071,20 @@ export default function InvoicesPage() {
               })()}
 
               {(businessSettings?.bank_name || businessSettings?.bsb || businessSettings?.account_number) && (
-                <div style={{ background: '#F8FAFC', border: `1px solid ${BORDER}`, borderRadius: '12px', padding: '18px 20px', marginBottom: '20px' }}>
+                <div style={{ background: '#F8FAFC', border: `1px solid ${BORDER}`, borderRadius: '12px', padding: '18px 20px', marginBottom: '20px', breakInside: 'avoid' }}>
                   <div style={{ fontSize: '11px', fontWeight: 700, color: TEXT3, textTransform: 'uppercase', letterSpacing: '0.8px', marginBottom: '12px' }}>Payment details</div>
                   <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: '8px' }}>
                     {businessSettings.bank_name && <div style={{ display: 'flex', gap: '8px' }}><span style={{ fontSize: '12px', color: TEXT3, fontWeight: 500, width: '100px', flexShrink: 0 }}>Bank</span><span style={{ fontSize: '13px', color: TEXT, fontWeight: 700 }}>{businessSettings.bank_name}</span></div>}
                     {businessSettings.account_name && <div style={{ display: 'flex', gap: '8px' }}><span style={{ fontSize: '12px', color: TEXT3, fontWeight: 500, width: '100px', flexShrink: 0 }}>Account name</span><span style={{ fontSize: '13px', color: TEXT, fontWeight: 700 }}>{businessSettings.account_name}</span></div>}
                     {businessSettings.bsb && <div style={{ display: 'flex', gap: '8px' }}><span style={{ fontSize: '12px', color: TEXT3, fontWeight: 500, width: '100px', flexShrink: 0 }}>BSB</span><span style={{ fontSize: '13px', color: TEXT, fontWeight: 700, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }}>{businessSettings.bsb}</span></div>}
                     {businessSettings.account_number && <div style={{ display: 'flex', gap: '8px' }}><span style={{ fontSize: '12px', color: TEXT3, fontWeight: 500, width: '100px', flexShrink: 0 }}>Account no.</span><span style={{ fontSize: '13px', color: TEXT, fontWeight: 700, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }}>{businessSettings.account_number}</span></div>}
-                    {businessSettings.payment_terms && <div style={{ display: 'flex', gap: '8px' }}><span style={{ fontSize: '12px', color: TEXT3, fontWeight: 500, width: '100px', flexShrink: 0 }}>Terms</span><span style={{ fontSize: '13px', color: TEXT, fontWeight: 700 }}>Due within {businessSettings.payment_terms} days</span></div>}
+                    {termsText(businessSettings.payment_terms) && <div style={{ display: 'flex', gap: '8px' }}><span style={{ fontSize: '12px', color: TEXT3, fontWeight: 500, width: '100px', flexShrink: 0 }}>Terms</span><span style={{ fontSize: '13px', color: TEXT, fontWeight: 700 }}>{termsText(businessSettings.payment_terms)}</span></div>}
                   </div>
                 </div>
               )}
 
               {(viewingInvoice.notes || businessSettings?.invoice_notes) && (
-                <div style={{ borderTop: `1px solid ${BORDER}`, paddingTop: '18px' }}>
+                <div style={{ borderTop: `1px solid ${BORDER}`, paddingTop: '18px', breakInside: 'avoid' }}>
                   <div style={{ fontSize: '11px', fontWeight: 700, color: TEXT3, textTransform: 'uppercase', letterSpacing: '0.8px', marginBottom: '8px' }}>Notes</div>
                   {viewingInvoice.notes && <div style={{ fontSize: '13px', color: TEXT2, lineHeight: 1.6, marginBottom: '6px' }}>{viewingInvoice.notes}</div>}
                   {businessSettings?.invoice_notes && <div style={{ fontSize: '13px', color: TEXT3, lineHeight: 1.6 }}>{businessSettings.invoice_notes}</div>}
