@@ -24,6 +24,7 @@ import { isOverdue as invoiceIsOverdue, owing as invoiceOwing } from '@/lib/repo
 import { BTN, BTN_SM, ConfirmDialog, FIELD, FIELD_LINE, LABEL, Modal, Toast } from '@/components/forms'
 import { printElement } from '@/lib/print'
 import { senderFrom } from '@/lib/automation-email'
+import { isTaxInvoice } from '@/lib/tax-invoice'
 import { useIsMobile } from '@/lib/use-is-mobile'
 import { useCachedStart } from '@/lib/use-cached-start'
 
@@ -980,6 +981,8 @@ export default function InvoicesPage() {
                 const paidAmt = Number(inv.amount_paid) || 0
                 const owing = Math.max(0, total - paidAmt)
                 const settled = inv.status === 'paid' || (total > 0 && owing <= 0)
+                // GST charged and an ABN saved: headed "Tax invoice", with the ABN and each item's quantity and price
+                const taxInvoice = isTaxInvoice(inv, businessInfo?.abn)
                 const fmt = (d: string) => new Date(d).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' })
                 const initial = (businessInfo?.name || '?').trim().charAt(0).toUpperCase()
                 const custName = [inv.customers?.first_name, inv.customers?.last_name].filter(Boolean).join(' ')
@@ -1004,11 +1007,12 @@ export default function InvoicesPage() {
                       )}
                       <div style={{ minWidth: 0 }}>
                         <div style={{ fontSize: 17, fontWeight: 700, color: TEXT }}>{businessInfo?.name || 'Your Business'}</div>
+                        {taxInvoice && <div style={{ fontSize: 12.5, color: TEXT3, marginTop: 2 }}>ABN {businessInfo?.abn}</div>}
                         {(businessInfo?.phone || businessInfo?.email) && <div style={{ fontSize: 12.5, color: TEXT3, marginTop: 2 }}>{[businessInfo?.phone, businessInfo?.email].filter(Boolean).join(' · ')}</div>}
                       </div>
                     </div>
 
-                    <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: TEAL_DARK, marginBottom: 6 }}>Invoice</div>
+                    <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: TEAL_DARK, marginBottom: 6 }}>{taxInvoice ? 'Tax invoice' : 'Invoice'}</div>
                     <div style={{ fontSize: isMobile ? 24 : 28, fontWeight: 800, color: TEXT, letterSpacing: '-0.02em', marginBottom: 16, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' }}>{inv.invoice_number}</div>
 
                     <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'minmax(0,1fr)' : 'minmax(0,0.9fr) minmax(0,1.1fr)', gap: 12, marginBottom: 22 }}>
@@ -1045,7 +1049,12 @@ export default function InvoicesPage() {
                     <div style={{ borderTop: `1px solid ${BORDER}`, marginBottom: 22 }}>
                       {inv.line_items?.map((item, idx) => (
                         <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 14, padding: '11px 0' }}>
-                          <span style={{ fontSize: 14, color: TEXT2, overflowWrap: 'anywhere' }}>{item.description}{Number(item.qty) !== 1 && <span style={{ color: TEXT3 }}> × {item.qty}</span>}</span>
+                          <span style={{ fontSize: 14, color: TEXT2, overflowWrap: 'anywhere' }}>
+                            {item.description}
+                            {taxInvoice
+                              ? <span style={{ display: 'block', fontSize: 12.5, color: TEXT3, marginTop: 2 }}>{item.qty} × {money(item.unit_price)}</span>
+                              : Number(item.qty) !== 1 && <span style={{ color: TEXT3 }}> × {item.qty}</span>}
+                          </span>
                           <span style={{ fontSize: 14, color: TEXT, fontWeight: 700, whiteSpace: 'nowrap' }}>{money(item.qty * item.unit_price)}</span>
                         </div>
                       ))}

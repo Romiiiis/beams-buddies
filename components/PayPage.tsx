@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState } from 'react'
+import { isTaxInvoice } from '@/lib/tax-invoice'
 
 // The page a customer reaches from "Pay now" in an invoice email or text: a single card with who it is from, the
 // invoice and the amount, a choice of how to pay, and one clear action. Flat, bone-white, brand teal.
@@ -56,6 +57,8 @@ export function PayPage({ data, token, onReloaded }: { data: any; token: string;
   // Nothing left to ask for: no overdue note, no ways to pay, no "I have paid"
   const closed = settled || cancelled
   const mode: string = pay.mode || 'bank'
+  // GST charged and an ABN saved: headed "Tax invoice", with the ABN at the top and each item's quantity and price
+  const taxInvoice = isTaxInvoice(doc, business.abn)
 
   const bankRows: [string, string][] = ([['Account name', pay.account_name], ['BSB', pay.bsb], ['Account number', pay.account_number], ['PayID', pay.payid], ['Bank', pay.bank_name]] as [string, any][])
     .filter(([, v]) => v)
@@ -127,7 +130,7 @@ export function PayPage({ data, token, onReloaded }: { data: any; token: string;
   }
 
   const contactBlock = (
-    (business.phone || business.email || business.abn) ? (
+    (business.phone || business.email || (business.abn && !taxInvoice)) ? (
       <section className="pay-sec" style={{ border: `1px solid ${LINE}`, borderRadius: 22, padding: 18, display: 'grid', gap: 12, minWidth: 0 }}>
         <div>
           <div style={{ fontSize: 16, fontWeight: 700, color: INK }}>Questions about this invoice?</div>
@@ -139,7 +142,7 @@ export function PayPage({ data, token, onReloaded }: { data: any; token: string;
             {business.email && <a href={`mailto:${business.email}?subject=${encodeURIComponent('Invoice ' + (doc.invoice_number || ''))}`} style={contactBtn}>Email</a>}
           </div>
         )}
-        {business.abn && <div style={{ fontSize: 12.5, color: MUTED }}>ABN {business.abn}</div>}
+        {business.abn && !taxInvoice && <div style={{ fontSize: 12.5, color: MUTED }}>ABN {business.abn}</div>}
       </section>
     ) : null
   )
@@ -156,12 +159,15 @@ export function PayPage({ data, token, onReloaded }: { data: any; token: string;
             ) : (
               <span style={{ width: 48, height: 48, borderRadius: 14, background: TEAL, color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 21, fontWeight: 800, flexShrink: 0 }}>{initial}</span>
             )}
-            <div style={{ fontSize: 18, fontWeight: 800, color: INK, letterSpacing: '-0.02em', lineHeight: 1.25, minWidth: 0, overflowWrap: 'anywhere' }}>{business.name}</div>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontSize: 18, fontWeight: 800, color: INK, letterSpacing: '-0.02em', lineHeight: 1.25, overflowWrap: 'anywhere' }}>{business.name}</div>
+              {taxInvoice && <div style={{ fontSize: 13, color: MUTED, marginTop: 2 }}>ABN {business.abn}</div>}
+            </div>
           </header>
 
           {/* Which invoice, and when */}
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.14em', color: TEAL_DARK }}>INVOICE</div>
+            <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.14em', color: TEAL_DARK }}>{taxInvoice ? 'TAX INVOICE' : 'INVOICE'}</div>
             <div style={{ fontSize: 32, fontWeight: 800, color: INK, letterSpacing: '-0.03em', lineHeight: 1.15, marginTop: 4, overflowWrap: 'anywhere' }}>{doc.invoice_number}</div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 14, paddingTop: 14, borderTop: `1px solid ${LINE}` }}>
               <div>
@@ -196,7 +202,12 @@ export function PayPage({ data, token, onReloaded }: { data: any; token: string;
             <div style={{ borderTop: `1px solid ${LINE}` }}>
               {items.map((item, i) => (
                 <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 14, padding: '13px 0', borderBottom: `1px solid ${LINE}`, fontSize: 15 }}>
-                  <span style={{ color: INK, minWidth: 0, overflowWrap: 'anywhere' }}>{item.description || 'Item'}{Number(item.qty || 0) !== 1 && <span style={{ color: MUTED }}> × {Number(item.qty || 0)}</span>}</span>
+                  <span style={{ color: INK, minWidth: 0, overflowWrap: 'anywhere' }}>
+                    {item.description || 'Item'}
+                    {taxInvoice
+                      ? <span style={{ display: 'block', color: MUTED, fontSize: 13, marginTop: 2 }}>{Number(item.qty || 0)} × {money(item.unit_price)}</span>
+                      : Number(item.qty || 0) !== 1 && <span style={{ color: MUTED }}> × {Number(item.qty || 0)}</span>}
+                  </span>
                   <strong className="tnum" style={{ color: INK, whiteSpace: 'nowrap' }}>{money(Number(item.qty || 0) * Number(item.unit_price || 0))}</strong>
                 </div>
               ))}

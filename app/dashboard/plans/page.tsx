@@ -20,10 +20,10 @@ const PLANS = PLAN_INFO
 const COMPARE: { title: string; rows: string[][] }[] = [
   { title: 'Core CRM', rows: [['Users included', 'Team size', 'Team size', 'Team size'], ['Customer and site history', 'Included', 'Included', 'Included'], ['Jobs and equipment records', 'Included', 'Included', 'Included'], ['QR asset records', 'No', 'Included', 'Included'], ['Custom job templates', 'No', 'No', 'Included'], ['Leads and enquiry list', 'Included', 'Included', 'Included']] },
   { title: 'Quotes, scheduling and the field', rows: [['Quotes, approvals & e-signatures', 'Included', 'Included', 'Included'], ['Calendar and scheduling', 'Included', 'Included', 'Included'], ['Field app with checklists and photos', 'Included', 'Included', 'Included'], ['Shared crew schedule', 'Included', 'Included', 'Included'], ['Service schedule and due-soon list', 'Included', 'Included', 'Included']] },
-  { title: 'Invoices and payments', rows: [['Invoices and payment links', 'Included', 'Included', 'Included'], ['Online card payments', 'Included', 'Included', 'Included'], ['Overdue invoice reminders', 'No', 'Included', 'Included'], ['Accounting integrations', 'No', 'Xero, MYOB', 'Xero, MYOB']] },
-  { title: 'Emails and messages sent from the app', rows: [['Quote and invoice emails with your logo', 'Included', 'Included', 'Included'], ['Booking confirmation emails', 'Included', 'Included', 'Included'], ['Automated service reminders', 'No', 'Email and SMS', 'Email and SMS'], ['On-my-way and rescheduled-visit messages', 'No', 'Included', 'Included'], ['Review request after a job', 'No', 'Included', 'Included'], ['Your own wording on every email', 'No', 'No', 'Included'], ['Included SMS credits each month', 'No', '100', '300']] },
+  { title: 'Invoices and payments', rows: [['Invoices and payment links', 'Included', 'Included', 'Included'], ['Online card payments', 'Included', 'Included', 'Included'], ['Overdue invoice reminders', 'No', 'Included', 'Included'], ['Xero and MYOB', 'No', 'Coming soon', 'Coming soon']] },
+  { title: 'Emails and messages sent from the app', rows: [['Quote and invoice emails with your logo', 'Included', 'Included', 'Included'], ['Booking confirmation emails', 'Included', 'Included', 'Included'], ['Automated service reminders', 'No', 'Included', 'Included'], ['On-my-way and rescheduled-visit messages', 'No', 'Included', 'Included'], ['Review request after a job', 'No', 'Included', 'Included'], ['Your own wording on every email', 'No', 'No', 'Included'], ['Text messages (SMS)', 'No', 'Coming soon', 'Coming soon']] },
   { title: 'Reporting', rows: [['Reporting', 'Snapshot', 'Team view', 'Detailed'], ['Revenue, jobs and quotes reports', 'Included', 'Included', 'Included'], ['Reporting by crew and job type', 'No', 'No', 'Included']] },
-  { title: 'Add-ons', rows: [['AI receptionist', 'Add-on', 'Add-on', 'Add-on, lower price'], ['Marketing and promotional emails', 'Add-on', 'Add-on', 'Add-on, lower price'], ['Extra SMS credits', 'Add-on', 'Add-on', 'Add-on'], ['Support', 'Email', 'Email', 'Priority preview']] },
+  { title: 'Add-ons', rows: [['AI receptionist', 'Coming soon', 'Coming soon', 'Coming soon'], ['Marketing and promotional emails', 'Add-on', 'Add-on', 'Add-on, lower price'], ['Extra SMS credits', 'Coming soon', 'Coming soon', 'Coming soon'], ['Support', 'Email', 'Email', 'Priority preview']] },
 ]
 
 const Tick = ({ size = 16 }: { size?: number }) => (
@@ -57,6 +57,7 @@ export default function PlansPage() {
     if (value === 'Included') return <span aria-label="Included" style={{ display: 'inline-flex' }}><Tick /></span>
     if (value === 'No') return <span aria-label="Not included" style={{ color: '#B6C0CC', fontWeight: 800 }}>–</span>
     if (value === 'Team size') return <span style={{ fontWeight: 700, color: TEXT }}>{SIZES[size].users}</span>
+    if (value === 'Coming soon') return <span style={{ fontWeight: 600, color: TEXT3, fontSize: 13 }}>Coming soon</span>
     return <span style={{ fontWeight: col === 1 ? 800 : 600, color: TEXT, fontSize: 13.5 }}>{value}</span>
   }
 
@@ -166,7 +167,7 @@ export default function PlansPage() {
           </div>
         )}
 
-        <div style={{ fontSize: 12.5, color: TEXT3, lineHeight: 1.6 }}>Prices are per month in AUD and go up with team size. Marketing and the AI receptionist can be added to any plan.</div>
+        <div style={{ fontSize: 12.5, color: TEXT3, lineHeight: 1.6 }}>Prices are per month in AUD and go up with team size. Marketing can be added to any plan. The AI receptionist is coming soon.</div>
       </div>
     </div>
   )

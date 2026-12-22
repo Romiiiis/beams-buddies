@@ -22,11 +22,12 @@ export const PLAN_NAMES: Record<PlanId, string> = { starter: 'Starter', pro: 'Pr
 
 // Add-on monthly prices. The Business plan pays less for the AI receptionist and Marketing.
 // PLACEHOLDER PRICES: confirm these before real customers are charged.
-export const ADDONS: { id: AddonId; name: string; blurb: string; price: number; businessPrice: number }[] = [
-  { id: 'ai_receptionist', name: 'AI receptionist', blurb: 'Answers calls and enquiries for you and passes them on as leads.', price: 99, businessPrice: 79 },
+// `soon` means not built yet: shown as "Coming soon" with no price, and the checkout route refuses to sell it.
+export const ADDONS: { id: AddonId; name: string; blurb: string; price: number; businessPrice: number; soon?: boolean }[] = [
+  { id: 'ai_receptionist', name: 'AI receptionist', blurb: 'Will answer calls and enquiries for you and pass them on as leads.', price: 99, businessPrice: 79, soon: true },
   { id: 'ai_assistant', name: 'Voice assistant', blurb: 'Speak or type to add and update customers, jobs, quotes, invoices and visits. Included in Business.', price: 39, businessPrice: 0 },
-  { id: 'marketing_emails', name: 'Marketing', blurb: 'Promotions, marketing emails and custom automations for your customers.', price: 59, businessPrice: 49 },
-  { id: 'sms_credits', name: 'Extra SMS credits', blurb: '100 more text messages every month on top of your plan.', price: 15, businessPrice: 15 },
+  { id: 'marketing_emails', name: 'Marketing', blurb: 'Promotions and marketing emails for your customers.', price: 59, businessPrice: 49 },
+  { id: 'sms_credits', name: 'Extra SMS credits', blurb: 'Extra text messages for busy months, once text messaging is available.', price: 15, businessPrice: 15, soon: true },
 ]
 
 export const ANNUAL_DISCOUNT = 0.85
@@ -60,6 +61,6 @@ export function planWas(plan: PlanId, size: number, annual: boolean): number | n
 // What each plan says about itself, shared by the Plans page and checkout (wording matches the website).
 export const PLAN_INFO: { id: PlanId; name: string; audience: string; lead: string; details: string[] }[] = [
   { id: 'starter', name: 'Starter', audience: 'Quote, book, do the work and get paid.', lead: 'Includes', details: ['Customer and site records', 'Quotes with online approval', 'Calendar and team scheduling', 'Field app with checklists and photos', 'Invoices and card payment links', 'Booking, quote and invoice emails', 'Email support'] },
-  { id: 'pro', name: 'Pro', audience: 'Save time on reminders, follow-ups and bookkeeping.', lead: 'All Starter features, plus', details: ['QR asset records', 'Service reminders by email and SMS', 'On-my-way and visit-moved texts', 'Overdue invoice reminders', 'Review requests after a job', 'Xero and MYOB sync', '100 SMS credits a month'] },
-  { id: 'business', name: 'Business', audience: 'See how every crew and job type is performing.', lead: 'All Pro features, plus', details: ['Reporting by crew and job type', 'Custom job templates', 'Your own wording on every email', '300 SMS credits a month', 'Lower add-on prices', 'Priority support'] },
+  { id: 'pro', name: 'Pro', audience: 'Save time on reminders, follow-ups and bookkeeping.', lead: 'All Starter features, plus', details: ['QR asset records', 'Service reminders by email', 'On-my-way and visit-moved emails', 'Overdue invoice reminders', 'Review requests after a job'] },
+  { id: 'business', name: 'Business', audience: 'See how every crew and job type is performing.', lead: 'All Pro features, plus', details: ['Reporting by crew and job type', 'Custom job templates', 'Your own wording on every email', 'Lower add-on prices', 'Priority support'] },
 ]

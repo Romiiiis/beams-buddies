@@ -14,7 +14,7 @@ const SITE = (process.env.NEXT_PUBLIC_MARKETING_URL || 'https://jobrae-preview-l
 // Same plans and starting prices as the pricing page on the website (price is per month for one user, GST included)
 const PLANS: { name: string; from: number; who: string; points: string[]; featured?: boolean }[] = [
   { name: 'Starter', from: 49, who: 'Quote, book, do the work and get paid.', points: ['Customers, jobs and equipment', 'Quotes with online approval', 'Scheduling and the field app', 'Invoices and card payments', 'Email support'] },
-  { name: 'Pro', from: 79, who: 'Save time on reminders and follow-ups.', featured: true, points: ['Everything in Starter', 'Service reminders', 'Overdue invoice reminders', 'Review requests', 'Xero and MYOB sync'] },
+  { name: 'Pro', from: 79, who: 'Save time on reminders and follow-ups.', featured: true, points: ['Everything in Starter', 'Service reminders', 'Overdue invoice reminders', 'Review requests'] },
   { name: 'Business', from: 129, who: 'See how every crew and job type performs.', points: ['Everything in Pro', 'Reports by crew and job type', 'Your own email wording', 'Custom job templates', 'Priority support'] },
 ]
 
@@ -99,7 +99,7 @@ export function TrialBar() {
                 </div>
               ))}
             </div>
-            <div style={{ fontSize: 13, color: '#64748B', marginTop: 12, lineHeight: 1.5 }}>Marketing and the AI receptionist can be added to any plan. Prices go up with team size.</div>
+            <div style={{ fontSize: 13, color: '#64748B', marginTop: 12, lineHeight: 1.5 }}>Marketing can be added to any plan. The AI receptionist is coming soon. Prices go up with team size.</div>
             <a href={`${SITE}/pricing`} target="_blank" rel="noopener noreferrer" style={{ display: 'block', marginTop: 12, textAlign: 'center', height: 44, lineHeight: '44px', borderRadius: 10, border: '1px solid #2AA198', color: '#1F857C', fontWeight: 800, fontSize: 14.5, textDecoration: 'none' }}>See full pricing and features</a>
             <button type="button" onClick={() => setPlansOpen(false)} style={{ marginTop: 16, width: '100%', height: 44, border: 'none', borderRadius: 10, background: '#0B1220', color: '#fff', fontWeight: 800, fontSize: 14.5, cursor: 'pointer', fontFamily: FONT }}>Close</button>
           </div>

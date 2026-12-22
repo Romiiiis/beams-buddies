@@ -11,7 +11,7 @@ export type MailKind = EmailKind | 'on_the_way' | 'moved' | 'invoice' | 'custom'
 export type EmailStyleId = 'classic' | 'banner' | 'letter' | 'summary' | 'bold' | 'split'
 export type Tone = 'neutral' | 'good' | 'warn' | 'danger'
 
-export type EmailSender = { name: string; phone?: string; email?: string; logoUrl?: string }
+export type EmailSender = { name: string; phone?: string; email?: string; logoUrl?: string; abn?: string; timeZone?: string }
 
 export type EmailContent = {
   kind: MailKind
@@ -36,6 +36,8 @@ export type EmailContent = {
   signoff: string
   /** Replaces the usual "you are a customer of ..." line at the bottom (for emails that are not to customers). */
   footer?: string
+  /** Also put the heading and facts in the plain-text copy of an itemised email (a tax invoice must carry them there too). */
+  factsInText?: boolean
 }
 
 export const EMAIL_STYLES: { id: EmailStyleId; name: string; blurb: string }[] = [
@@ -317,6 +319,10 @@ export type InvoiceInput = {
   invoiceUrl?: string
   /** The business takes payment online, so the button reads Pay now. */
   payNow?: boolean
+  /** GST is charged and the business has an ABN, so this is headed "Tax invoice" and shows the details that need. */
+  taxInvoice?: boolean
+  issued?: Date | null
+  billTo?: string
 }
 
 /** A new invoice sent to the customer: line items, totals and how to pay. */
@@ -327,29 +333,39 @@ export function buildInvoice(i: InvoiceInput, s: EmailSender): EmailContent {
   const paidUp = owing <= 0 && Number(i.total) > 0
   const callUs = s.phone ? ` or call us on ${s.phone}` : ''
   const totals: NonNullable<EmailContent['totals']> = [{ label: 'Total including GST', value: money(i.total), strong: true }]
+  if (i.taxInvoice) totals.unshift({ label: 'Subtotal', value: money(i.subtotal) }, { label: `GST (${i.taxRate}%)`, value: money(i.tax) })
   if (Number(i.paid) > 0) totals.push({ label: 'Paid', value: money(i.paid) }, { label: 'Amount due', value: money(owing), strong: true })
   const payRows = i.payRows.filter(([, v]) => v)
   const what = summarise(i.lines)
+  const title = i.taxInvoice ? 'Tax invoice' : 'Invoice'
   const facts: [string, string][] = [['Invoice', i.number]]
+  if (i.taxInvoice) {
+    if (s.abn) facts.push(['ABN', s.abn])
+    if (i.issued) facts.push(['Issued', dateShort(i.issued)])
+    if (i.billTo) facts.push(['Bill to', i.billTo])
+  }
   if (what) facts.push(['For', what])
   return {
     kind: 'invoice',
-    subject: `Invoice ${i.number} from ${biz}`,
-    preheader: paidUp ? `Invoice ${i.number}, paid in full. Thank you.` : `${money(owing)}${i.due ? ` due ${dateShort(i.due)}` : ''}.${i.invoiceUrl ? ' Tap to view and pay online.' : ''}`,
-    label: 'Invoice',
-    headline: `Hi ${first}, here is invoice ${i.number}`,
+    subject: `${title} ${i.number} from ${biz}`,
+    preheader: paidUp ? `${title} ${i.number}, paid in full. Thank you.` : `${money(owing)}${i.due ? ` due ${dateShort(i.due)}` : ''}.${i.invoiceUrl ? ' Tap to view and pay online.' : ''}`,
+    label: title,
+    headline: `Hi ${first}, here is ${title.toLowerCase()} ${i.number}`,
     greeting: `Hi ${first},`,
     paragraphs: [`Thank you for choosing ${biz}. Your invoice is below${i.due && !paidUp ? `, due ${dateShort(i.due)}` : ''}.`],
     highlight: { label: paidUp ? 'Paid in full' : 'Amount due', value: money(paidUp ? i.total : owing), sub: i.due && !paidUp ? `Due ${dateMid(i.due)}` : undefined },
     facts,
-    items: i.lines.map(l => ({ description: Number(l.qty) === 1 ? l.description : `${l.description} × ${l.qty}`, detail: '', amount: money(l.qty * l.unit) })),
+    factsInText: i.taxInvoice,
+    items: i.lines.map(l => i.taxInvoice
+      ? { description: l.description, detail: `${l.qty} × ${money(l.unit)}`, amount: money(l.qty * l.unit) }
+      : { description: Number(l.qty) === 1 ? l.description : `${l.description} × ${l.qty}`, detail: '', amount: money(l.qty * l.unit) }),
     totals,
     // With a link to the invoice page the button is how they pay; bank details only appear when there is no link
     pay: payRows.length && !paidUp && !i.invoiceUrl ? { title: 'How to pay', rows: payRows } : undefined,
     closing: [...i.notes, `Questions about this invoice? Just reply to this email${callUs}.`],
     button: i.invoiceUrl ? { text: i.payNow && !paidUp ? 'Pay now' : 'View invoice', href: i.invoiceUrl } : s.phone ? { text: 'Call us about this invoice', href: replyHref(s)! } : undefined,
     signoff: 'Thank you,',
-    footer: `Invoice ${i.number} from ${biz}.`,
+    footer: `${title} ${i.number} from ${biz}.`,
   }
 }
 
@@ -796,6 +812,11 @@ export function renderText(c: EmailContent, s: EmailSender): string {
     L.push(`${h.label}: ${h.stars ? '' : h.value}${h.chip ? ` (${h.chip.text})` : ''}${h.sub ? ` - ${h.sub}` : ''}`.replace(': -', ':').trim(), '')
   }
   if (c.items && c.items.length) {
+    if (c.factsInText) {
+      L.push(c.label.toUpperCase())
+      for (const [k, v] of c.facts || []) L.push(`${k}: ${v}`)
+      L.push('')
+    }
     for (const it of c.items) L.push(it.detail ? `- ${it.description}: ${it.detail} = ${it.amount}` : `- ${it.description}: ${it.amount}`)
     L.push('')
     for (const t of c.totals || []) L.push(`${t.label}: ${t.value}`)

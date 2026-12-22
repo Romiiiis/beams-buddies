@@ -106,7 +106,7 @@ function Checkout() {
   const was = planWas(plan, size, annual)
   // The Business plan already includes the voice assistant, so it is not offered as an add-on there
   const offered = ADDONS.filter(a => !(a.id === 'ai_assistant' && plan === 'business'))
-  const chosen = offered.filter(a => addons.includes(a.id))
+  const chosen = offered.filter(a => !a.soon && addons.includes(a.id))
   const monthlyTotal = planPrice + chosen.reduce((t, a) => t + addonMonthly(a.id, plan, annual), 0)
   const dueNow = annual ? monthlyTotal * 12 : monthlyTotal
   const gst = Math.round((dueNow / 11) * 100) / 100
@@ -167,21 +167,25 @@ function Checkout() {
           <section style={{ ...card, overflow: 'hidden' }} aria-label="Plan add-ons">
             <div style={{ padding: isPhone ? '16px 16px 6px' : '18px 22px 8px', fontSize: 17, fontWeight: 900, color: TEXT, letterSpacing: '-0.03em' }}>Plan add-ons</div>
             {offered.map(a => {
-              const on = addons.includes(a.id)
+              const on = !a.soon && addons.includes(a.id)
               return (
-                <div key={a.id} onClick={() => toggle(a.id)} style={{ display: 'flex', gap: 14, alignItems: 'center', padding: isPhone ? '14px 16px' : '16px 22px', borderTop: `1px solid ${LINE}`, cursor: 'pointer', background: on ? '#F7FCFB' : WHITE }}>
+                <div key={a.id} onClick={a.soon ? undefined : () => toggle(a.id)} style={{ display: 'flex', gap: 14, alignItems: 'center', padding: isPhone ? '14px 16px' : '16px 22px', borderTop: `1px solid ${LINE}`, cursor: a.soon ? 'default' : 'pointer', background: on ? '#F7FCFB' : WHITE }}>
                   <span style={{ flex: 1, minWidth: 0 }}>
                     <span style={{ display: 'block', fontSize: 15, fontWeight: 800, color: TEXT }}>{a.name}</span>
                     <span style={{ display: 'block', fontSize: 13.5, color: TEXT3, lineHeight: 1.5, marginTop: 2 }}>{a.blurb}</span>
                   </span>
-                  <span style={{ fontSize: 15, fontWeight: 800, color: TEXT, whiteSpace: 'nowrap' }}>{money(addonMonthly(a.id, plan, annual))}<span style={{ fontSize: 12.5, fontWeight: 600, color: TEXT3 }}>/mo</span></span>
-                  <button type="button" role="switch" aria-checked={on} aria-label={`${a.name} add-on`}
-                    style={{ position: 'relative', flexShrink: 0, width: 56, height: 32, borderRadius: 16, border: 'none', padding: 0, cursor: 'pointer', background: on ? TEAL : '#E2E8F0', boxShadow: on ? 'inset 0 1px 2px rgba(0,0,0,.18)' : 'inset 0 1px 2px rgba(15,23,42,.12)', transition: 'background .18s ease' }}>
-                    {on
-                      ? <span aria-hidden="true" style={{ position: 'absolute', left: 9, top: 9, width: 14, height: 14, borderRadius: 7, border: '2.5px solid #fff', boxSizing: 'border-box' }} />
-                      : <span aria-hidden="true" style={{ position: 'absolute', right: 10, top: 15, width: 12, height: 3, borderRadius: 1.5, background: '#94A3B8' }} />}
-                    <span aria-hidden="true" style={{ position: 'absolute', top: 3, left: on ? 27 : 3, width: 26, height: 26, borderRadius: 13, background: '#fff', boxShadow: '0 1px 3px rgba(15,23,42,.28), 0 0 0 1px rgba(15,23,42,.04)', transition: 'left .18s ease' }} />
-                  </button>
+                  {a.soon ? <span style={{ fontSize: 13.5, fontWeight: 700, color: TEXT3, whiteSpace: 'nowrap' }}>Coming soon</span> : (
+                    <>
+                      <span style={{ fontSize: 15, fontWeight: 800, color: TEXT, whiteSpace: 'nowrap' }}>{money(addonMonthly(a.id, plan, annual))}<span style={{ fontSize: 12.5, fontWeight: 600, color: TEXT3 }}>/mo</span></span>
+                      <button type="button" role="switch" aria-checked={on} aria-label={`${a.name} add-on`}
+                        style={{ position: 'relative', flexShrink: 0, width: 56, height: 32, borderRadius: 16, border: 'none', padding: 0, cursor: 'pointer', background: on ? TEAL : '#E2E8F0', boxShadow: on ? 'inset 0 1px 2px rgba(0,0,0,.18)' : 'inset 0 1px 2px rgba(15,23,42,.12)', transition: 'background .18s ease' }}>
+                        {on
+                          ? <span aria-hidden="true" style={{ position: 'absolute', left: 9, top: 9, width: 14, height: 14, borderRadius: 7, border: '2.5px solid #fff', boxSizing: 'border-box' }} />
+                          : <span aria-hidden="true" style={{ position: 'absolute', right: 10, top: 15, width: 12, height: 3, borderRadius: 1.5, background: '#94A3B8' }} />}
+                        <span aria-hidden="true" style={{ position: 'absolute', top: 3, left: on ? 27 : 3, width: 26, height: 26, borderRadius: 13, background: '#fff', boxShadow: '0 1px 3px rgba(15,23,42,.28), 0 0 0 1px rgba(15,23,42,.04)', transition: 'left .18s ease' }} />
+                      </button>
+                    </>
+                  )}
                 </div>
               )
             })}

@@ -24,6 +24,9 @@ export async function POST(request: Request) {
   // The Business plan already includes the voice assistant, so it is never charged as an add-on there
   if (body?.plan === 'business') addons.splice(0, addons.length, ...addons.filter(a => a !== 'ai_assistant'))
   if (!isPlanId(plan) || !Number.isInteger(size) || size < 0 || size >= CUSTOM_SIZE || !addons.every(isAddonId)) return json({ error: 'bad_request', message: 'Invalid request.' }, 400)
+  // Add-ons that are not built yet are never sold, whatever the browser sends
+  const unbuilt = ADDONS.find(a => a.soon && addons.includes(a.id))
+  if (unbuilt) return json({ error: 'coming_soon', message: `${unbuilt.name} is coming soon and cannot be bought yet.` }, 400)
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''
   const anon = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '', { global: { headers: { Authorization: `Bearer ${token}` } }, auth: { persistSession: false, autoRefreshToken: false } })

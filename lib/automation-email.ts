@@ -17,6 +17,7 @@ import {
   type EmailStyleId,
 } from '@/lib/email-theme'
 import { daysUntilService, nextServiceDate, parseDateLocal, startOfDay } from '@/lib/service'
+import { isTaxInvoice } from '@/lib/tax-invoice'
 
 /** The look every automation email uses. Change this one value to restyle them all. */
 export const EMAIL_STYLE: EmailStyleId = 'split'
@@ -58,8 +59,20 @@ export function formatPhone(v: unknown) {
   return raw
 }
 
-export function senderFrom(b: { name?: string | null; phone?: string | null; email?: string | null; logo_url?: string | null } | null | undefined): EmailSender {
-  return { name: clean(b?.name), phone: formatPhone(b?.phone), email: clean(b?.email), logoUrl: emailLogoUrl(b?.logo_url) }
+export function senderFrom(b: { name?: string | null; phone?: string | null; email?: string | null; logo_url?: string | null; abn?: string | null; timezone?: string | null } | null | undefined): EmailSender {
+  return { name: clean(b?.name), phone: formatPhone(b?.phone), email: clean(b?.email), logoUrl: emailLogoUrl(b?.logo_url), abn: clean(b?.abn), timeZone: clean(b?.timezone) }
+}
+
+/** The calendar day a moment fell on for the business. The server runs in UTC, which is a day behind each morning. */
+function dayIn(value: unknown, timeZone?: string): Date | null {
+  const at = new Date(clean(value))
+  if (!clean(value) || Number.isNaN(at.getTime())) return null
+  const ymd = (zone: string) => new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(at)
+  try {
+    return parseDateLocal(ymd(timeZone || 'Australia/Sydney'))
+  } catch {
+    return parseDateLocal(ymd('Australia/Sydney'))
+  }
 }
 
 function equipment(job: any) {
@@ -171,6 +184,9 @@ export function invoiceContent(inv: any, s: EmailSender, settings?: any, invoice
     notes,
     invoiceUrl,
     payNow: !!invoiceUrl && owingNow > 0 && settings?.payment_mode !== 'off',
+    taxInvoice: isTaxInvoice(inv, s.abn),
+    issued: dayIn(inv?.created_at, s.timeZone),
+    billTo: [inv?.customers?.first_name, inv?.customers?.last_name].map(clean).filter(Boolean).join(' '),
   }, s)
 }
 
