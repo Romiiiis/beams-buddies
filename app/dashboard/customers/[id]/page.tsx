@@ -184,7 +184,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
         supabase.from('jobs').select('*, service_records(*)').eq('customer_id', id).order('created_at', { ascending: false }),
         supabase.from('review_clicks').select('*').eq('customer_id', id).order('clicked_at', { ascending: false }),
         supabase.from('customer_sites').select('id, customer_id, label, address, suburb, state, postcode, notes').eq('customer_id', id).order('created_at'),
-        supabase.from('job_visits').select('id, title, status, start_at, end_at, staff_members(name)').eq('customer_id', id).order('start_at', { ascending: false }).limit(100),
+        supabase.from('job_visits').select('id, title, status, start_at, end_at, staff_members!job_visits_staff_id_fkey(name)').eq('customer_id', id).order('start_at', { ascending: false }).limit(100),
         supabase.from('invoices').select('id, job_id, invoice_number, status, total, amount_paid, due_date, created_at').eq('customer_id', id).order('created_at', { ascending: false }),
         supabase.from('quotes').select('id, quote_number, status, total, valid_until, created_at').eq('customer_id', id).order('created_at', { ascending: false }),
       ])

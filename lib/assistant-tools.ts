@@ -399,7 +399,7 @@ async function listVisits(ctx: ToolCtx, input: Input): Promise<ToolOutcome> {
   const to = new Date(toDay.getTime() + 24 * 3600 * 1000)
   const { data, error } = await ctx.db
     .from('job_visits')
-    .select('id, title, status, start_at, end_at, customers(first_name, last_name), staff_members(name)')
+    .select('id, title, status, start_at, end_at, customers(first_name, last_name), staff_members!job_visits_staff_id_fkey(name)')
     .eq('business_id', ctx.businessId)
     .neq('status', 'cancelled')
     .gte('start_at', from.toISOString())

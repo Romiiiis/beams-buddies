@@ -213,7 +213,7 @@ export async function GET(request: Request) {
       const today = asDay(ymdIn(nowD))
       const { data: visits } = await db
         .from('job_visits')
-        .select('*, customers(first_name, last_name, email, address, suburb, state, postcode), jobs(brand, model), staff_members(name), customer_sites(label, address, suburb, state, postcode)')
+        .select('*, customers(first_name, last_name, email, address, suburb, state, postcode), jobs(brand, model), staff_members!job_visits_staff_id_fkey(name), customer_sites(label, address, suburb, state, postcode)')
         .eq('business_id', businessId)
         .eq('status', 'scheduled')
         .gt('start_at', nowD.toISOString())

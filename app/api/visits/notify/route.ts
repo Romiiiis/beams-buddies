@@ -61,7 +61,7 @@ export async function POST(request: Request) {
   const [{ data: visit }, { data: business }] = await Promise.all([
     supabase
       .from('job_visits')
-      .select('*, customers(first_name, last_name, phone, address, suburb, state, postcode), jobs(brand, model), staff_members(name, email), customer_sites(label, address, suburb, state, postcode)')
+      .select('*, customers(first_name, last_name, phone, address, suburb, state, postcode), jobs(brand, model), staff_members!job_visits_staff_id_fkey(name, email), customer_sites(label, address, suburb, state, postcode)')
       .eq('id', visitId)
       .eq('business_id', businessId)
       .single(),

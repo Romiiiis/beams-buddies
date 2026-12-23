@@ -431,7 +431,7 @@ export default function DashboardPage() {
         // Booked visits from the Leads board also belong on the calendar
         supabase.from('leads').select('id, customer_name, phone_number, suburb, job_type, status, preferred_date, preferred_start_time').eq('status', 'booked').not('preferred_date', 'is', null),
         // Scheduled visits from the Calendar (technicians)
-        supabase.from('job_visits').select('id, job_id, title, kind, status, start_at, customers(first_name, last_name, suburb, phone), staff_members(name)').eq('business_id', bid).neq('status', 'cancelled').gte('start_at', visitFrom).lt('start_at', visitTo),
+        supabase.from('job_visits').select('id, job_id, title, kind, status, start_at, customers(first_name, last_name, suburb, phone), staff_members!job_visits_staff_id_fkey(name)').eq('business_id', bid).neq('status', 'cancelled').gte('start_at', visitFrom).lt('start_at', visitTo),
       ])
 
       if ([customersRes, jobsRes, invoicesRes, leadsRes, visitsRes].some(r => r.error)) return
