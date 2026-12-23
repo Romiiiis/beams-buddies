@@ -47,6 +47,7 @@ const navManage = [
   { label: 'Marketing', href: '/dashboard/marketing' },
   { label: 'Reports', href: '/dashboard/reports' },
   { label: 'Settings', href: '/dashboard/settings' },
+  { label: 'Team', href: '/dashboard/team' },
 ]
 
 // Promotions is account-only for now, like the promotional email feature behind it
@@ -57,6 +58,7 @@ const navWork = [
   { label: 'Jobs', href: '/dashboard/jobs' },
   { label: 'Calendar', href: '/dashboard/calendar' },
   { label: 'Service schedule', href: '/dashboard/schedule' },
+  { label: 'Team', href: '/dashboard/team' },
 ]
 const navMoney = [
   { label: 'Quotes', href: '/dashboard/quotes' },
@@ -148,6 +150,7 @@ const icons: Record<string, React.ReactElement> = {
   '/dashboard/plans': <AppIcon name="dollar" size={20} />,
   '/dashboard/calendar': <AppIcon name="clock" size={20} />,
   '/dashboard/qrcodes': <QrCodesIcon />,
+  '/dashboard/team': <AppIcon name="team" size={20} />,
   '/dashboard/reports': <ReportsIcon />,
   '/dashboard/settings': <SettingsIcon />,
   menu: <AppsIcon />,
@@ -250,6 +253,7 @@ export function Sidebar({ active }: { active: string }) {
       '/dashboard/promotions',
       '/dashboard/inbox',
       '/dashboard/calendar',
+      '/dashboard/team',
       '/dashboard/qrcodes',
       '/dashboard/reports',
       '/dashboard/get-started',

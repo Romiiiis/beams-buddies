@@ -14,18 +14,28 @@ type Props = {
   onClose: () => void
   /** Called after anything is saved so the calendar can reload. */
   onChanged: () => void
+  /** Open straight on one person ('new' to add someone); closing that form closes the whole window. */
+  startWith?: string
 }
 
 type FormState = { id: string | null; name: string; phone: string; email: string; colour: string; active: boolean; workDays: number[]; workStart: string; workEnd: string; hourlyCost: string }
 
 const EMPTY = (colour: string): FormState => ({ id: null, name: '', phone: '', email: '', colour, active: true, workDays: [1, 2, 3, 4, 5], workStart: '07:00', workEnd: '16:00', hourlyCost: '' })
 
+function formFor(s: StaffMember): FormState {
+  return { id: s.id, name: s.name, phone: s.phone || '', email: s.email || '', colour: s.colour, active: s.active, workDays: s.work_days || [1, 2, 3, 4, 5], workStart: String(s.work_start || '07:00').slice(0, 5), workEnd: String(s.work_end || '16:00').slice(0, 5), hourlyCost: s.hourly_cost != null ? String(s.hourly_cost) : '' }
+}
+
 function feedUrl(token: string) {
   return `${typeof window !== 'undefined' ? window.location.origin : ''}/api/calendar/${token}`
 }
 
-export function TeamModal({ businessId, staff, onClose, onChanged }: Props) {
-  const [form, setForm] = useState<FormState | null>(null)
+export function TeamModal({ businessId, staff, onClose, onChanged, startWith }: Props) {
+  const [form, setForm] = useState<FormState | null>(() => {
+    if (startWith === 'new') return EMPTY(STAFF_COLOURS[staff.length % STAFF_COLOURS.length])
+    const person = staff.find(s => s.id === startWith)
+    return person ? formFor(person) : null
+  })
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [copied, setCopied] = useState('')
@@ -128,8 +138,14 @@ export function TeamModal({ businessId, staff, onClose, onChanged }: Props) {
       setError(err.message)
       return
     }
-    setForm(null)
     onChanged()
+    closeForm()
+  }
+
+  function closeForm() {
+    setForm(null)
+    setError('')
+    if (startWith) onClose()
   }
 
   async function newLink() {
@@ -157,13 +173,10 @@ export function TeamModal({ businessId, staff, onClose, onChanged }: Props) {
         size="sm"
         fixed
         busy={saving}
-        onClose={() => {
-          setForm(null)
-          setError('')
-        }}
+        onClose={closeForm}
         footer={
           <>
-            <button type="button" onClick={() => { setForm(null); setError('') }} style={BTN.secondary}>Cancel</button>
+            <button type="button" onClick={closeForm} style={BTN.secondary}>Cancel</button>
             <button type="button" onClick={save} disabled={saving} style={{ ...BTN.primary, ...(saving ? BTN.disabled : {}) }}>
               {saving ? 'Saving...' : form.id ? 'Save' : 'Add'}
             </button>
@@ -322,7 +335,7 @@ export function TeamModal({ businessId, staff, onClose, onChanged }: Props) {
               <div style={{ fontSize: 12, color: TEXT3, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{[s.phone, s.email].filter(Boolean).join(' · ') || 'No contact details'}</div>
               <div style={{ fontSize: 12, color: TEXT3, marginTop: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{workSummary(s)}</div>
             </div>
-            <button type="button" onClick={() => setForm({ id: s.id, name: s.name, phone: s.phone || '', email: s.email || '', colour: s.colour, active: s.active, workDays: s.work_days || [1, 2, 3, 4, 5], workStart: String(s.work_start || '07:00').slice(0, 5), workEnd: String(s.work_end || '16:00').slice(0, 5), hourlyCost: s.hourly_cost != null ? String(s.hourly_cost) : '' })} style={{ ...BTN.secondary, ...BTN_SM, color: TEAL_DARK }}>
+            <button type="button" onClick={() => setForm(formFor(s))} style={{ ...BTN.secondary, ...BTN_SM, color: TEAL_DARK }}>
               Edit
             </button>
           </div>

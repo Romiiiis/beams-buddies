@@ -4,11 +4,11 @@ import React, { useCallback, useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { BTN, BTN_SM, ConfirmDialog, LABEL, LINE, RED, TEXT2, TEXT3 } from '@/components/forms'
 
-// In Team, for one person: invite them to their own login, or take it away.
+// For one person, in Team: invite them to their own login, or take it away.
 
 type Login = { user_id: string | null; email: string; invite_expires: string | null }
 
-export function StaffLogin({ staffId, name, email }: { staffId: string; name: string; email: string }) {
+export function StaffLogin({ staffId, name, email, bare, left }: { staffId: string; name: string; email: string; bare?: boolean; left?: boolean }) {
   const [login, setLogin] = useState<Login | null | undefined>(undefined)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
@@ -37,16 +37,17 @@ export function StaffLogin({ staffId, name, email }: { staffId: string; name: st
   const active = !!login?.user_id
 
   return (
-    <div style={{ border: `1px solid ${LINE}`, borderRadius: 12, padding: 14 }}>
+    <div style={bare ? { borderTop: `1px solid ${LINE}`, paddingTop: 12 } : { border: `1px solid ${LINE}`, borderRadius: 12, padding: 14 }}>
       <div style={{ ...LABEL, marginBottom: 8 }}>Jobuls login</div>
       <div style={{ fontSize: 13, color: TEXT3, lineHeight: 1.5, marginBottom: 10 }}>
         {active ? `${first} signs in with ${login!.email} and sees only the jobs they are on.`
           : login ? `Invited at ${login.email}. Waiting for them to choose a password.`
+          : left ? 'They have left, so they cannot be invited.'
           : email ? `${first} gets their own login to see their jobs, add photos and leave notes. Save any email change first.`
           : 'Add their email address and save, then you can invite them.'}
       </div>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        {!active && <button type="button" disabled={busy || !email} onClick={() => call('POST')} style={{ ...BTN.secondary, ...BTN_SM, ...(busy || !email ? BTN.disabled : {}) }}>{busy ? 'Working...' : login ? 'Send again' : 'Invite to Jobuls'}</button>}
+        {!active && !left && <button type="button" disabled={busy || !email} onClick={() => call('POST')} style={{ ...BTN.secondary, ...BTN_SM, ...(busy || !email ? BTN.disabled : {}) }}>{busy ? 'Working...' : login ? 'Send again' : 'Invite to Jobuls'}</button>}
         {login && <button type="button" disabled={busy} onClick={() => setRemoving(true)} style={{ ...BTN.secondary, ...BTN_SM, color: TEXT3 }}>{active ? 'Remove access' : 'Cancel invite'}</button>}
       </div>
       {msg && <div role="status" style={{ fontSize: 13, color: TEXT2, marginTop: 8 }}>{msg}</div>}

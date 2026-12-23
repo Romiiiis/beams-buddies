@@ -4,7 +4,7 @@ import {
   Call, Category, Chart, Chart2, ClipboardText, Clock, CloseCircle, Danger, DocumentDownload, DocumentText,
   DocumentUpload, DollarCircle, Edit2, ExportSquare, Eye, Filter, Home2, Location, LogoutCurve, MagicStar,
   Message, MessageText, Microphone2, Notification, People, PercentageCircle, Printer, ProfileAdd, Receipt, ReceiptText,
-  Repeat, Ruler, ScanBarcode, SearchNormal1, Setting2, ShieldTick, Sms, TickCircle, Trash, TrendDown, TrendUp,
+  Profile2User, Repeat, Ruler, ScanBarcode, SearchNormal1, Setting2, ShieldTick, Sms, TickCircle, Trash, TrendDown, TrendUp,
   type Icon,
 } from 'iconsax-reactjs'
 
@@ -54,6 +54,7 @@ const ICONS = {
   sms: MessageText,
   sparkle: MagicStar,
   stats: Chart,
+  team: Profile2User,
   tick: TickCircle,
   trash: Trash,
   'trend-down': TrendDown,
