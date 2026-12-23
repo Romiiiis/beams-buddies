@@ -38,6 +38,8 @@ export type Visit = {
   end_at: string
   status: VisitStatus
   notes: string | null
+  /** What the person on site should collect from the customer, if anything */
+  amount_to_collect?: number | null
   /** Set when the visit belongs to a repeating run */
   series_id?: string | null
   /** Which of the customer's properties the visit is at; empty means their main address */

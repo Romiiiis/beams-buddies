@@ -78,7 +78,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
       const { data: userData } = await getUserRow(userId)
 
-      if (!userData) { setLoading(false); return }
+      if (!userData) {
+        // A staff login has its own screens
+        const { data: staffAccount } = await supabase.rpc('is_staff_account')
+        if (staffAccount === true) return router.replace('/staff')
+        setLoading(false); return
+      }
 
       const { data: bizData } = await supabase
         .from('businesses')

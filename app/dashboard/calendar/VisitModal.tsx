@@ -36,6 +36,8 @@ import { NO_REPEAT, RepeatFields, ruleFromState, stateFromRule, type RepeatState
 import { FindTime } from './FindTime'
 import { VisitChecklists } from './VisitChecklists'
 import { VisitPhotos } from './VisitPhotos'
+import { VisitTeam } from './VisitTeam'
+import { parseAmount } from '@/lib/expenses'
 import { usePhotos } from './usePhotos'
 import { removeFilesForVisits } from '@/lib/photo-client'
 
@@ -91,6 +93,7 @@ export function VisitModal({ businessId, visit, defaults, prefill, customers, jo
   const [duration, setDuration] = useState(initialDuration)
   const [status, setStatus] = useState<VisitStatus>(visit?.status || 'scheduled')
   const [notes, setNotes] = useState(visit?.notes || prefill?.notes || '')
+  const [amount, setAmount] = useState(visit?.amount_to_collect != null ? String(visit.amount_to_collect) : '')
   const [notify, setNotify] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -280,7 +283,15 @@ export function VisitModal({ businessId, visit, defaults, prefill, customers, jo
       return
     }
     const resolvedTitle = title.trim() || kindLabelOf(kind)
+    const collect = amount.trim() === '' ? null : parseAmount(amount)
+    if (amount.trim() !== '' && (collect === null || collect > 1000000)) {
+      setSaving(false)
+      setError('The amount to collect should be a figure like 250 (or leave it empty).')
+      return
+    }
+
     const payload = {
+      amount_to_collect: collect,
       job_id: jobId || null,
       site_id: siteId || null,
       customer_id: customerId || null,
@@ -743,6 +754,13 @@ export function VisitModal({ businessId, visit, defaults, prefill, customers, jo
             <label style={LABEL}>Notes for the technician</label>
             <textarea style={FIELD_TEXTAREA} value={notes} onChange={e => setNotes(e.target.value)} placeholder="Gate code, parking, what to bring..." />
           </div>
+
+          <div>
+            <label style={LABEL}>Amount to collect (optional)</label>
+            <input style={FIELD} inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} placeholder="e.g. 250" />
+          </div>
+
+          {visit && <VisitTeam businessId={businessId} visitId={visit.id} staff={staff} assignedId={staffId} />}
 
           {visit && (customerEmail || lastReminder) && (
             <div style={{ border: '1px solid #E8EDF2', borderRadius: 12, padding: '12px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>

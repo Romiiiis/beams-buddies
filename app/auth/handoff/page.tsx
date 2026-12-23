@@ -69,6 +69,7 @@ function Handoff() {
       let { data: row } = await supabase.from('users').select('business_id').eq('id', session.user.id).maybeSingle()
       if (!row) {
         const { error: setupError } = await supabase.rpc('bootstrap_my_business')
+        if (setupError?.message.includes('staff_account')) { router.replace('/staff'); return }
         if (setupError) { setError(`Account setup failed: ${setupError.message}`); return }
         row = (await supabase.from('users').select('business_id').eq('id', session.user.id).maybeSingle()).data
       }

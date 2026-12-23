@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase'
 import { BTN, BTN_SM, FIELD, LABEL, LINE, Modal, RED, TEAL_DARK, TEXT, TEXT2, TEXT3, FormError } from '@/components/forms'
 import { STAFF_COLOURS, type StaffMember, type TimeOff, WEEKDAY_SHORT, WEEK_ORDER, fmtDay, workSummary } from '@/lib/schedule'
 import { parseAmount } from '@/lib/expenses'
+import { StaffLogin } from './StaffLogin'
 import { toYMD } from '@/lib/service'
 
 type Props = {
@@ -237,6 +238,8 @@ export function TeamModal({ businessId, staff, onClose, onChanged }: Props) {
               On the team (untick if they have left; their past visits stay)
             </label>
           )}
+
+          {editing && <StaffLogin key={editing.id} staffId={editing.id} name={editing.name} email={editing.email || ''} />}
 
           {editing && (
             <div style={{ border: `1px solid ${LINE}`, borderRadius: 12, padding: 14, background: '#F8FAFC' }}>
