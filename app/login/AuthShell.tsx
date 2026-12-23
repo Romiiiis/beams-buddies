@@ -2,7 +2,6 @@
 
 import React, { useState } from 'react'
 import { JobulsLogo } from '@/components/JobulsLogo'
-import { wordmarkFont } from '../fonts'
 
 // Shared look for the sign-in and password pages (chosen design: option 10, Geist font):
 // centred form, Jobuls logo, rounded fields with icons, dark navy button. No glow.
@@ -33,7 +32,7 @@ const css = `
   .auth-col { width: 100%; max-width: 380px; flex: 1; display: flex; flex-direction: column; }
   .auth-main { flex: 1; display: flex; flex-direction: column; justify-content: center; }
   .auth-brand { display: flex; align-items: center; justify-content: center; margin-bottom: 24px; }
-  .auth-wordmark { font-size: 48px; line-height: 1.15; letter-spacing: -0.025em; color: #000000; }
+  .auth-brand-large img { height: 80px; width: auto; }
   .auth-mascot { display: block; width: 168px; height: auto; margin: 4px auto 22px; }
   @media (min-width: 768px) {
     .auth-mascot { width: clamp(180px, 28vh, 260px); margin-top: 8px; }
@@ -155,9 +154,8 @@ export function AuthShell({ title, subtitle, children, footer, mascot }: { title
       <style>{css}</style>
       <div className="auth-col">
         <div className="auth-main">
-          {/* With the 3D helmet showing, the name is set in plain letters: the small hat inside the logo would repeat it */}
-          <div className="auth-brand" style={mascot ? { marginBottom: 8 } : undefined}>
-            {mascot ? <span className={`auth-wordmark ${wordmarkFont.className}`}>jobuls</span> : <JobulsLogo height={56} />}
+          <div className={mascot ? 'auth-brand auth-brand-large' : 'auth-brand'} style={mascot ? { marginBottom: 14 } : undefined}>
+            <JobulsLogo height={mascot ? 80 : 56} />
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {mascot && <img className="auth-mascot" src="/brand/jobuls-helmet-3d-full.webp" alt="" width={680} height={607} />}
