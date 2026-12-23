@@ -143,7 +143,7 @@ export function AuthField({
   )
 }
 
-export function AuthShell({ title, subtitle, children, footer }: { title: string; subtitle: string; children: React.ReactNode; footer?: React.ReactNode }) {
+export function AuthShell({ title, subtitle, children, footer, mascot }: { title: string; subtitle: string; children: React.ReactNode; footer?: React.ReactNode; mascot?: boolean }) {
   return (
     <div className="auth-page">
       <style>{css}</style>
@@ -152,6 +152,8 @@ export function AuthShell({ title, subtitle, children, footer }: { title: string
           <div className="auth-brand">
             <JobulsLogo height={56} />
           </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {mascot && <img src="/brand/jobuls-helmet-3d.webp" alt="" width={150} height={134} style={{ display: 'block', margin: '0 auto 22px' }} />}
           <h1 className="auth-title">{title}</h1>
           <p className="auth-sub">{subtitle}</p>
           {children}

@@ -124,7 +124,7 @@ export default function LoginPage() {
   }
 
   return (
-    <AuthShell title="Welcome Back" subtitle="Log in with your email to manage your customers, jobs and service reminders.">
+    <AuthShell mascot title="Welcome Back" subtitle="Log in with your email to manage your customers, jobs and service reminders.">
       <form className="auth-form" onSubmit={handleLogin}>
         <AuthField icon={<MailIcon />} type="email" value={email} onChange={setEmail} placeholder="Email Address" autoComplete="email" label="Email address" />
         <AuthField icon={<LockIcon />} type="password" value={password} onChange={setPassword} placeholder="Password" autoComplete="current-password" label="Password" />
