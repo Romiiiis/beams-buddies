@@ -9,7 +9,7 @@ import { useTour } from '@/components/Tour'
 
 const FONT = 'var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
 
-const SITE = (process.env.NEXT_PUBLIC_MARKETING_URL || 'https://jobrae-preview-live.vercel.app').replace(/\/$/, '')
+const SITE = (process.env.NEXT_PUBLIC_MARKETING_URL || 'https://www.jobuls.com.au').replace(/\/$/, '')
 
 // Same plans and starting prices as the pricing page on the website (price is per month for one user, GST included)
 const PLANS: { name: string; from: number; who: string; points: string[]; featured?: boolean }[] = [

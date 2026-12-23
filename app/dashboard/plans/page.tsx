@@ -12,7 +12,7 @@ import { BTN, FONT, LABEL, LINE, TEAL, TEAL_DARK, TEXT, TEXT2, TEXT3, WHITE, use
 // The pricing page from the website, inside the CRM: every plan with everything it includes, then the full comparison.
 // Prices and wording match the website's pricing page.
 
-const SITE = (process.env.NEXT_PUBLIC_MARKETING_URL || 'https://jobrae-preview-live.vercel.app').replace(/\/$/, '')
+const SITE = (process.env.NEXT_PUBLIC_MARKETING_URL || 'https://www.jobuls.com.au').replace(/\/$/, '')
 const BG = '#FAFAFA'
 
 const PLANS = PLAN_INFO

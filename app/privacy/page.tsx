@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: 'Privacy Policy - Jobuls' }
 
 export default function Privacy() {
   return <LegalPage title="Privacy Policy" updated="22 December 2026" sections={[
-    { title: "Who we are", text: ["Jobuls is operated by Beams Marketing. This policy covers this website and the Jobuls app, and is written to follow the Australian Privacy Principles."] },
+    { title: "Who we are", text: ["Jobuls is operated by Beams Marketing (ABN 28 841 738 429). This policy covers this website and the Jobuls app, and is written to follow the Australian Privacy Principles."] },
     { title: "What we collect", text: ["From you: your name, email, mobile, password, business name, trade, ABN, address, website and team size, and anything you send us through a form or email. From your use of the app: the records you enter about your customers, such as contact details, addresses, jobs, quotes, invoices, visits, photos and signatures. Payment card details go straight to Stripe; we do not store them."] },
     { title: "Why we use it", text: ["To provide your account and the service, send the quotes, invoices, reminders and messages you ask for, take payment, give support, keep the service secure and meet legal obligations. We send you marketing only if you agree, and every marketing email lets you unsubscribe. We do not sell personal information."] },
     { title: "Your customers' information", text: ["When you store details about your own customers, you decide why they are collected and we handle them for you. If one of your customers asks us about their information, we will pass the request to you."] },
