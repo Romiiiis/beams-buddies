@@ -1,19 +1,33 @@
 'use client'
 
-import React, { Suspense, useEffect, useState } from 'react'
+import React, { Suspense, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { useBusinessData } from '@/lib/business-context'
 import { ADDONS, CUSTOM_SIZE, PLAN_INFO, SIZES, addonMonthly, isPlanId, planMonthly, planWas, type AddonId, type PlanId } from '@/lib/plan-pricing'
 import { Select } from '@/components/Select'
-import { BTN, FONT, LABEL, LINE, RED, TEAL, TEAL_DARK, TEXT, TEXT2, TEXT3, WHITE, useIsPhone } from '@/components/forms'
+import { BTN, ConfirmDialog, FONT, LABEL, LINE, RED, TEAL, TEAL_DARK, TEXT, TEXT2, TEXT3, WHITE, useIsPhone } from '@/components/forms'
 
 // Checkout for a plan chosen on the Plans page: change the plan, team size or billing, add extras, then pay with Stripe.
 // When Stripe sends the customer back, the payment is confirmed and the plan switches on straight away.
+// A business that is already paying changes its subscription here instead: it is credited for the time it has not
+// used and charged the difference to the card on file.
 
 const BG = '#FAFAFA'
 const money = (n: number) => `$${n.toLocaleString('en-AU', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`
+
+type Quote =
+  | { mode: 'new' }
+  | { mode: 'change'; same: boolean; current: { addons: AddonId[] }; cancelling: boolean; due?: number; credit?: number; renewAmount?: number; renewsAt?: string | null; newPeriod?: boolean; prorationDate?: number }
+
+const day = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' }) : '')
+
+async function changeCall(body: Record<string, unknown>) {
+  const { data: { session } } = await supabase.auth.getSession()
+  const res = await fetch('/api/billing/change', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token || ''}` }, body: JSON.stringify(body) })
+  return { status: res.status, ok: res.ok, out: await res.json().catch(() => ({})) }
+}
 
 const Tick = ({ size = 16 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={TEAL} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}><circle cx="12" cy="12" r="9.5" strokeWidth={1.8} /><path d="m8 12.5 2.6 2.6 5-5.6" /></svg>
@@ -38,6 +52,32 @@ function Checkout() {
   const [ready, setReady] = useState(false)
   const [result, setResult] = useState<'checking' | 'paid' | 'waiting' | 'failed' | null>(null)
   useEffect(() => setReady(true), [])
+  const [quote, setQuote] = useState<Quote | null>(null)
+  const [quoteTry, setQuoteTry] = useState(0)
+  const [confirming, setConfirming] = useState(false)
+  const [changed, setChanged] = useState(false)
+  const seeded = useRef(false)
+
+  // Already paying? Ask what this choice would cost before anything is charged
+  useEffect(() => {
+    if (paidSession || !valid || changed) return
+    let cancelled = false
+    setQuote(null); setErr('')
+    ;(async () => {
+      const r = await changeCall({ action: 'preview', plan, size, billing: annual ? 'annual' : 'monthly', addons }).catch(() => null)
+      if (cancelled) return
+      // Card payments not switched on: checkout says so itself when pressed
+      if (r?.status === 503) return setQuote({ mode: 'new' })
+      if (!r?.ok) return setErr(r?.out?.message || 'We could not work out the price. Please try again.')
+      // Start with the add-ons they already pay for, so changing plan never drops one by accident
+      if (r.out.mode === 'change' && !seeded.current) {
+        seeded.current = true
+        if (r.out.current.addons.length) return setAddons(r.out.current.addons)
+      }
+      setQuote(r.out)
+    })()
+    return () => { cancelled = true }
+  }, [paidSession, valid, changed, plan, size, annual, addons, quoteTry])
 
   // Back from Stripe: confirm the payment and switch the plan on
   useEffect(() => {
@@ -69,14 +109,18 @@ function Checkout() {
     </div>
   )
 
-  if (paidSession) {
+  if (paidSession || changed) {
     const box: React.CSSProperties = { background: WHITE, border: `1px solid ${LINE}`, borderRadius: 16, padding: isPhone ? 20 : 28, display: 'grid', gap: 16, maxWidth: 560 }
     return (
       <div style={{ fontFamily: FONT, background: BG, minHeight: '100vh', flex: 1, minWidth: 0 }}>
-        {header('Payment', false)}
+        {header(changed ? 'Plan' : 'Payment', false)}
         <div style={{ padding: isPhone ? 12 : '20px 24px' }}>
           <div style={box} role="status">
-            {result === 'checking' || result === null ? <div style={{ fontSize: 17, fontWeight: 800, color: TEXT }}>Confirming your payment...</div> : null}
+            {changed && (<>
+              <div style={{ fontSize: 22, fontWeight: 900, color: TEXT, letterSpacing: '-0.03em' }}>Your plan has changed</div>
+              <button type="button" onClick={() => router.push('/dashboard')} style={{ ...BTN.primary, minWidth: 190 }}>Go to your dashboard</button>
+            </>)}
+            {!changed && (result === 'checking' || result === null) ? <div style={{ fontSize: 17, fontWeight: 800, color: TEXT }}>Confirming your payment...</div> : null}
             {result === 'paid' && (<>
               <div style={{ fontSize: 22, fontWeight: 900, color: TEXT, letterSpacing: '-0.03em' }}>Your plan is on</div>
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
@@ -109,7 +153,6 @@ function Checkout() {
   const chosen = offered.filter(a => !a.soon && addons.includes(a.id))
   const monthlyTotal = planPrice + chosen.reduce((t, a) => t + addonMonthly(a.id, plan, annual), 0)
   const dueNow = annual ? monthlyTotal * 12 : monthlyTotal
-  const gst = Math.round((dueNow / 11) * 100) / 100
   const toggle = (id: AddonId) => setAddons(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]))
 
   async function pay() {
@@ -122,6 +165,25 @@ function Checkout() {
       window.location.href = out.url
     } catch { setErr('Checkout could not start. Please try again.'); setBusy(false) }
   }
+
+  async function changePlan() {
+    if (quote?.mode !== 'change') return
+    setBusy(true); setErr('')
+    const r = await changeCall({ action: 'apply', plan, size, billing: annual ? 'annual' : 'monthly', addons, prorationDate: quote.prorationDate }).catch(() => null)
+    setBusy(false); setConfirming(false)
+    if (!r?.ok) return setErr(r?.out?.message || 'That did not work. Please try again.')
+    await refresh(); setChanged(true)
+  }
+
+  const change = quote?.mode === 'change' ? quote : null
+  const owing = change?.due ?? 0
+  const credit = change?.credit ?? 0
+  const every = annual ? 'year' : 'month'
+  const action = !quote ? (err ? 'Try again' : 'Working out the price...')
+    : change ? (change.same ? 'This is your current plan' : owing > 0 ? `Change plan · ${money(owing)}` : 'Change plan')
+    : busy ? 'Opening checkout...' : `Pay now · ${money(dueNow)}`
+  const off = busy || (!quote && !err) || !!change?.same
+  const press = () => { if (!quote) return setQuoteTry(n => n + 1); if (change) return setConfirming(true); pay() }
 
   const card: React.CSSProperties = { background: WHITE, border: `1px solid ${LINE}`, borderRadius: 16 }
   const seg = (active: boolean): React.CSSProperties => ({ flex: 1, height: 38, border: 'none', borderRadius: 10, background: active ? WHITE : 'transparent', color: active ? TEXT : TEXT3, fontFamily: FONT, fontSize: 13.5, fontWeight: 800, cursor: 'pointer' })
@@ -208,16 +270,28 @@ function Checkout() {
             {chosen.map(a => <div key={a.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}><span>{a.name}</span><span>{money(addonMonthly(a.id, plan, annual))}/mo</span></div>)}
             {annual && <div style={{ display: 'flex', justifyContent: 'space-between', color: TEAL_DARK, fontWeight: 700 }}><span>Billed for 12 months</span><span>× 12</span></div>}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', borderTop: `1px solid ${LINE}`, paddingTop: 12, marginTop: 2 }}>
-              <span style={{ fontSize: 15, fontWeight: 800, color: TEXT }}>Total today</span>
-              <span style={{ fontSize: 26, fontWeight: 900, color: TEXT, letterSpacing: '-0.03em' }}>{money(dueNow)}</span>
+              <span style={{ fontSize: 15, fontWeight: 800, color: TEXT }}>{change && !change.same ? 'To pay today' : change ? `Each ${every}` : 'Total today'}</span>
+              <span style={{ fontSize: 26, fontWeight: 900, color: TEXT, letterSpacing: '-0.03em' }}>{!quote ? '...' : money(change && !change.same ? owing : dueNow)}</span>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, color: TEXT3 }}><span>Includes GST of {money(gst)}</span><span>AUD</span></div>
+            {change && !change.same && (
+              <div style={{ fontSize: 12.5, color: TEXT3, lineHeight: 1.55 }}>
+                The unused time on your current plan has been taken off.
+                {credit > 0 ? ` You have ${money(credit)} left over as credit for your next bills.` : ''}
+                {' '}Then {money(change.renewAmount ?? dueNow)} each {every}{change.newPeriod ? ', starting a new billing period today' : change.renewsAt ? ` from ${day(change.renewsAt)}` : ''}.
+              </div>
+            )}
+            <div style={{ display: 'flex', justifyContent: 'flex-end', fontSize: 12.5, color: TEXT3 }}><span>AUD</span></div>
           </div>
           {err && <div role="alert" style={{ fontSize: 13.5, fontWeight: 600, color: RED }}>{err}</div>}
-          <button type="button" onClick={pay} disabled={busy} style={{ ...BTN.primary, width: '100%', height: 50, fontSize: 16, ...(busy ? { opacity: 0.6, cursor: 'default' } : {}) }}>{busy ? 'Opening checkout...' : `Pay now · ${money(dueNow)}`}</button>
-          <div style={{ fontSize: 12, color: TEXT3, lineHeight: 1.55, textAlign: 'center' }}>You will be taken to a secure payment page on Stripe to finish. Your card details are never entered or stored in Jobuls.</div>
+          <button type="button" onClick={press} disabled={off} style={{ ...BTN.primary, width: '100%', height: 50, fontSize: 16, ...(off ? { opacity: 0.6, cursor: 'default' } : {}) }}>{action}</button>
+          <div style={{ fontSize: 12, color: TEXT3, lineHeight: 1.55, textAlign: 'center' }}>{change ? 'Anything owing is taken from the card you already pay with.' : 'You will be taken to a secure payment page on Stripe to finish. Your card details are never entered or stored in Jobuls.'}</div>
         </aside>
       </div>
+      {confirming && change && (
+        <ConfirmDialog title="Change your plan?" tone="primary" busy={busy} busyLabel="Changing..." confirmLabel={owing > 0 ? `Pay ${money(owing)}` : 'Change plan'}
+          message={`${owing > 0 ? `${money(owing)} will be charged to your card now.` : 'Nothing is charged today.'}${credit > 0 ? ` ${money(credit)} credit goes toward your next bills.` : ''} After that it is ${money(change.renewAmount ?? dueNow)} each ${every}.${change.cancelling ? ' This also takes back your cancellation, so the plan will renew.' : ''}`}
+          onConfirm={changePlan} onCancel={() => setConfirming(false)} />
+      )}
     </div>
   )
 }

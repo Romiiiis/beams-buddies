@@ -62,6 +62,12 @@ export async function POST(request: Request) {
   // The line items above are already flat keys, so send them straight to Stripe
   const db = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } })
   const known = await billingRow(db, userRow.business_id)
+  // A business already paying has its subscription changed instead, so it is never charged for two
+  if (known?.stripe_subscription_id) {
+    const sub = await stripeApi<any>('GET', `/subscriptions/${known.stripe_subscription_id}`)
+    if (sub.ok && ['active', 'trialing'].includes(sub.data.status)) return json({ error: 'has_subscription', message: 'You already have a subscription. Refresh this page to change it.' }, 409)
+    if (!sub.ok && sub.status !== 404) return json({ error: 'stripe', message: 'Checkout could not start. Please try again.' }, 502)
+  }
   if (known?.stripe_customer_id) params.customer = known.stripe_customer_id
   const res = await stripeApi<any>('POST', '/checkout/sessions', params)
   if (!res.ok || !res.data?.url) return json({ error: 'stripe', message: res.data?.error?.message || 'Checkout could not start. Please try again.' }, 502)

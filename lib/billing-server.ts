@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { stripeApi, stripeConfigured } from '@/lib/stripe'
-import { SIZES, isAddonId, isPlanId } from '@/lib/plan-pricing'
+import { SIZES, isAddonId, isPlanId, type PlanId } from '@/lib/plan-pricing'
 
 // Keeps a business's plan in step with what Stripe says. Stripe is always asked directly, so nothing sent by a
 // browser or an incoming webhook is trusted. Used by the return from checkout, the app opening, the daily job
@@ -26,6 +26,32 @@ export async function billingRow(db: SupabaseClient, businessId: string): Promis
 
 const idOf = (v: any): string => (typeof v === 'string' ? v : v?.id || '')
 
+/** What a business is buying. */
+export type Choice = { plan: PlanId; size: number; billing: 'annual' | 'monthly'; addons: string[] }
+
+/** Put a paid-for choice onto the business: its plan, team size, billing and add-ons. */
+export async function applyPlan(db: SupabaseClient, businessId: string, { plan, size, billing, addons }: Choice): Promise<boolean> {
+  const { error } = await db.from('businesses').update({ plan, team_band: SIZES[size].band, billing_interval: billing, plan_status: 'active', trial_ends_at: null }).eq('id', businessId)
+  if (error) return false
+  const { data: have } = await db.from('business_addons').select('id, addon, source').eq('business_id', businessId).eq('status', 'active')
+  for (const addon of addons) {
+    if (!(have || []).some(h => h.addon === addon)) await db.from('business_addons').insert({ business_id: businessId, addon, status: 'active', source: 'stripe', note: 'Paid by card (Stripe)' })
+  }
+  const dropped = (have || []).filter(h => h.source === 'stripe' && !addons.includes(h.addon)).map(h => h.id)
+  if (dropped.length) await db.from('business_addons').update({ status: 'cancelled' }).in('id', dropped)
+  return true
+}
+
+// A plan change that has been charged but not yet saved here is noted on the Stripe subscription, so it is never lost.
+export const packChoice = (c: Choice) => [c.plan, c.size, c.billing, c.addons.join(',')].join('|')
+
+export function unpackChoice(text: unknown): Choice | null {
+  const [plan, size, billing, addons] = String(text || '').split('|')
+  const list = (addons || '').split(',').filter(Boolean)
+  if (!isPlanId(plan) || !SIZES[Number(size)] || !list.every(isAddonId)) return null
+  return { plan, size: Number(size), billing: billing === 'annual' ? 'annual' : 'monthly', addons: list }
+}
+
 /** Switch on the plan a finished checkout paid for. Safe to run any number of times. */
 export async function activateSession(db: SupabaseClient, businessId: string, session: any): Promise<'on' | 'unpaid' | 'bad' | 'failed'> {
   if (session?.metadata?.business_id !== businessId) return 'bad'
@@ -50,18 +76,11 @@ export async function activateSession(db: SupabaseClient, businessId: string, se
   if (!['active', 'trialing'].includes(sub.data.status)) return 'unpaid'
 
   const billing = session.metadata?.billing === 'annual' ? 'annual' : 'monthly'
-  const { error } = await db.from('businesses').update({ plan, team_band: SIZES[size].band, billing_interval: billing, plan_status: 'active', trial_ends_at: null }).eq('id', businessId)
-  if (error) return 'failed'
-
-  const { data: have } = await db.from('business_addons').select('id, addon, source').eq('business_id', businessId).eq('status', 'active')
-  for (const addon of addons) {
-    if (!(have || []).some(h => h.addon === addon)) await db.from('business_addons').insert({ business_id: businessId, addon, status: 'active', source: 'stripe', note: 'Paid by card (Stripe)' })
-  }
-  const dropped = (have || []).filter(h => h.source === 'stripe' && !addons.includes(h.addon)).map(h => h.id)
-  if (dropped.length) await db.from('business_addons').update({ status: 'cancelled' }).in('id', dropped)
+  if (!(await applyPlan(db, businessId, { plan, size, billing, addons }))) return 'failed'
 
   await db.from('business_billing').upsert({ ...done, stripe_subscription_id: subscription, stripe_customer_id: idOf(session.customer) || row?.stripe_customer_id || null, past_due_since: null, checked_at: new Date().toISOString() })
-  // Changing plan starts a new subscription, so stop the old one or they would be charged for both
+  // A new subscription replaces one that had stopped or could not be paid; end the old one so it is never charged too.
+  // (A healthy subscription is changed in place by /api/billing/change, so the customer keeps their unused time.)
   if (previous) await stripeApi('DELETE', `/subscriptions/${previous}`).catch(() => null)
   return 'on'
 }
@@ -87,6 +106,11 @@ export async function syncBilling(db: SupabaseClient, businessId: string, force 
 
   const r = await stripeApi<any>('GET', `/subscriptions/${row.stripe_subscription_id}?expand[]=latest_invoice`)
   if (!r.ok) return out
+  const owed = unpackChoice(r.data.metadata?.apply)
+  if (owed && (await applyPlan(db, businessId, owed))) {
+    await stripeApi('POST', `/subscriptions/${row.stripe_subscription_id}`, { 'metadata[apply]': '' })
+    out.changed = true
+  }
   const status = String(r.data.status)
   const now = new Date().toISOString()
   let planStatus: 'active' | 'past_due' | 'cancelled'
