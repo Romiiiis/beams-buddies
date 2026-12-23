@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { compressPhoto } from '@/lib/photo-client'
 import { VISIT_STATUS, type VisitStatus } from '@/lib/schedule'
+import { AppIcon, type AppIconName } from '@/components/AppIcon'
 import { JobulsLogo } from '@/components/JobulsLogo'
 import { BTN, FIELD, FONT, LINE, RED, TEXT, TEXT2, TEXT3, WHITE } from '@/components/forms'
 
@@ -152,7 +153,23 @@ function JobView({ id, me, day, time, onBack, onChanged }: { id: string; me: Me;
     setBusy('')
     return !err
   }
-  const move = async (status: VisitStatus) => { if (await call('status', 'staff_set_status', { p_visit: id, p_status: status })) onChanged() }
+  const [told, setTold] = useState('')
+  async function move(status: VisitStatus) {
+    if (status !== 'on_the_way') {
+      if (await call('status', 'staff_set_status', { p_visit: id, p_status: status })) onChanged()
+      return
+    }
+    setBusy('status'); setError(''); setTold('')
+    const res = await fetch('/api/staff/on-the-way', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(await bearer()) }, body: JSON.stringify({ visitId: id }) }).catch(() => null)
+    const out = await res?.json().catch(() => null)
+    if (!res?.ok) setError(out?.message || 'That did not save. Please try again.')
+    else {
+      setTold(out.told ? 'The office has been told you are on the way.' : 'Marked as on the way. The office could not be messaged, so give them a call.')
+      onChanged()
+    }
+    await load()
+    setBusy('')
+  }
   async function send(e: React.FormEvent) {
     e.preventDefault()
     if (note.trim() && (await call('note', 'staff_comment', { p_visit: id, p_body: note.trim() }))) setNote('')
@@ -180,22 +197,47 @@ function JobView({ id, me, day, time, onBack, onChanged }: { id: string; me: Me;
   const next: [VisitStatus, string][] = job.status === 'scheduled' ? [['on_the_way', 'I am on the way'], ['in_progress', 'Start job']]
     : job.status === 'on_the_way' ? [['in_progress', 'Start job']]
     : job.status === 'in_progress' ? [['completed', 'Mark as completed']] : []
-  const link: React.CSSProperties = { ...BTN.secondary, textDecoration: 'none', justifyContent: 'center', display: 'inline-flex', alignItems: 'center' }
+  const dial = (n: string) => `tel:${n.replace(/[^+\d]/g, '')}`
+  const actions: { label: string; icon: AppIconName; href: string; blank?: boolean }[] = [
+    ...(job.address ? [{ label: 'Directions', icon: 'location' as const, href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(job.address)}`, blank: true }] : []),
+    ...(job.phone ? [{ label: 'Call customer', icon: 'call' as const, href: dial(job.phone) }] : []),
+    ...(me.business_phone ? [{ label: 'Call office', icon: 'call' as const, href: dial(me.business_phone) }] : []),
+  ]
+  const facts = [
+    ['When', `${day(job.start_at)}, ${time(job.start_at)} to ${time(job.end_at)}`],
+    ['Customer', job.customer],
+    ['Phone', job.phone],
+    ['Address', job.address],
+    ['Equipment', job.equipment],
+    ['Team', job.team.length > 1 ? job.team.join(', ') : ''],
+  ].filter(f => f[1]) as [string, string][]
 
   return (
     <>
       {back}
-      <div style={{ ...card, display: 'grid', gap: 10 }}>
-        <div style={{ fontSize: 13, fontWeight: 800, color: TEXT3 }}>{VISIT_STATUS[job.status].label}</div>
-        <h1 style={{ fontSize: 21, fontWeight: 900, color: TEXT, margin: 0, letterSpacing: '-0.03em' }}>{job.title}</h1>
-        <div style={{ fontSize: 15, color: TEXT }}>{day(job.start_at)}<br />{time(job.start_at)} to {time(job.end_at)}</div>
-        {job.customer && <div style={{ fontSize: 15, color: TEXT }}>{job.customer}{job.phone ? ` · ${job.phone}` : ''}</div>}
-        {job.address && <div style={{ fontSize: 15, color: TEXT }}>{job.address}</div>}
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          {job.address && <a style={link} href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(job.address)}`} target="_blank" rel="noreferrer">Directions</a>}
-          {job.phone && <a style={link} href={`tel:${job.phone.replace(/[^+\d]/g, '')}`}>Call customer</a>}
-          {me.business_phone && <a style={link} href={`tel:${me.business_phone.replace(/[^+\d]/g, '')}`}>Call the office</a>}
+      <div style={{ ...card, padding: 0, overflow: 'hidden' }}>
+        <div style={{ padding: 16 }}>
+          <span style={{ display: 'inline-block', fontSize: 12, fontWeight: 800, color: '#1F857C', background: '#E8F7F5', borderRadius: 999, padding: '4px 10px' }}>{VISIT_STATUS[job.status].label}</span>
+          <h1 style={{ fontSize: 22, fontWeight: 900, color: TEXT, margin: '10px 0 0', letterSpacing: '-0.03em' }}>{job.title}</h1>
+          <dl style={{ margin: '12px 0 0' }}>
+            {facts.map(([label, value]) => (
+              <div key={label} style={{ display: 'grid', gridTemplateColumns: '92px 1fr', gap: 10, padding: '9px 0', borderTop: `1px solid ${LINE}` }}>
+                <dt style={{ fontSize: 13, fontWeight: 700, color: TEXT3 }}>{label}</dt>
+                <dd style={{ margin: 0, fontSize: 15, color: TEXT, overflowWrap: 'anywhere' }}>{value}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
+        {actions.length > 0 && (
+          <div style={{ display: 'grid', gridTemplateColumns: `repeat(${actions.length}, 1fr)`, borderTop: `1px solid ${LINE}` }}>
+            {actions.map((a, i) => (
+              <a key={a.label} href={a.href} {...(a.blank ? { target: '_blank', rel: 'noreferrer' } : {})} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: '14px 6px', textDecoration: 'none', color: TEXT, fontSize: 13, fontWeight: 700, borderLeft: i ? `1px solid ${LINE}` : 'none', textAlign: 'center' }}>
+                <span style={{ color: '#1F857C', display: 'inline-flex' }}><AppIcon name={a.icon} size={22} /></span>
+                {a.label}
+              </a>
+            ))}
+          </div>
+        )}
       </div>
 
       {job.amount != null && (
@@ -208,8 +250,6 @@ function JobView({ id, me, day, time, onBack, onChanged }: { id: string; me: Me;
       <div style={card}>
         <h2 style={heading}>What needs doing</h2>
         <div style={{ fontSize: 15, color: job.notes ? TEXT : TEXT3, whiteSpace: 'pre-wrap', lineHeight: 1.55 }}>{job.notes || 'No notes for this job.'}</div>
-        {job.equipment && <div style={{ fontSize: 14, color: TEXT2, marginTop: 10 }}>Equipment: {job.equipment}</div>}
-        {job.team.length > 1 && <div style={{ fontSize: 14, color: TEXT2, marginTop: 6 }}>On this job: {job.team.join(', ')}</div>}
       </div>
 
       {job.checklists.map(list => (
@@ -228,6 +268,8 @@ function JobView({ id, me, day, time, onBack, onChanged }: { id: string; me: Me;
           ))}
         </div>
       ))}
+
+      <Report id={id} toCollect={job.amount} />
 
       <div style={card}>
         <h2 style={heading}>Photos</h2>
@@ -257,10 +299,60 @@ function JobView({ id, me, day, time, onBack, onChanged }: { id: string; me: Me;
       </div>
 
       {error && <div role="alert" style={{ color: RED, fontWeight: 700 }}>{error}</div>}
+      {told && <div role="status" style={{ ...card, fontSize: 14, fontWeight: 700, color: TEXT }}>{told}</div>}
       {next.map(([status, label], i) => (
         <button key={status} type="button" disabled={busy === 'status'} onClick={() => move(status)} style={{ ...(i === next.length - 1 ? BTN.primary : BTN.secondary), ...wide }}>{label}</button>
       ))}
     </>
+  )
+}
+
+// What happened on site. The business sees it on the visit.
+function Report({ id, toCollect }: { id: string; toCollect: number | null }) {
+  const [form, setForm] = useState<{ work: string; parts: string; collected: string; paidBy: string } | null>(null)
+  const [state, setState] = useState<'' | 'saving' | 'saved'>('')
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    supabase.rpc('staff_report', { p_visit: id }).then(({ data, error: err }) => {
+      if (err) return setError('Could not load the job report.')
+      setForm({ work: data?.work_done || '', parts: data?.parts_used || '', collected: data?.collected != null ? String(data.collected) : '', paidBy: data?.paid_by || '' })
+    })
+  }, [id])
+
+  if (!form) return error ? <div style={{ color: RED }}>{error}</div> : null
+  const set = (patch: Partial<typeof form>) => { setForm({ ...form, ...patch }); setState('') }
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault()
+    const raw = form!.collected.replace(/[$,\s]/g, '')
+    const collected = raw === '' ? null : Number(raw)
+    if (collected !== null && !(collected >= 0 && collected <= 1000000)) return setError('Enter the amount as a number, like 250.')
+    setError(''); setState('saving')
+    const { error: err } = await supabase.rpc('staff_save_report', { p_visit: id, p_work: form!.work, p_parts: form!.parts, p_collected: collected, p_paid_by: form!.paidBy })
+    if (err) { setState(''); return setError('That did not save. Please try again.') }
+    setState('saved')
+  }
+
+  const label: React.CSSProperties = { display: 'block', fontSize: 13, fontWeight: 700, color: TEXT2, marginBottom: 6 }
+  const area: React.CSSProperties = { ...FIELD, width: '100%', height: 'auto', padding: 12, fontSize: 16, resize: 'vertical', fontFamily: FONT, boxSizing: 'border-box' }
+  return (
+    <form onSubmit={save} style={{ ...card, display: 'grid', gap: 14 }}>
+      <h2 style={{ ...heading, margin: 0 }}>Job report</h2>
+      <label><span style={label}>Work done</span><textarea rows={3} maxLength={4000} value={form.work} onChange={e => set({ work: e.target.value })} placeholder="What did you do?" style={area} /></label>
+      <label><span style={label}>Parts and materials used</span><textarea rows={2} maxLength={2000} value={form.parts} onChange={e => set({ parts: e.target.value })} placeholder="e.g. 1 x capacitor" style={area} /></label>
+      <label><span style={label}>Amount collected{toCollect != null ? ` (to collect: ${money(toCollect)})` : ''}</span><input inputMode="decimal" value={form.collected} onChange={e => set({ collected: e.target.value })} placeholder="0.00" style={{ ...FIELD, width: '100%', fontSize: 16, boxSizing: 'border-box' }} /></label>
+      <div>
+        <span style={label}>How they paid</span>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+          {[['cash', 'Cash'], ['card', 'Card'], ['bank', 'Bank transfer'], ['not_paid', 'Not paid']].map(([value, text]) => (
+            <button key={value} type="button" aria-pressed={form.paidBy === value} onClick={() => set({ paidBy: form.paidBy === value ? '' : value })} style={{ ...BTN.secondary, justifyContent: 'center', ...(form.paidBy === value ? { background: '#E8F7F5', borderColor: '#2AA198', color: '#1F857C' } : {}) }}>{text}</button>
+          ))}
+        </div>
+      </div>
+      {error && <div role="alert" style={{ color: RED, fontWeight: 700, fontSize: 14 }}>{error}</div>}
+      <button type="submit" disabled={state === 'saving'} style={{ ...BTN.primary, ...wide }}>{state === 'saving' ? 'Saving...' : state === 'saved' ? 'Saved' : 'Save report'}</button>
+    </form>
   )
 }
 

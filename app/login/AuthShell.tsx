@@ -34,8 +34,26 @@ const css = `
   .auth-brand { display: flex; align-items: center; justify-content: center; margin-bottom: 24px; }
   .auth-brand-large img { height: 80px; width: auto; }
   .auth-mascot { display: block; width: 168px; height: auto; margin: 4px auto 22px; }
-  @media (min-width: 768px) {
-    .auth-mascot { width: clamp(180px, 28vh, 260px); margin-top: 8px; }
+  /* The log in page: a coloured band behind the brand on phones, a dark side panel on computers */
+  .auth-page.hero { background: #FFFFFF; padding-top: 0; }
+  .hero .auth-main { justify-content: flex-start; }
+  .auth-band { background: #E6F4F2; margin: 0 -20px 26px; padding: calc(env(safe-area-inset-top) + 26px) 20px 18px; border-radius: 0 0 28px 28px; }
+  .auth-band .auth-brand { margin-bottom: 8px; }
+  .auth-band .auth-mascot { margin: 0 auto; }
+  .auth-side { display: none; }
+  @media (min-width: 960px) {
+    .auth-split { display: grid; grid-template-columns: 1fr 1fr; min-height: 100vh; }
+    .auth-page.hero { padding-top: 32px; }
+    .hero .auth-main { justify-content: center; }
+    .auth-band { background: none; margin: 0; padding: 0; }
+    .auth-band .auth-brand { margin-bottom: 28px; }
+    .auth-band .auth-mascot { display: none; }
+    .auth-side { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; background: #0B1220; color: #FFFFFF; padding: 40px; font-family: var(--font-auth), var(--font-sans), sans-serif; }
+    .auth-side img { width: clamp(220px, 36vh, 340px); height: auto; }
+    .auth-side h2 { font-size: 30px; font-weight: 600; letter-spacing: -0.02em; text-align: center; margin: 0; max-width: 420px; line-height: 1.25; }
+    .auth-side ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; font-size: 15px; color: #CBD5E1; }
+    .auth-side li { display: flex; align-items: center; gap: 10px; }
+    .auth-side li::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #3DBFB2; flex-shrink: 0; }
   }
   .auth-title { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; text-align: center; margin: 0 0 8px; }
   .auth-sub { font-size: 14px; line-height: 1.55; color: ${AUTH.TEXT3}; text-align: center; margin: 0 auto 26px; max-width: 300px; }
@@ -149,16 +167,22 @@ export function AuthField({
 }
 
 export function AuthShell({ title, subtitle, children, footer, mascot }: { title: string; subtitle: string; children: React.ReactNode; footer?: React.ReactNode; mascot?: boolean }) {
-  return (
-    <div className="auth-page">
-      <style>{css}</style>
+  const brand = (
+    <div className={mascot ? 'auth-brand auth-brand-large' : 'auth-brand'}>
+      <JobulsLogo height={mascot ? 80 : 56} />
+    </div>
+  )
+  const page = (
+    <div className={mascot ? 'auth-page hero' : 'auth-page'}>
       <div className="auth-col">
         <div className="auth-main">
-          <div className={mascot ? 'auth-brand auth-brand-large' : 'auth-brand'} style={mascot ? { marginBottom: 14 } : undefined}>
-            <JobulsLogo height={mascot ? 80 : 56} />
-          </div>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {mascot && <img className="auth-mascot" src="/brand/jobuls-helmet-3d-full.webp" alt="" width={680} height={607} />}
+          {mascot ? (
+            <div className="auth-band">
+              {brand}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className="auth-mascot" src="/brand/jobuls-helmet-3d-full.webp" alt="" width={680} height={607} />
+            </div>
+          ) : brand}
           <h1 className="auth-title">{title}</h1>
           <p className="auth-sub">{subtitle}</p>
           {children}
@@ -174,5 +198,25 @@ export function AuthShell({ title, subtitle, children, footer, mascot }: { title
         </div>
       </div>
     </div>
+  )
+  return (
+    <>
+      <style>{css}</style>
+      {mascot ? (
+        <div className="auth-split">
+          {page}
+          <aside className="auth-side">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/jobuls-helmet-3d-full.webp" alt="" width={680} height={607} />
+            <h2>Your whole work day in one place</h2>
+            <ul>
+              <li>Book jobs and send your team the details</li>
+              <li>Quote and invoice from your phone</li>
+              <li>Service reminders that bring customers back</li>
+            </ul>
+          </aside>
+        </div>
+      ) : page}
+    </>
   )
 }

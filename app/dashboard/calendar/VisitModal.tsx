@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { Select } from '@/components/Select'
-import { BTN, BTN_SM, ConfirmDialog, FIELD, FIELD_TEXTAREA, LABEL, Modal, RED, TEXT, TEXT2, TEXT3, useIsPhone, FormError } from '@/components/forms'
+import { BTN, BTN_SM, ConfirmDialog, FIELD, FIELD_TEXTAREA, LABEL, LINE, Modal, RED, TEXT, TEXT2, TEXT3, useIsPhone, FormError } from '@/components/forms'
 import { getEquipmentLabel } from '@/lib/industry-config'
 import { describeRule, expandRule, type RepeatRule } from '@/lib/recurrence'
 import {
@@ -760,6 +760,15 @@ export function VisitModal({ businessId, visit, defaults, prefill, customers, jo
             <input style={FIELD} inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} placeholder="e.g. 250" />
           </div>
 
+          {visit && (visit.work_done || visit.parts_used || visit.collected_amount != null || visit.paid_by) && (
+            <div style={{ border: `1px solid ${LINE}`, borderRadius: 12, padding: 14, fontSize: 14, color: TEXT, lineHeight: 1.55, whiteSpace: 'pre-wrap' }}>
+              <div style={{ fontWeight: 800, marginBottom: 6 }}>Job report from site</div>
+              {visit.work_done && <div>Work done: {visit.work_done}</div>}
+              {visit.parts_used && <div>Parts used: {visit.parts_used}</div>}
+              {visit.collected_amount != null && <div>Collected: ${Number(visit.collected_amount).toFixed(2)}</div>}
+              {visit.paid_by && <div>Paid by: {{ cash: 'Cash', card: 'Card', bank: 'Bank transfer', not_paid: 'Not paid' }[visit.paid_by]}</div>}
+            </div>
+          )}
           {visit && <VisitTeam businessId={businessId} visitId={visit.id} staff={staff} assignedId={staffId} />}
 
           {visit && (customerEmail || lastReminder) && (

@@ -39,6 +39,10 @@ export type Visit = {
   status: VisitStatus
   notes: string | null
   /** What the person on site should collect from the customer, if anything */
+  work_done?: string | null
+  parts_used?: string | null
+  collected_amount?: number | null
+  paid_by?: string | null
   amount_to_collect?: number | null
   /** Set when the visit belongs to a repeating run */
   series_id?: string | null
