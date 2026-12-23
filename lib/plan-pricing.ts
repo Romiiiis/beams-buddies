@@ -1,4 +1,4 @@
-// Plan and add-on prices, in AUD with GST included. The plan prices match the website's pricing page. This one file is
+// Plan and add-on prices, in AUD with no GST added (not GST registered). The plan prices match the website's pricing page. This one file is
 // used by the Plans page, the checkout page and the server, so what is shown is always what is charged.
 
 export type PlanId = 'starter' | 'pro' | 'business'

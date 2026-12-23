@@ -107,7 +107,7 @@ export default function PlansPage() {
                     <>
                       {planWas(p.id, size, annual) && <div style={{ fontSize: 15, color: TEXT3, textDecoration: 'line-through' }}>${planWas(p.id, size, annual)}/mo</div>}
                       <div style={{ color: TEXT }}><span style={{ fontSize: 38, fontWeight: 900, letterSpacing: '-0.04em' }}>${shownPrice(p)}</span><span style={{ fontSize: 14, color: TEXT3 }}> /mo</span></div>
-                      <div style={{ fontSize: 12.5, color: TEXT3, marginTop: 2 }}>{annual ? 'Billed annually' : 'Billed monthly'} · GST included</div>
+                      <div style={{ fontSize: 12.5, color: TEXT3, marginTop: 2 }}>{annual ? 'Billed annually' : 'Billed monthly'}</div>
                     </>
                   )}
                   <div style={{ fontSize: 13, color: TEXT2, marginTop: 6, fontWeight: 600 }}>{SIZES[size].users} {size === 0 ? 'user' : 'users'}</div>

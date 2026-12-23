@@ -11,7 +11,7 @@ const FONT = 'var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", s
 
 const SITE = (process.env.NEXT_PUBLIC_MARKETING_URL || 'https://www.jobuls.com.au').replace(/\/$/, '')
 
-// Same plans and starting prices as the pricing page on the website (price is per month for one user, GST included)
+// Same plans and starting prices as the pricing page on the website (price is per month for one user, no GST added)
 const PLANS: { name: string; from: number; who: string; points: string[]; featured?: boolean }[] = [
   { name: 'Starter', from: 49, who: 'Quote, book, do the work and get paid.', points: ['Customers, jobs and equipment', 'Quotes with online approval', 'Scheduling and the field app', 'Invoices and card payments', 'Email support'] },
   { name: 'Pro', from: 79, who: 'Save time on reminders and follow-ups.', featured: true, points: ['Everything in Starter', 'Service reminders', 'Overdue invoice reminders', 'Review requests'] },
