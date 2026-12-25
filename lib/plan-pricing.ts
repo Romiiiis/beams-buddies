@@ -16,7 +16,7 @@ export const CUSTOM_SIZE = SIZES.length - 1
 export const PLAN_PRICES: Record<PlanId, number[]> = {
   starter: [49, 89, 149, 199],
   pro: [69, 299, 599, 289],
-  business: [129, 229, 339, 429],
+  business: [], // no list price: quoted and billed to each customer by us
 }
 export const PLAN_NAMES: Record<PlanId, string> = { starter: 'Starter', pro: 'Pro', business: 'Business' }
 
@@ -53,13 +53,11 @@ export function isCustomPrice(addon: string, plan: string): boolean {
   return plan === 'business' && ADDONS.find(x => x.id === addon)?.businessPrice === null
 }
 
-// The Business plan is arranged by us, not bought online. Only an account we have already moved to it
-// (Admin page) may pay for it or change it; everyone else is sent to the contact form.
-export function needsContact(plan: string, currentPlan: string | null | undefined): boolean {
-  return plan === 'business' && currentPlan !== 'business'
-}
+// Business has no list price. We quote and bill each customer ourselves (and set the plan on the Admin
+// page), so Jobuls never shows a price for it or sells it online.
+export const isQuoted = (plan: string): boolean => plan === 'business'
 export const BUSINESS_CONTACT_URL = `${(process.env.NEXT_PUBLIC_MARKETING_URL || 'https://www.jobuls.com.au').replace(/\/$/, '')}/contact?plan=business`
-export const BUSINESS_CONTACT_MESSAGE = 'The Business plan is set up by our team. Send us a message at jobuls.com.au/contact and we will switch you over.'
+export const BUSINESS_CONTACT_MESSAGE = 'The Business plan is priced and set up by our team. Send us a message at jobuls.com.au/contact and we will sort it out.'
 
 // Crossed-out "was" prices, shown beside the real price on the Plans and checkout pages.
 // Off since the higher figures were never charged, so showing them could mislead.

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { BUSINESS_CONTACT_URL, CUSTOM_SIZE, PLAN_INFO, SIZES, addonMonthly, needsContact, planMonthly, planWas, type PlanId } from '@/lib/plan-pricing'
+import { BUSINESS_CONTACT_URL, CUSTOM_SIZE, PLAN_INFO, SIZES, addonMonthly, isQuoted, planMonthly, planWas, type PlanId } from '@/lib/plan-pricing'
 import { useBusinessData } from '@/lib/business-context'
 import { trialState } from '@/lib/trial'
 import { Select } from '@/components/Select'
@@ -107,7 +107,7 @@ export default function PlansPage() {
                 </div>
 
                 <div style={{ minHeight: isPhone ? 0 : 92 }}>
-                  {custom ? (
+                  {custom || isQuoted(p.id) ? (
                     <div style={{ fontSize: 26, fontWeight: 900, color: TEXT, letterSpacing: '-0.03em' }}>Let&apos;s chat</div>
                   ) : (
                     <>
@@ -119,8 +119,8 @@ export default function PlansPage() {
                   <div style={{ fontSize: 13, color: TEXT2, marginTop: 6, fontWeight: 600 }}>{SIZES[size].users} {size === 0 ? 'user' : 'users'}</div>
                 </div>
 
-                {custom || (p.id === 'business' && (loading || needsContact(p.id, currentPlan))) ? (
-                  <a href={custom ? `${SITE}/contact` : BUSINESS_CONTACT_URL} target="_blank" rel="noopener noreferrer" style={{ ...(custom ? BTN.primary : BTN.secondary), textDecoration: 'none', width: '100%', textAlign: 'center', boxSizing: 'border-box', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>Contact us</a>
+                {custom || (isQuoted(p.id) && !isOwned) ? (
+                  <a href={isQuoted(p.id) ? BUSINESS_CONTACT_URL : `${SITE}/contact`} target="_blank" rel="noopener noreferrer" style={{ ...(custom ? BTN.primary : BTN.secondary), textDecoration: 'none', width: '100%', textAlign: 'center', boxSizing: 'border-box', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>Contact us</a>
                 ) : (
                   <button type="button" onClick={() => choose(p)} disabled={disabled} style={{ ...(featured ? BTN.primary : BTN.secondary), width: '100%', ...(disabled ? { opacity: 0.55, cursor: 'default' } : {}) }}>
                     {isOwned ? 'Your current plan' : `Choose ${p.name}`}

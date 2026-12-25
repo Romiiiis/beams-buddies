@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { useBusinessData } from '@/lib/business-context'
-import { ADDONS, BUSINESS_CONTACT_URL, CUSTOM_SIZE, PLAN_INFO, SIZES, addonMonthly, isCustomPrice, isPlanId, needsContact, planMonthly, planWas, type AddonId, type PlanId } from '@/lib/plan-pricing'
+import { ADDONS, BUSINESS_CONTACT_URL, CUSTOM_SIZE, PLAN_INFO, SIZES, addonMonthly, isCustomPrice, isPlanId, isQuoted, planMonthly, planWas, type AddonId, type PlanId } from '@/lib/plan-pricing'
 import { Select } from '@/components/Select'
 import { BTN, ConfirmDialog, FONT, LABEL, LINE, RED, TEAL, TEAL_DARK, TEXT, TEXT2, TEXT3, WHITE, useIsPhone } from '@/components/forms'
 
@@ -37,7 +37,7 @@ function Checkout() {
   const router = useRouter()
   const params = useSearchParams()
   const isPhone = useIsPhone()
-  const { refresh, plan: currentPlan, loading } = useBusinessData()
+  const { refresh } = useBusinessData()
   const paidSession = params.get('paid')
   const planParam = params.get('plan') || ''
   const sizeParam = Number(params.get('size'))
@@ -63,8 +63,8 @@ function Checkout() {
     if (paidSession || !valid || changed) return
     let cancelled = false
     setQuote(null); setErr('')
-    // Nothing to price for Business until we have moved the account to it
-    if (plan === 'business' && (loading || needsContact(plan, currentPlan))) return
+    // Business is quoted, so there is nothing to work out
+    if (isQuoted(plan)) return
     ;(async () => {
       const r = await changeCall({ action: 'preview', plan, size, billing: annual ? 'annual' : 'monthly', addons }).catch(() => null)
       if (cancelled) return
@@ -79,7 +79,7 @@ function Checkout() {
       setQuote(r.out)
     })()
     return () => { cancelled = true }
-  }, [paidSession, valid, changed, plan, size, annual, addons, quoteTry, loading, currentPlan])
+  }, [paidSession, valid, changed, plan, size, annual, addons, quoteTry])
 
   // Back from Stripe: confirm the payment and switch the plan on
   useEffect(() => {
@@ -150,7 +150,7 @@ function Checkout() {
   const info = PLAN_INFO.find(p => p.id === plan)!
   const planPrice = planMonthly(plan, size, annual)
   const was = planWas(plan, size, annual)
-  const locked = (a: (typeof ADDONS)[number]) => !!a.soon || isCustomPrice(a.id, plan)
+  const locked = (a: (typeof ADDONS)[number]) => !!a.soon || isQuoted(plan)
   const chosen = ADDONS.filter(a => !locked(a) && addons.includes(a.id))
   const monthlyTotal = planPrice + chosen.reduce((t, a) => t + addonMonthly(a.id, plan, annual), 0)
   const dueNow = annual ? monthlyTotal * 12 : monthlyTotal
@@ -176,7 +176,7 @@ function Checkout() {
     await refresh(); setChanged(true)
   }
 
-  const contact = plan === 'business' && !loading && needsContact(plan, currentPlan)
+  const contact = isQuoted(plan)
   const change = quote?.mode === 'change' ? quote : null
   const owing = change?.due ?? 0
   const credit = change?.credit ?? 0
@@ -220,7 +220,9 @@ function Checkout() {
                   <span style={{ fontSize: 16, fontWeight: 900, color: TEXT, letterSpacing: '-0.02em' }}>{p.name}</span>
                   <span style={{ color: TEXT }}>
                     {w ? <s style={{ fontSize: 13.5, color: TEXT3, marginRight: 6 }}>${w}</s> : null}
-                    <span style={{ fontSize: 24, fontWeight: 900, letterSpacing: '-0.03em' }}>${planMonthly(p.id, size, annual)}</span><span style={{ fontSize: 13, color: TEXT3 }}> /mo</span>
+                    {isQuoted(p.id)
+                      ? <span style={{ fontSize: 24, fontWeight: 900, letterSpacing: '-0.03em' }}>Let&apos;s chat</span>
+                      : <><span style={{ fontSize: 24, fontWeight: 900, letterSpacing: '-0.03em' }}>${planMonthly(p.id, size, annual)}</span><span style={{ fontSize: 13, color: TEXT3 }}> /mo</span></>}
                   </span>
                   <span style={{ fontSize: 13, color: TEXT3 }}>{SIZES[size].users} {size === 0 ? 'user' : 'users'}</span>
                 </button>
@@ -241,7 +243,7 @@ function Checkout() {
                   {locked(a) ? (
                     <span style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                       {isCustomPrice(a.id, plan) ? <span style={{ display: 'block', fontSize: 15, fontWeight: 800, color: TEXT }}>Custom price</span>
-                        : a.listPrice ? <span style={{ display: 'block', fontSize: 15, fontWeight: 800, color: TEXT }}>{money(addonMonthly(a.id, plan, annual))}<span style={{ fontSize: 12.5, fontWeight: 600, color: TEXT3 }}>/mo</span></span> : null}
+                        : a.listPrice || (contact && !a.soon) ? <span style={{ display: 'block', fontSize: 15, fontWeight: 800, color: TEXT }}>{money(addonMonthly(a.id, plan, annual))}<span style={{ fontSize: 12.5, fontWeight: 600, color: TEXT3 }}>/mo</span></span> : null}
                       <span style={{ display: 'block', fontSize: 13.5, fontWeight: 700, color: TEXT3 }}>{a.soon ? 'Coming soon' : 'Contact us'}</span>
                     </span>
                   ) : (
@@ -265,7 +267,7 @@ function Checkout() {
         <aside style={{ ...card, padding: isPhone ? 18 : 24, display: 'grid', gap: 16, position: isPhone ? 'static' : 'sticky', top: 16 }} aria-label="Order summary">
           <div>
             <div style={{ fontSize: 18, fontWeight: 900, color: TEXT, letterSpacing: '-0.03em' }}>{info.name} plan</div>
-            <div style={{ fontSize: 13.5, color: TEXT3, marginTop: 3 }}>{SIZES[size].label} · {annual ? 'Billed annually' : 'Billed monthly'}</div>
+            <div style={{ fontSize: 13.5, color: TEXT3, marginTop: 3 }}>{SIZES[size].label}{contact ? '' : annual ? ' · Billed annually' : ' · Billed monthly'}</div>
           </div>
           <div>
             <div style={{ fontSize: 13, fontWeight: 800, color: TEXT, marginBottom: 10 }}>{info.lead}</div>
@@ -274,12 +276,12 @@ function Checkout() {
             </div>
           </div>
           <div style={{ borderTop: `1px solid ${LINE}`, paddingTop: 14, display: 'grid', gap: 9, fontSize: 14, color: TEXT2 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}><span>{info.name}</span><span>{was ? <s style={{ color: TEXT3, marginRight: 6 }}>{money(was)}</s> : null}{money(planPrice)}/mo</span></div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}><span>{info.name}</span><span>{was ? <s style={{ color: TEXT3, marginRight: 6 }}>{money(was)}</s> : null}{contact ? 'Custom price' : `${money(planPrice)}/mo`}</span></div>
             {chosen.map(a => <div key={a.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}><span>{a.name}</span><span>{money(addonMonthly(a.id, plan, annual))}/mo</span></div>)}
-            {annual && <div style={{ display: 'flex', justifyContent: 'space-between', color: TEAL_DARK, fontWeight: 700 }}><span>Billed for 12 months</span><span>× 12</span></div>}
+            {annual && !contact && <div style={{ display: 'flex', justifyContent: 'space-between', color: TEAL_DARK, fontWeight: 700 }}><span>Billed for 12 months</span><span>× 12</span></div>}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', borderTop: `1px solid ${LINE}`, paddingTop: 12, marginTop: 2 }}>
-              <span style={{ fontSize: 15, fontWeight: 800, color: TEXT }}>{contact ? `Each ${every}` : change && !change.same ? 'To pay today' : change ? `Each ${every}` : 'Total today'}</span>
-              <span style={{ fontSize: 26, fontWeight: 900, color: TEXT, letterSpacing: '-0.03em' }}>{contact ? money(dueNow) : !quote ? '...' : money(change && !change.same ? owing : dueNow)}</span>
+              <span style={{ fontSize: 15, fontWeight: 800, color: TEXT }}>{contact ? 'Price' : change && !change.same ? 'To pay today' : change ? `Each ${every}` : 'Total today'}</span>
+              <span style={{ fontSize: 26, fontWeight: 900, color: TEXT, letterSpacing: '-0.03em' }}>{contact ? 'Let’s chat' : !quote ? '...' : money(change && !change.same ? owing : dueNow)}</span>
             </div>
             {change && !change.same && (
               <div style={{ fontSize: 12.5, color: TEXT3, lineHeight: 1.55 }}>
@@ -292,9 +294,9 @@ function Checkout() {
           </div>
           {err && <div role="alert" style={{ fontSize: 13.5, fontWeight: 600, color: RED }}>{err}</div>}
           {contact
-            ? <a href={BUSINESS_CONTACT_URL} target="_blank" rel="noopener noreferrer" style={{ ...BTN.primary, width: '100%', height: 50, fontSize: 16, boxSizing: 'border-box', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>Contact us to switch</a>
+            ? <a href={BUSINESS_CONTACT_URL} target="_blank" rel="noopener noreferrer" style={{ ...BTN.primary, width: '100%', height: 50, fontSize: 16, boxSizing: 'border-box', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>Contact us</a>
             : <button type="button" onClick={press} disabled={off} style={{ ...BTN.primary, width: '100%', height: 50, fontSize: 16, ...(off ? { opacity: 0.6, cursor: 'default' } : {}) }}>{action}</button>}
-          <div style={{ fontSize: 12, color: TEXT3, lineHeight: 1.55, textAlign: 'center' }}>{contact ? 'The Business plan is set up by our team. Send us a message and we will switch you over. Nothing changes on your account until then.' : change ? 'Anything owing is taken from the card you already pay with.' : 'You will be taken to a secure payment page on Stripe to finish. Your card details are never entered or stored in Jobuls.'}</div>
+          <div style={{ fontSize: 12, color: TEXT3, lineHeight: 1.55, textAlign: 'center' }}>{contact ? 'The Business plan is priced and set up by our team. Send us a message and we will sort it out. Nothing changes on your account until then.' : change ? 'Anything owing is taken from the card you already pay with.' : 'You will be taken to a secure payment page on Stripe to finish. Your card details are never entered or stored in Jobuls.'}</div>
         </aside>
       </div>
       {confirming && change && (

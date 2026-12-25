@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { applyPlan, billingRow, packChoice, type Choice } from '@/lib/billing-server'
 import { serviceClient, signedIn } from '@/lib/push-server'
 import { stripeApi, stripeConfigured } from '@/lib/stripe'
-import { ADDONS, BUSINESS_CONTACT_MESSAGE, CUSTOM_SIZE, PLAN_NAMES, SIZES, addonMonthly, isAddonId, isCustomPrice, isPlanId, needsContact, planMonthly, type AddonId } from '@/lib/plan-pricing'
+import { ADDONS, BUSINESS_CONTACT_MESSAGE, CUSTOM_SIZE, PLAN_NAMES, SIZES, addonMonthly, isAddonId, isCustomPrice, isPlanId, isQuoted, planMonthly, type AddonId } from '@/lib/plan-pricing'
 
 // A business that is already paying changes plan, team size, billing or add-ons. The existing Stripe subscription
 // is updated, so Stripe takes the unused time off and charges only the difference to the card on file.
@@ -41,8 +41,7 @@ export async function POST(request: Request) {
   const choice = readChoice(body)
   if (!choice) return json({ error: 'bad_request', message: 'Invalid request.' }, 400)
   const apply = body.action === 'apply'
-  const { data: account } = await db.from('businesses').select('plan').eq('id', who.businessId).maybeSingle()
-  if (needsContact(choice.plan, account?.plan)) return json({ error: 'contact_us', message: BUSINESS_CONTACT_MESSAGE }, 403)
+  if (isQuoted(choice.plan)) return json({ error: 'contact_us', message: BUSINESS_CONTACT_MESSAGE }, 403)
   const trouble = json({ error: 'stripe', message: 'We could not check your subscription. Please try again.' }, 502)
 
   const row = await billingRow(db, who.businessId)
@@ -61,10 +60,7 @@ export async function POST(request: Request) {
   const current = (have || []).map(h => h.addon as string)
   const items: any[] = sub.items?.data || []
   const wanted = lines(choice)
-  // An account moved to Business by hand can still be billed for its old plan, so it must be able to move to the Business price
-  const billed = items.reduce((t, i) => t + Number(i.price?.unit_amount || 0) * Number(i.quantity || 1), 0)
-  const oldPrice = choice.plan === 'business' && billed < wanted.reduce((t, l) => t + l.cents, 0)
-  const same = !oldPrice && biz.plan === choice.plan && biz.team_band === SIZES[choice.size].band && biz.billing_interval === choice.billing && current.length === choice.addons.length && current.every(a => choice.addons.includes(a))
+  const same = biz.plan === choice.plan && biz.team_band === SIZES[choice.size].band && biz.billing_interval === choice.billing && current.length === choice.addons.length && current.every(a => choice.addons.includes(a))
   const periodEnd = sub.current_period_end || items[0]?.current_period_end
   const info = { mode: 'change', same, current: { addons: current }, cancelling: !!(sub.cancel_at_period_end || sub.cancel_at), renewsAt: periodEnd ? new Date(periodEnd * 1000).toISOString() : null }
   if (same) return apply ? json({ ok: true }) : json(info)
