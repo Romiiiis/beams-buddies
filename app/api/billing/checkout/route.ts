@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server'
 import { SITE_URL } from '@/lib/booking-token'
 import { stripeApi, stripeConfigured } from '@/lib/stripe'
 import { billingRow } from '@/lib/billing-server'
-import { ADDONS, CUSTOM_SIZE, PLAN_NAMES, SIZES, addonMonthly, isAddonId, isCustomPrice, isPlanId, planMonthly } from '@/lib/plan-pricing'
+import { ADDONS, BUSINESS_CONTACT_MESSAGE, CUSTOM_SIZE, PLAN_NAMES, SIZES, addonMonthly, isAddonId, isCustomPrice, isPlanId, needsContact, planMonthly } from '@/lib/plan-pricing'
 
 // A signed-in business owner pays for a plan (and add-ons) with Stripe Checkout, as a subscription.
 // Prices are worked out here from lib/plan-pricing.ts, never taken from the browser.
@@ -34,6 +34,8 @@ export async function POST(request: Request) {
   if (authError || !auth.user) return json({ error: 'unauthorized', message: 'Please sign in again.' }, 401)
   const { data: userRow } = await anon.from('users').select('business_id').eq('id', auth.user.id).single()
   if (!userRow?.business_id) return json({ error: 'forbidden', message: 'No business found for this account.' }, 403)
+  const { data: current } = await anon.from('businesses').select('plan').eq('id', userRow.business_id).maybeSingle()
+  if (needsContact(plan, current?.plan)) return json({ error: 'contact_us', message: BUSINESS_CONTACT_MESSAGE }, 403)
 
   const interval = annual ? 'year' : 'month'
   const mult = annual ? 12 : 1

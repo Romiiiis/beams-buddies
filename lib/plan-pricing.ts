@@ -53,6 +53,14 @@ export function isCustomPrice(addon: string, plan: string): boolean {
   return plan === 'business' && ADDONS.find(x => x.id === addon)?.businessPrice === null
 }
 
+// The Business plan is arranged by us, not bought online. Only an account we have already moved to it
+// (Admin page) may pay for it or change it; everyone else is sent to the contact form.
+export function needsContact(plan: string, currentPlan: string | null | undefined): boolean {
+  return plan === 'business' && currentPlan !== 'business'
+}
+export const BUSINESS_CONTACT_URL = `${(process.env.NEXT_PUBLIC_MARKETING_URL || 'https://www.jobuls.com.au').replace(/\/$/, '')}/contact?plan=business`
+export const BUSINESS_CONTACT_MESSAGE = 'The Business plan is set up by our team. Send us a message at jobuls.com.au/contact and we will switch you over.'
+
 // Launch offer: each plan is shown with its higher "was" price crossed out beside the price actually charged.
 // Switch it off by setting SALE_ON to false. The same rule is used on the website's pricing page.
 // The "was" price should be a price you have genuinely charged or will charge once the offer ends.

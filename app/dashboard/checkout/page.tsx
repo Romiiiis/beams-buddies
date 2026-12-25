@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { useBusinessData } from '@/lib/business-context'
-import { ADDONS, CUSTOM_SIZE, PLAN_INFO, SIZES, addonMonthly, isCustomPrice, isPlanId, planMonthly, planWas, type AddonId, type PlanId } from '@/lib/plan-pricing'
+import { ADDONS, BUSINESS_CONTACT_URL, CUSTOM_SIZE, PLAN_INFO, SIZES, addonMonthly, isCustomPrice, isPlanId, needsContact, planMonthly, planWas, type AddonId, type PlanId } from '@/lib/plan-pricing'
 import { Select } from '@/components/Select'
 import { BTN, ConfirmDialog, FONT, LABEL, LINE, RED, TEAL, TEAL_DARK, TEXT, TEXT2, TEXT3, WHITE, useIsPhone } from '@/components/forms'
 
@@ -37,7 +37,7 @@ function Checkout() {
   const router = useRouter()
   const params = useSearchParams()
   const isPhone = useIsPhone()
-  const { refresh } = useBusinessData()
+  const { refresh, plan: currentPlan, loading } = useBusinessData()
   const paidSession = params.get('paid')
   const planParam = params.get('plan') || ''
   const sizeParam = Number(params.get('size'))
@@ -63,6 +63,8 @@ function Checkout() {
     if (paidSession || !valid || changed) return
     let cancelled = false
     setQuote(null); setErr('')
+    // Nothing to price for Business until we have moved the account to it
+    if (plan === 'business' && (loading || needsContact(plan, currentPlan))) return
     ;(async () => {
       const r = await changeCall({ action: 'preview', plan, size, billing: annual ? 'annual' : 'monthly', addons }).catch(() => null)
       if (cancelled) return
@@ -77,7 +79,7 @@ function Checkout() {
       setQuote(r.out)
     })()
     return () => { cancelled = true }
-  }, [paidSession, valid, changed, plan, size, annual, addons, quoteTry])
+  }, [paidSession, valid, changed, plan, size, annual, addons, quoteTry, loading, currentPlan])
 
   // Back from Stripe: confirm the payment and switch the plan on
   useEffect(() => {
@@ -174,6 +176,7 @@ function Checkout() {
     await refresh(); setChanged(true)
   }
 
+  const contact = plan === 'business' && !loading && needsContact(plan, currentPlan)
   const change = quote?.mode === 'change' ? quote : null
   const owing = change?.due ?? 0
   const credit = change?.credit ?? 0
@@ -275,8 +278,8 @@ function Checkout() {
             {chosen.map(a => <div key={a.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 10 }}><span>{a.name}</span><span>{money(addonMonthly(a.id, plan, annual))}/mo</span></div>)}
             {annual && <div style={{ display: 'flex', justifyContent: 'space-between', color: TEAL_DARK, fontWeight: 700 }}><span>Billed for 12 months</span><span>× 12</span></div>}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', borderTop: `1px solid ${LINE}`, paddingTop: 12, marginTop: 2 }}>
-              <span style={{ fontSize: 15, fontWeight: 800, color: TEXT }}>{change && !change.same ? 'To pay today' : change ? `Each ${every}` : 'Total today'}</span>
-              <span style={{ fontSize: 26, fontWeight: 900, color: TEXT, letterSpacing: '-0.03em' }}>{!quote ? '...' : money(change && !change.same ? owing : dueNow)}</span>
+              <span style={{ fontSize: 15, fontWeight: 800, color: TEXT }}>{contact ? `Each ${every}` : change && !change.same ? 'To pay today' : change ? `Each ${every}` : 'Total today'}</span>
+              <span style={{ fontSize: 26, fontWeight: 900, color: TEXT, letterSpacing: '-0.03em' }}>{contact ? money(dueNow) : !quote ? '...' : money(change && !change.same ? owing : dueNow)}</span>
             </div>
             {change && !change.same && (
               <div style={{ fontSize: 12.5, color: TEXT3, lineHeight: 1.55 }}>
@@ -288,8 +291,10 @@ function Checkout() {
             <div style={{ display: 'flex', justifyContent: 'flex-end', fontSize: 12.5, color: TEXT3 }}><span>AUD</span></div>
           </div>
           {err && <div role="alert" style={{ fontSize: 13.5, fontWeight: 600, color: RED }}>{err}</div>}
-          <button type="button" onClick={press} disabled={off} style={{ ...BTN.primary, width: '100%', height: 50, fontSize: 16, ...(off ? { opacity: 0.6, cursor: 'default' } : {}) }}>{action}</button>
-          <div style={{ fontSize: 12, color: TEXT3, lineHeight: 1.55, textAlign: 'center' }}>{change ? 'Anything owing is taken from the card you already pay with.' : 'You will be taken to a secure payment page on Stripe to finish. Your card details are never entered or stored in Jobuls.'}</div>
+          {contact
+            ? <a href={BUSINESS_CONTACT_URL} target="_blank" rel="noopener noreferrer" style={{ ...BTN.primary, width: '100%', height: 50, fontSize: 16, boxSizing: 'border-box', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>Contact us to switch</a>
+            : <button type="button" onClick={press} disabled={off} style={{ ...BTN.primary, width: '100%', height: 50, fontSize: 16, ...(off ? { opacity: 0.6, cursor: 'default' } : {}) }}>{action}</button>}
+          <div style={{ fontSize: 12, color: TEXT3, lineHeight: 1.55, textAlign: 'center' }}>{contact ? 'The Business plan is set up by our team. Send us a message and we will switch you over. Nothing changes on your account until then.' : change ? 'Anything owing is taken from the card you already pay with.' : 'You will be taken to a secure payment page on Stripe to finish. Your card details are never entered or stored in Jobuls.'}</div>
         </aside>
       </div>
       {confirming && change && (

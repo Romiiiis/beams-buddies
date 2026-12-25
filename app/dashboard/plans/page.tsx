@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { CUSTOM_SIZE, PLAN_INFO, SIZES, addonMonthly, planMonthly, planWas, type PlanId } from '@/lib/plan-pricing'
+import { BUSINESS_CONTACT_URL, CUSTOM_SIZE, PLAN_INFO, SIZES, addonMonthly, needsContact, planMonthly, planWas, type PlanId } from '@/lib/plan-pricing'
 import { useBusinessData } from '@/lib/business-context'
 import { trialState } from '@/lib/trial'
 import { Select } from '@/components/Select'
@@ -32,7 +32,7 @@ const Tick = ({ size = 16 }: { size?: number }) => (
 
 export default function PlansPage() {
   const isPhone = useIsPhone()
-  const { plan: currentPlan, trialEndsAt, teamBand } = useBusinessData()
+  const { plan: currentPlan, trialEndsAt, teamBand, loading } = useBusinessData()
   const trial = trialState(trialEndsAt)
   const [picked, setSize] = useState<number | null>(null)
   // Until another size is picked, show prices for the team size this account is already on
@@ -119,8 +119,8 @@ export default function PlansPage() {
                   <div style={{ fontSize: 13, color: TEXT2, marginTop: 6, fontWeight: 600 }}>{SIZES[size].users} {size === 0 ? 'user' : 'users'}</div>
                 </div>
 
-                {custom ? (
-                  <a href={`${SITE}/contact`} target="_blank" rel="noopener noreferrer" style={{ ...BTN.primary, textDecoration: 'none', width: '100%', textAlign: 'center', boxSizing: 'border-box' }}>Contact us</a>
+                {custom || (p.id === 'business' && (loading || needsContact(p.id, currentPlan))) ? (
+                  <a href={custom ? `${SITE}/contact` : BUSINESS_CONTACT_URL} target="_blank" rel="noopener noreferrer" style={{ ...(custom ? BTN.primary : BTN.secondary), textDecoration: 'none', width: '100%', textAlign: 'center', boxSizing: 'border-box', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>Contact us</a>
                 ) : (
                   <button type="button" onClick={() => choose(p)} disabled={disabled} style={{ ...(featured ? BTN.primary : BTN.secondary), width: '100%', ...(disabled ? { opacity: 0.55, cursor: 'default' } : {}) }}>
                     {isOwned ? 'Your current plan' : `Choose ${p.name}`}
