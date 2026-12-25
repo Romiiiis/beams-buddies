@@ -61,10 +61,10 @@ export function needsContact(plan: string, currentPlan: string | null | undefine
 export const BUSINESS_CONTACT_URL = `${(process.env.NEXT_PUBLIC_MARKETING_URL || 'https://www.jobuls.com.au').replace(/\/$/, '')}/contact?plan=business`
 export const BUSINESS_CONTACT_MESSAGE = 'The Business plan is set up by our team. Send us a message at jobuls.com.au/contact and we will switch you over.'
 
-// Launch offer: each plan is shown with its higher "was" price crossed out beside the price actually charged.
-// Switch it off by setting SALE_ON to false. The same rule is used on the website's pricing page.
-// The "was" price should be a price you have genuinely charged or will charge once the offer ends.
-export const SALE_ON = true
+// Crossed-out "was" prices, shown beside the real price on the Plans and checkout pages.
+// Off since the higher figures were never charged, so showing them could mislead.
+// Only switch SALE_ON back on for a price you have genuinely charged.
+export const SALE_ON = false
 export function planWas(plan: PlanId, size: number, annual: boolean): number | null {
   const base = PLAN_PRICES[plan][size]
   if (!SALE_ON || base === undefined) return null
