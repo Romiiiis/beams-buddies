@@ -40,7 +40,7 @@ export const FEATURE_LABEL: Partial<Record<FeatureKey, string>> = {
   qr_assets: 'QR asset records', service_reminders: 'Service reminders', visit_messages: 'On-my-way and visit-moved messages',
   overdue_reminders: 'Overdue invoice reminders', review_requests: 'Review requests', accounting_sync: 'Xero and MYOB sync',
   job_templates: 'Custom job templates', custom_email_wording: 'Your own email wording', reporting_crew: 'Reporting by crew and job type',
-  priority_support: 'Priority support', ai_receptionist: 'The AI receptionist', ai_assistant: 'The voice assistant', marketing_emails: 'Marketing',
+  priority_support: 'Priority support', ai_receptionist: 'The Receptionist', ai_assistant: 'The voice assistant', marketing_emails: 'Marketing',
   document_emails: 'Quote, invoice and booking emails',
 }
 

@@ -2,7 +2,7 @@
 // used by the Plans page, the checkout page and the server, so what is shown is always what is charged.
 
 export type PlanId = 'starter' | 'pro' | 'business'
-export type AddonId = 'ai_receptionist' | 'marketing_emails' | 'sms_credits' | 'ai_assistant'
+export type AddonId = 'ai_receptionist' | 'marketing_emails' | 'sms_credits'
 
 export const SIZES = [
   { label: 'Just me', users: '1', band: 'solo' },
@@ -20,12 +20,12 @@ export const PLAN_PRICES: Record<PlanId, number[]> = {
 }
 export const PLAN_NAMES: Record<PlanId, string> = { starter: 'Starter', pro: 'Pro', business: 'Business' }
 
-// Add-on monthly prices. The Business plan pays less for the AI receptionist and Marketing.
-// PLACEHOLDER PRICES: confirm these before real customers are charged.
-// `soon` means not built yet: shown as "Coming soon" with no price, and the checkout route refuses to sell it.
-export const ADDONS: { id: AddonId; name: string; blurb: string; price: number; businessPrice: number; soon?: boolean }[] = [
-  { id: 'ai_receptionist', name: 'AI receptionist', blurb: 'Will answer calls and enquiries for you and pass them on as leads.', price: 99, businessPrice: 79, soon: true },
-  { id: 'ai_assistant', name: 'Voice assistant', blurb: 'Speak or type to add and update customers, jobs, quotes, invoices and visits. Included in Business.', price: 39, businessPrice: 0 },
+// Add-on monthly prices. The Business plan pays less for Marketing and is quoted its own price for the Receptionist.
+// The SMS credits price is still a placeholder.
+// `soon` means not switched on yet: shown as "Coming soon", and the checkout route refuses to sell it.
+// `listPrice` shows the price beside "Coming soon". A `businessPrice` of null means a custom price, never charged by checkout.
+export const ADDONS: { id: AddonId; name: string; blurb: string; price: number; businessPrice: number | null; soon?: boolean; listPrice?: boolean }[] = [
+  { id: 'ai_receptionist', name: 'Receptionist', blurb: 'An AI receptionist that will answer calls and enquiries for you and pass them on as leads.', price: 99, businessPrice: null, soon: true, listPrice: true },
   { id: 'marketing_emails', name: 'Marketing', blurb: 'Promotions and marketing emails for your customers.', price: 59, businessPrice: 49 },
   { id: 'sms_credits', name: 'Extra SMS credits', blurb: 'Extra text messages for busy months, once text messaging is available.', price: 15, businessPrice: 15, soon: true },
 ]
@@ -44,7 +44,13 @@ export function planMonthly(plan: PlanId, size: number, annual: boolean): number
 export function addonMonthly(addon: AddonId, plan: PlanId, annual: boolean): number {
   const a = ADDONS.find(x => x.id === addon)!
   const base = plan === 'business' ? a.businessPrice : a.price
+  if (base === null) return 0
   return annual ? Math.round(base * ANNUAL_DISCOUNT) : base
+}
+
+// True when this plan's price for the add-on is agreed by hand, so checkout must not sell it
+export function isCustomPrice(addon: string, plan: string): boolean {
+  return plan === 'business' && ADDONS.find(x => x.id === addon)?.businessPrice === null
 }
 
 // Launch offer: each plan is shown with its higher "was" price crossed out beside the price actually charged.

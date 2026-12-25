@@ -102,7 +102,7 @@ export default function ReceptionistPage() {
     setToast({ text: enabled ? 'The receptionist is on' : 'The receptionist is off' })
   }
 
-  if (!entitlements.has('ai_receptionist')) return <LockedCard feature="ai_receptionist" title="AI receptionist" />
+  if (!entitlements.has('ai_receptionist')) return <LockedCard feature="ai_receptionist" title="Receptionist" />
 
   if (state === 'loading') return <PageSkeleton variant="list" label="Loading receptionist" />
 

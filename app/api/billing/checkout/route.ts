@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server'
 import { SITE_URL } from '@/lib/booking-token'
 import { stripeApi, stripeConfigured } from '@/lib/stripe'
 import { billingRow } from '@/lib/billing-server'
-import { ADDONS, CUSTOM_SIZE, PLAN_NAMES, SIZES, addonMonthly, isAddonId, isPlanId, planMonthly } from '@/lib/plan-pricing'
+import { ADDONS, CUSTOM_SIZE, PLAN_NAMES, SIZES, addonMonthly, isAddonId, isCustomPrice, isPlanId, planMonthly } from '@/lib/plan-pricing'
 
 // A signed-in business owner pays for a plan (and add-ons) with Stripe Checkout, as a subscription.
 // Prices are worked out here from lib/plan-pricing.ts, never taken from the browser.
@@ -21,8 +21,8 @@ export async function POST(request: Request) {
   const size = Number(body?.size)
   const annual = body?.billing === 'annual'
   const addons: string[] = Array.isArray(body?.addons) ? Array.from(new Set(body.addons.map(String))) : []
-  // The Business plan already includes the voice assistant, so it is never charged as an add-on there
-  if (body?.plan === 'business') addons.splice(0, addons.length, ...addons.filter(a => a !== 'ai_assistant'))
+  // An add-on with a custom price on this plan is arranged by hand, so it is never charged here
+  addons.splice(0, addons.length, ...addons.filter(a => !isCustomPrice(a, String(body?.plan))))
   if (!isPlanId(plan) || !Number.isInteger(size) || size < 0 || size >= CUSTOM_SIZE || !addons.every(isAddonId)) return json({ error: 'bad_request', message: 'Invalid request.' }, 400)
   // Add-ons that are not built yet are never sold, whatever the browser sends
   const unbuilt = ADDONS.find(a => a.soon && addons.includes(a.id))

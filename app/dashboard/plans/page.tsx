@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { CUSTOM_SIZE, PLAN_INFO, SIZES, planMonthly, planWas, type PlanId } from '@/lib/plan-pricing'
+import { CUSTOM_SIZE, PLAN_INFO, SIZES, addonMonthly, planMonthly, planWas, type PlanId } from '@/lib/plan-pricing'
 import { useBusinessData } from '@/lib/business-context'
 import { trialState } from '@/lib/trial'
 import { Select } from '@/components/Select'
@@ -23,7 +23,7 @@ const COMPARE: { title: string; rows: string[][] }[] = [
   { title: 'Invoices and payments', rows: [['Invoices and payment links', 'Included', 'Included', 'Included'], ['Online card payments', 'Included', 'Included', 'Included'], ['Overdue invoice reminders', 'No', 'Included', 'Included'], ['Xero and MYOB', 'No', 'Coming soon', 'Coming soon']] },
   { title: 'Emails and messages sent from the app', rows: [['Quote and invoice emails with your logo', 'Included', 'Included', 'Included'], ['Booking confirmation emails', 'Included', 'Included', 'Included'], ['Automated service reminders', 'No', 'Included', 'Included'], ['On-my-way and rescheduled-visit messages', 'No', 'Included', 'Included'], ['Review request after a job', 'No', 'Included', 'Included'], ['Your own wording on automatic emails', 'No', 'No', 'Included'], ['Text messages (SMS)', 'No', 'Coming soon', 'Coming soon']] },
   { title: 'Reporting', rows: [['Reporting', 'Snapshot', 'Team view', 'Detailed'], ['Revenue, jobs and quotes reports', 'Included', 'Included', 'Included'], ['Reporting by crew and job type', 'No', 'No', 'Included']] },
-  { title: 'Add-ons', rows: [['AI receptionist', 'Coming soon', 'Coming soon', 'Coming soon'], ['Marketing and promotional emails', 'Add-on', 'Add-on', 'Add-on, lower price'], ['Extra SMS credits', 'Coming soon', 'Coming soon', 'Coming soon'], ['Support', 'Email', 'Email', 'Priority preview']] },
+  { title: 'Add-ons', rows: [['Receptionist', 'Receptionist price', 'Receptionist price', 'Custom price'], ['Marketing and promotional emails', 'Add-on', 'Add-on', 'Add-on, lower price'], ['Extra SMS credits', 'Coming soon', 'Coming soon', 'Coming soon'], ['Support', 'Email', 'Email', 'Priority preview']] },
 ]
 
 const Tick = ({ size = 16 }: { size?: number }) => (
@@ -58,6 +58,12 @@ export default function PlansPage() {
     if (value === 'No') return <span aria-label="Not included" style={{ color: '#B6C0CC', fontWeight: 800 }}>–</span>
     if (value === 'Team size') return <span style={{ fontWeight: 700, color: TEXT }}>{SIZES[size].users}</span>
     if (value === 'Coming soon') return <span style={{ fontWeight: 600, color: TEXT3, fontSize: 13 }}>Coming soon</span>
+    if (value === 'Receptionist price' || value === 'Custom price') return (
+      <span style={{ display: 'grid', gap: 2 }}>
+        <span style={{ fontWeight: col === 1 ? 800 : 600, color: TEXT, fontSize: 13.5 }}>{value === 'Custom price' ? 'Custom' : `$${addonMonthly('ai_receptionist', 'starter', annual)}/mo`}</span>
+        <span style={{ fontWeight: 600, color: TEXT3, fontSize: 12 }}>Coming soon</span>
+      </span>
+    )
     return <span style={{ fontWeight: col === 1 ? 800 : 600, color: TEXT, fontSize: 13.5 }}>{value}</span>
   }
 
@@ -167,7 +173,7 @@ export default function PlansPage() {
           </div>
         )}
 
-        <div style={{ fontSize: 12.5, color: TEXT3, lineHeight: 1.6 }}>Prices are per month in AUD and go up with team size. Marketing can be added to any plan. The AI receptionist is coming soon.</div>
+        <div style={{ fontSize: 12.5, color: TEXT3, lineHeight: 1.6 }}>Prices are per month in AUD and go up with team size. Marketing can be added to any plan. The Receptionist is coming soon, with a custom price on Business.</div>
       </div>
     </div>
   )

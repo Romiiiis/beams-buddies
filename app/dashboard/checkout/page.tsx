@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { useBusinessData } from '@/lib/business-context'
-import { ADDONS, CUSTOM_SIZE, PLAN_INFO, SIZES, addonMonthly, isPlanId, planMonthly, planWas, type AddonId, type PlanId } from '@/lib/plan-pricing'
+import { ADDONS, CUSTOM_SIZE, PLAN_INFO, SIZES, addonMonthly, isCustomPrice, isPlanId, planMonthly, planWas, type AddonId, type PlanId } from '@/lib/plan-pricing'
 import { Select } from '@/components/Select'
 import { BTN, ConfirmDialog, FONT, LABEL, LINE, RED, TEAL, TEAL_DARK, TEXT, TEXT2, TEXT3, WHITE, useIsPhone } from '@/components/forms'
 
@@ -148,9 +148,8 @@ function Checkout() {
   const info = PLAN_INFO.find(p => p.id === plan)!
   const planPrice = planMonthly(plan, size, annual)
   const was = planWas(plan, size, annual)
-  // The Business plan already includes the voice assistant, so it is not offered as an add-on there
-  const offered = ADDONS.filter(a => !(a.id === 'ai_assistant' && plan === 'business'))
-  const chosen = offered.filter(a => !a.soon && addons.includes(a.id))
+  const locked = (a: (typeof ADDONS)[number]) => !!a.soon || isCustomPrice(a.id, plan)
+  const chosen = ADDONS.filter(a => !locked(a) && addons.includes(a.id))
   const monthlyTotal = planPrice + chosen.reduce((t, a) => t + addonMonthly(a.id, plan, annual), 0)
   const dueNow = annual ? monthlyTotal * 12 : monthlyTotal
   const toggle = (id: AddonId) => setAddons(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]))
@@ -228,15 +227,21 @@ function Checkout() {
 
           <section style={{ ...card, overflow: 'hidden' }} aria-label="Plan add-ons">
             <div style={{ padding: isPhone ? '16px 16px 6px' : '18px 22px 8px', fontSize: 17, fontWeight: 900, color: TEXT, letterSpacing: '-0.03em' }}>Plan add-ons</div>
-            {offered.map(a => {
-              const on = !a.soon && addons.includes(a.id)
+            {ADDONS.map(a => {
+              const on = !locked(a) && addons.includes(a.id)
               return (
-                <div key={a.id} onClick={a.soon ? undefined : () => toggle(a.id)} style={{ display: 'flex', gap: 14, alignItems: 'center', padding: isPhone ? '14px 16px' : '16px 22px', borderTop: `1px solid ${LINE}`, cursor: a.soon ? 'default' : 'pointer', background: on ? '#F7FCFB' : WHITE }}>
+                <div key={a.id} onClick={locked(a) ? undefined : () => toggle(a.id)} style={{ display: 'flex', gap: 14, alignItems: 'center', padding: isPhone ? '14px 16px' : '16px 22px', borderTop: `1px solid ${LINE}`, cursor: locked(a) ? 'default' : 'pointer', background: on ? '#F7FCFB' : WHITE }}>
                   <span style={{ flex: 1, minWidth: 0 }}>
                     <span style={{ display: 'block', fontSize: 15, fontWeight: 800, color: TEXT }}>{a.name}</span>
                     <span style={{ display: 'block', fontSize: 13.5, color: TEXT3, lineHeight: 1.5, marginTop: 2 }}>{a.blurb}</span>
                   </span>
-                  {a.soon ? <span style={{ fontSize: 13.5, fontWeight: 700, color: TEXT3, whiteSpace: 'nowrap' }}>Coming soon</span> : (
+                  {locked(a) ? (
+                    <span style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                      {isCustomPrice(a.id, plan) ? <span style={{ display: 'block', fontSize: 15, fontWeight: 800, color: TEXT }}>Custom price</span>
+                        : a.listPrice ? <span style={{ display: 'block', fontSize: 15, fontWeight: 800, color: TEXT }}>{money(addonMonthly(a.id, plan, annual))}<span style={{ fontSize: 12.5, fontWeight: 600, color: TEXT3 }}>/mo</span></span> : null}
+                      <span style={{ display: 'block', fontSize: 13.5, fontWeight: 700, color: TEXT3 }}>{a.soon ? 'Coming soon' : 'Contact us'}</span>
+                    </span>
+                  ) : (
                     <>
                       <span style={{ fontSize: 15, fontWeight: 800, color: TEXT, whiteSpace: 'nowrap' }}>{money(addonMonthly(a.id, plan, annual))}<span style={{ fontSize: 12.5, fontWeight: 600, color: TEXT3 }}>/mo</span></span>
                       <button type="button" role="switch" aria-checked={on} aria-label={`${a.name} add-on`}

@@ -45,7 +45,7 @@ const STATUSES = [
 ] as const
 const ADDONS = [
   { id: 'marketing_emails', label: 'Marketing add-on', unlocks: 'Promotions and the Marketing tab' },
-  { id: 'ai_receptionist', label: 'AI receptionist', unlocks: 'Call and text answering, leads and bookings' },
+  { id: 'ai_receptionist', label: 'Receptionist', unlocks: 'Call and text answering, leads and bookings' },
   { id: 'ai_assistant', label: 'Voice assistant', unlocks: 'The Assistant page (included in Business)' },
   { id: 'sms_credits', label: 'Extra SMS credits', unlocks: 'Text top-ups beyond the plan allowance' },
 ] as const

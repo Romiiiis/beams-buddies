@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { applyPlan, billingRow, packChoice, type Choice } from '@/lib/billing-server'
 import { serviceClient, signedIn } from '@/lib/push-server'
 import { stripeApi, stripeConfigured } from '@/lib/stripe'
-import { ADDONS, CUSTOM_SIZE, PLAN_NAMES, SIZES, addonMonthly, isAddonId, isPlanId, planMonthly, type AddonId } from '@/lib/plan-pricing'
+import { ADDONS, CUSTOM_SIZE, PLAN_NAMES, SIZES, addonMonthly, isAddonId, isCustomPrice, isPlanId, planMonthly, type AddonId } from '@/lib/plan-pricing'
 
 // A business that is already paying changes plan, team size, billing or add-ons. The existing Stripe subscription
 // is updated, so Stripe takes the unused time off and charges only the difference to the card on file.
@@ -16,7 +16,7 @@ function readChoice(body: any): Choice | null {
   const plan = String(body?.plan || '')
   const size = Number(body?.size)
   let addons: string[] = Array.isArray(body?.addons) ? Array.from(new Set<string>(body.addons.map(String))) : []
-  if (plan === 'business') addons = addons.filter(a => a !== 'ai_assistant')
+  addons = addons.filter(a => !isCustomPrice(a, plan))
   if (!isPlanId(plan) || !Number.isInteger(size) || size < 0 || size >= CUSTOM_SIZE || !addons.every(isAddonId)) return null
   if (ADDONS.some(a => a.soon && addons.includes(a.id))) return null
   return { plan, size, billing: body?.billing === 'annual' ? 'annual' : 'monthly', addons }

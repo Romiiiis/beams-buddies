@@ -68,7 +68,7 @@ export function ReceptionistPlatform() {
   return (
     <div style={{ background: WHITE, border: `1px solid ${LINE}`, borderRadius: 16, padding: 16, marginBottom: 20 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-        <h2 style={{ margin: 0, fontSize: 15, fontWeight: 800, color: TEXT }}>AI receptionist</h2>
+        <h2 style={{ margin: 0, fontSize: 15, fontWeight: 800, color: TEXT }}>Receptionist</h2>
         {status && (
           <button type="button" onClick={setUp} disabled={busy || !status.retell} style={{ ...BTN.primary, ...BTN_SM, ...(busy || !status.retell ? BTN.disabled : {}) }}>
             {busy ? 'Working...' : status.agent ? 'Update voice agent' : 'Set up voice agent'}
