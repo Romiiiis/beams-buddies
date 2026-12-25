@@ -15,7 +15,7 @@ export const CUSTOM_SIZE = SIZES.length - 1
 
 export const PLAN_PRICES: Record<PlanId, number[]> = {
   starter: [49, 89, 149, 199],
-  pro: [69, 129, 219, 289],
+  pro: [69, 149, 249, 289],
   business: [129, 229, 339, 429],
 }
 export const PLAN_NAMES: Record<PlanId, string> = { starter: 'Starter', pro: 'Pro', business: 'Business' }
