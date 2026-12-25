@@ -27,7 +27,7 @@ const FONT = 'var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", s
 
 const PLANS = [
   { id: 'starter', label: 'Starter', blurb: 'Quote, book, do the work and get paid.' },
-  { id: 'pro', label: 'Pro', blurb: 'Save time on reminders, follow-ups and bookkeeping.' },
+  { id: 'pro', label: 'Pro', blurb: 'Save time on reminders and follow-ups.' },
   { id: 'business', label: 'Business', blurb: 'See how every crew and job type is performing.' },
 ] as const
 const BANDS = [

@@ -15,7 +15,7 @@ export const CUSTOM_SIZE = SIZES.length - 1
 
 export const PLAN_PRICES: Record<PlanId, number[]> = {
   starter: [49, 89, 149, 199],
-  pro: [79, 129, 219, 289],
+  pro: [69, 129, 219, 289],
   business: [129, 229, 339, 429],
 }
 export const PLAN_NAMES: Record<PlanId, string> = { starter: 'Starter', pro: 'Pro', business: 'Business' }
@@ -75,6 +75,6 @@ export function planWas(plan: PlanId, size: number, annual: boolean): number | n
 // What each plan says about itself, shared by the Plans page and checkout (wording matches the website).
 export const PLAN_INFO: { id: PlanId; name: string; audience: string; lead: string; details: string[] }[] = [
   { id: 'starter', name: 'Starter', audience: 'Quote, book, do the work and get paid.', lead: 'Includes', details: ['Customer and site records', 'Quotes with online approval', 'Calendar and team scheduling', 'Field app with checklists and photos', 'Invoices and card payment links', 'Booking, quote and invoice emails', 'Email support'] },
-  { id: 'pro', name: 'Pro', audience: 'Save time on reminders, follow-ups and bookkeeping.', lead: 'All Starter features, plus', details: ['QR asset records', 'Service reminders by email', 'On-my-way and visit-moved emails', 'Overdue invoice reminders', 'Review requests after a job'] },
+  { id: 'pro', name: 'Pro', audience: 'Save time on reminders and follow-ups.', lead: 'All Starter features, plus', details: ['QR asset records', 'Service reminders by email', 'On-my-way and visit-moved emails', 'Overdue invoice reminders', 'Review requests after a job'] },
   { id: 'business', name: 'Business', audience: 'See how every crew and job type is performing.', lead: 'All Pro features, plus', details: ['Reporting by crew and job type', 'Your own wording on automatic emails', 'Lower add-on prices', 'Priority support'] },
 ]
