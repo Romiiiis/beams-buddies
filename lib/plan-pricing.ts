@@ -62,5 +62,5 @@ export function planWas(plan: PlanId, size: number, annual: boolean): number | n
 export const PLAN_INFO: { id: PlanId; name: string; audience: string; lead: string; details: string[] }[] = [
   { id: 'starter', name: 'Starter', audience: 'Quote, book, do the work and get paid.', lead: 'Includes', details: ['Customer and site records', 'Quotes with online approval', 'Calendar and team scheduling', 'Field app with checklists and photos', 'Invoices and card payment links', 'Booking, quote and invoice emails', 'Email support'] },
   { id: 'pro', name: 'Pro', audience: 'Save time on reminders, follow-ups and bookkeeping.', lead: 'All Starter features, plus', details: ['QR asset records', 'Service reminders by email', 'On-my-way and visit-moved emails', 'Overdue invoice reminders', 'Review requests after a job'] },
-  { id: 'business', name: 'Business', audience: 'See how every crew and job type is performing.', lead: 'All Pro features, plus', details: ['Reporting by crew and job type', 'Custom job templates', 'Your own wording on every email', 'Lower add-on prices', 'Priority support'] },
+  { id: 'business', name: 'Business', audience: 'See how every crew and job type is performing.', lead: 'All Pro features, plus', details: ['Reporting by crew and job type', 'Your own wording on automatic emails', 'Lower add-on prices', 'Priority support'] },
 ]
