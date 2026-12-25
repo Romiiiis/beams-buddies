@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { PageSkeleton } from '@/components/Skeleton'
 import { getIndustry } from '@/lib/industry-config'
+import { ReceptionistNumber, ReceptionistPlatform, useReceptionistNumbers } from './Receptionist'
 
 // Jobuls owner only. Change a customer's plan and add-ons, and see exactly what that gives them.
 // The database checks that the signed-in user is a platform admin (supabase/migrations/20261218b and
@@ -184,6 +185,7 @@ export default function AdminPage() {
   const [open, setOpen] = useState<Record<string, boolean>>({})
   const [search, setSearch] = useState('')
   const [planFilter, setPlanFilter] = useState<'all' | 'starter' | 'pro' | 'business'>('all')
+  const [numbers, setNumber] = useReceptionistNumbers()
 
   const load = useCallback(async () => {
     const { data: isAdmin } = await supabase.rpc('is_platform_admin')
@@ -345,6 +347,8 @@ export default function AdminPage() {
               </div>
             </div>
 
+            {numbers && <ReceptionistPlatform />}
+
             {requests.length > 0 && (
               <div style={{ ...card, padding: 16, marginBottom: 20 }}>
                 <h2 style={{ ...sectionTitle, margin: '0 0 6px' }}>Plan requests</h2>
@@ -462,6 +466,13 @@ export default function AdminPage() {
                               })}
                             </div>
                           </div>
+
+                          {numbers && (
+                            <div>
+                              <h2 style={sectionTitle}>Receptionist number</h2>
+                              <ReceptionistNumber businessId={r.id} current={numbers[r.id] || ''} onSaved={setNumber} />
+                            </div>
+                          )}
                         </div>
 
                         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 22, alignContent: 'start' }}>

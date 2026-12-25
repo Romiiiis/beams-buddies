@@ -107,6 +107,7 @@ function pctChange(current: number, previous: number) {
 const STATUS_CONFIG: Record<string, { label: string; tone: StatusTone }> = {
   booked: { label: 'Booked in', tone: 'success' },
   pending: { label: 'To call back', tone: 'warn' },
+  maybe: { label: 'Maybe', tone: 'neutral' },
   incomplete: { label: 'Missing details', tone: 'neutral' },
   wrong_number: { label: 'Wrong number', tone: 'danger' },
   converted: { label: 'Job created', tone: 'brand' },
@@ -238,12 +239,18 @@ function LeadDrawer({ lead, onClose, onUpdate, onConvert, onDelete, converting, 
           isMobile={isMobile}
           onClose={onClose}
           closeLabel="Back to leads"
-          eyebrow="Inbound call"
+          eyebrow={lead.source === 'receptionist_text' ? 'Text to your receptionist' : lead.source === 'receptionist_call' ? 'Call to your receptionist' : 'Inbound call'}
           title={lead.customer_name}
           detail={lead.phone_number}
           meta={
             <>
               <StatusBadge status={status} />
+              {lead.urgent && (
+                <>
+                  <span aria-hidden="true" style={{ color: '#CBD5E1', fontWeight: 700 }}>·</span>
+                  <Status label="Urgent" tone="danger" size={13} />
+                </>
+              )}
               {lead.job_type && (
                 <>
                   <span aria-hidden="true" style={{ color: '#CBD5E1', fontWeight: 700 }}>·</span>
@@ -266,7 +273,7 @@ function LeadDrawer({ lead, onClose, onUpdate, onConvert, onDelete, converting, 
           >
             <div style={{ padding: '14px 16px', borderBottom: `1px solid ${BORDER}`, display: 'flex', alignItems: 'center', gap: '10px' }}>
               <div style={{ width: 4, height: 34, borderRadius: '999px', background: TEAL, flexShrink: 0 }} />
-              <div style={{ fontSize: '14px', fontWeight: 900, color: TEXT }}>Call summary</div>
+              <div style={{ fontSize: '14px', fontWeight: 900, color: TEXT }}>{lead.source === 'receptionist_text' ? 'What they asked' : 'Call summary'}</div>
             </div>
             <div style={{ padding: '14px 16px', ...TYPE.body, fontSize: '13px', lineHeight: 1.7 }}>
               {lead.issue_summary || 'No summary recorded.'}
@@ -645,7 +652,7 @@ export default function LeadsPage() {
 
   const statusTabs = [
     { value: 'all', label: 'All leads', count: leads.length },
-    ...['pending', 'booked', 'converted', 'incomplete', 'wrong_number'].map(k => ({
+    ...['pending', 'maybe', 'booked', 'converted', 'incomplete', 'wrong_number'].map(k => ({
       value: k,
       label: STATUS_CONFIG[k].label,
       count: leads.filter(l => l.status === k).length,
@@ -659,6 +666,10 @@ export default function LeadsPage() {
 
   // Pipeline columns, in the order a lead normally moves through them
   const pipelineStages: PipelineStage[] = [
+    // Only once there is something to put in it: people who asked a question but did not ask for anything yet
+    ...(leads.some(l => l.status === 'maybe' || l.source?.startsWith('receptionist'))
+      ? [{ key: 'maybe', hint: 'Asked a question', label: STATUS_CONFIG.maybe.label, color: STATUS_DOT[STATUS_CONFIG.maybe.tone] }]
+      : []),
     { key: 'pending', hint: 'Call them back', label: STATUS_CONFIG.pending.label, color: STATUS_DOT[STATUS_CONFIG.pending.tone] },
     { key: 'booked', hint: 'Visit or quote booked', label: STATUS_CONFIG.booked.label, color: STATUS_DOT[STATUS_CONFIG.booked.tone] },
     { key: 'converted', hint: 'Now a customer', label: STATUS_CONFIG.converted.label, color: STATUS_DOT[STATUS_CONFIG.converted.tone] },
@@ -744,7 +755,7 @@ export default function LeadsPage() {
           equipment_type: 'other',
           brand: 'TBC',
           install_date: lead.preferred_date || toYMD(new Date()),
-          notes: [[lead.job_type, lead.issue_summary].filter(Boolean).join(' - '), lead.preferred_date ? `Booked: ${lead.preferred_date}${lead.preferred_start_time ? ` at ${String(lead.preferred_start_time).slice(0, 5)}` : ''}` : ''].filter(Boolean).join('. ') || null,
+          notes: [[lead.job_type, lead.issue_summary].filter(Boolean).join(' - '), lead.preferred_date ? `${lead.status === 'booked' ? 'Booked' : 'Asked for'}: ${lead.preferred_date}${lead.preferred_start_time ? ` at ${String(lead.preferred_start_time).slice(0, 5)}` : ''}` : ''].filter(Boolean).join('. ') || null,
         },
       ]).select('id').single()
 
@@ -756,7 +767,13 @@ export default function LeadsPage() {
 
       // A booked enquiry stays on the calendar: it becomes a real visit at the same time
       let visitMissed = false
-      const booked = lead.status === 'booked' && lead.preferred_date
+      // The receptionist may have put it on the calendar already: join that visit to the new customer and job
+      let alreadyThere = false
+      if (lead.visit_id) {
+        const { data: linked } = await supabase.from('job_visits').update({ customer_id: customer.id, job_id: job.id }).eq('id', lead.visit_id).neq('status', 'cancelled').select('id')
+        alreadyThere = !!linked?.length
+      }
+      const booked = !alreadyThere && lead.status === 'booked' && lead.preferred_date
       if (booked) {
         const start = new Date(`${String(lead.preferred_date).slice(0, 10)}T${String(lead.preferred_start_time || '09:00').slice(0, 5)}:00`)
         const type = String(lead.job_type || '').toLowerCase()
@@ -788,7 +805,7 @@ export default function LeadsPage() {
       setLeads(prev => prev.map(l => (l.id === lead.id ? updated : l)))
       setSelectedLead(updated)
       if (visitMissed) setToast({ text: 'The customer and job were created, but the visit could not be added. Please add it on the Calendar.', error: true })
-      else if (booked) setToast({ text: 'Customer and job created, and the visit is on the Calendar.' })
+      else if (booked || alreadyThere) setToast({ text: 'Customer and job created, and the visit is on the Calendar.' })
     } catch (err) {
       console.error('Convert error:', err)
       setToast({ text: 'Failed to convert the lead. Please try again.', error: true })

@@ -192,7 +192,7 @@ export const ASSISTANT_TOOLS = [
   },
   {
     name: 'list_leads',
-    description: 'List leads, newest first. status: pending, booked, converted, incomplete or wrong_number (optional).',
+    description: 'List leads, newest first. status: pending, maybe, booked, converted, incomplete or wrong_number (optional).',
     input_schema: { type: 'object', properties: { status: { type: 'string' } } },
   },
   {
@@ -313,10 +313,10 @@ export const ASSISTANT_TOOLS = [
   },
   {
     name: 'update_lead',
-    description: 'Change a lead\'s details or status (pending, booked, incomplete, wrong_number). Turning a lead into a customer is done in the app.',
+    description: 'Change a lead\'s details or status (pending, maybe, booked, incomplete, wrong_number). Turning a lead into a customer is done in the app.',
     input_schema: {
       type: 'object',
-      properties: { lead_id: str('Lead id'), status: { type: 'string', enum: ['pending', 'booked', 'incomplete', 'wrong_number'] }, follow_up_note: str(''), customer_name: str(''), phone_number: str(''), address: str(''), suburb: str(''), job_type: str(''), issue_summary: str(''), preferred_date: str('YYYY-MM-DD') },
+      properties: { lead_id: str('Lead id'), status: { type: 'string', enum: ['pending', 'maybe', 'booked', 'incomplete', 'wrong_number'] }, follow_up_note: str(''), customer_name: str(''), phone_number: str(''), address: str(''), suburb: str(''), job_type: str(''), issue_summary: str(''), preferred_date: str('YYYY-MM-DD') },
       required: ['lead_id'],
     },
   },
@@ -747,7 +747,7 @@ async function updateLead(ctx: ToolCtx, input: Input): Promise<ToolOutcome> {
   for (const col of ['issue_summary', 'follow_up_note'] as const) if (input[col] !== undefined) patch[col] = longText(input[col], 1000) || null
   if (input.preferred_date !== undefined) patch.preferred_date = DATE.test(String(input.preferred_date)) ? input.preferred_date : null
   if (input.status !== undefined) {
-    if (!['pending', 'booked', 'incomplete', 'wrong_number'].includes(text(input.status, 20))) return err('status must be pending, booked, incomplete or wrong_number.')
+    if (!['pending', 'maybe', 'booked', 'incomplete', 'wrong_number'].includes(text(input.status, 20))) return err('status must be pending, maybe, booked, incomplete or wrong_number.')
     patch.status = text(input.status, 20)
   }
   if (Object.keys(patch).length === 0) return err('Nothing to change was given.')

@@ -66,16 +66,21 @@ function timeAgo(dateStr?: string | null) {
 export function LeadPipeline({ leads, stages, isMobile, movingId, statusLabels, onOpen, onMove }: Props) {
   const [dragId, setDragId] = useState<string | null>(null)
   const [overStage, setOverStage] = useState<string | null>(null)
-  const [activeStage, setActiveStage] = useState<string>(stages[0].key)
+  // Phones open on the calls waiting to be returned, even when another column comes before it
+  const first = stages.find(s => s.key === 'pending') ?? stages[0]
+  const [activeStage, setActiveStage] = useState<string>(first.key)
 
   const stageOf = (status: string) =>
-    stages.find(s => s.key === status || s.alsoHolds?.includes(status))?.key ?? stages[0].key
+    stages.find(s => s.key === status || s.alsoHolds?.includes(status))?.key ?? first.key
   const byStage = (key: string) => leads.filter(l => stageOf(l.status) === key)
 
   function card(lead: any, stage: PipelineStage) {
     const booking = formatBooking(lead)
     const moving = movingId === lead.id
     const otherStatus = lead.status !== stage.key ? statusLabels[lead.status] : null
+    // A day someone asked for is not a booking until the status or the calendar says so
+    const bookedIn = lead.status === 'booked' || lead.status === 'converted' || !!lead.visit_id
+    const from = lead.source === 'receptionist_call' ? 'Receptionist call' : lead.source === 'receptionist_text' ? 'Receptionist text' : null
     return (
       <article
         key={lead.id}
@@ -148,10 +153,12 @@ export function LeadPipeline({ leads, stages, isMobile, movingId, statusLabels, 
           </div>
         )}
 
-        {(booking || otherStatus) && (
+        {(booking || otherStatus || lead.urgent || from) && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 10, flexWrap: 'wrap' }}>
-            {booking && <Status label={`Booked ${booking}`} tone="neutral" size={12} />}
+            {lead.urgent && <Status label="Urgent" tone="danger" size={12} strong />}
+            {booking && <Status label={`${bookedIn ? 'Booked' : 'Wants'} ${booking}`} tone="neutral" size={12} />}
             {otherStatus && <span style={{ fontSize: 12, fontWeight: 600, color: TEXT3 }}>{otherStatus}</span>}
+            {from && <span style={{ fontSize: 12, fontWeight: 600, color: TEXT3 }}>{from}</span>}
           </div>
         )}
 

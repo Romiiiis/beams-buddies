@@ -45,11 +45,13 @@ async function describe(db: Db, type: string, id: string): Promise<{ businessId:
     return { businessId: v.business_id, message: { title: `${name(v.customers)} booked online`, body: when, url: `/dashboard/calendar?visit=${id}` } }
   }
   if (type === 'lead') {
-    const { data } = await db.from('leads').select('business_id, customer_name, job_type, suburb').eq('id', id).single()
+    // All columns, so this keeps working whether or not the receptionist columns exist yet
+    const { data } = await db.from('leads').select('*').eq('id', id).single()
     const l = data as any
     if (!l) return null
     const body = [String(l.job_type || '').replace(/_/g, ' '), l.suburb].filter(Boolean).join(' · ') || 'To call back'
-    return { businessId: l.business_id, message: { title: `New enquiry from ${l.customer_name || 'a caller'}`, body, url: `/dashboard/leads?open=${id}` } }
+    const title = l.urgent ? `Urgent: call back ${l.customer_name || 'a caller'}` : `New enquiry from ${l.customer_name || 'a caller'}`
+    return { businessId: l.business_id, message: { title, body, url: `/dashboard/leads?open=${id}` } }
   }
   return null
 }
