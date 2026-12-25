@@ -88,6 +88,7 @@ export async function POST(request: Request) {
             preferredDate: convo.visit_id ? undefined : pick(data.preferred_date),
             preferredTime: convo.visit_id ? undefined : pick(data.preferred_time),
             putThrough: call.disconnection_reason === 'call_transfer',
+            passOn: pick(data.pass_on),
           },
           nowIn(ctx.business.timezone).date,
           task => after(task),

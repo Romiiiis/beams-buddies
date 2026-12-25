@@ -45,6 +45,8 @@ export async function POST(request: Request) {
         if (name === 'save_enquiry') {
           const label = OUTCOME_LABEL[input.outcome as Outcome] ?? 'Enquiry'
           actions.push(`Leads: ${[label, plain(input.name, 80), plain(input.summary, 200)].filter(Boolean).join(' · ')}`)
+          const passOn = plain(input.pass_on, 300)
+          if (passOn) actions.push(`Message to you: ${passOn}`)
           return { saved: true }
         }
         const out = await calendarTool(who.admin, ctx, null, name, input, { dryRun: true })

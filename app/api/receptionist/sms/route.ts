@@ -5,7 +5,7 @@ import { businessForNumber, canAnswer, json, serviceClient, type BusinessContext
 import { sendSms, validTwilioSignature } from '@/lib/receptionist/sms'
 import { textReply, textReady, type Turn } from '@/lib/receptionist/text-agent'
 import { calendarTool, CONVERSATION_COLUMNS } from '@/lib/receptionist/conversation'
-import { recordEnquiry, type Conversation } from '@/lib/receptionist/actions'
+import { bookedLead, forwardMessage, recordEnquiry, type Conversation } from '@/lib/receptionist/actions'
 import { toE164 } from '@/lib/receptionist/phone'
 import { nowIn } from '@/lib/receptionist/prompt'
 import { OUTCOMES, plain, type Outcome } from '@/lib/receptionist/settings'
@@ -81,6 +81,8 @@ async function answer(from: string, to: string | null, body: string, sid: string
     if ([...convo.messages].reverse().find(m => m.role === 'user')?.id !== sid) return
 
     const today = nowIn(ctx.business.timezone).date
+    // Looked up before answering: someone already booked in may be writing to change or cancel it
+    const booked = await bookedLead(db, ctx, from)
     const save = async (outcome: Outcome, input: Record<string, unknown>) => {
       const leadId = await recordEnquiry(
         db,
@@ -96,6 +98,7 @@ async function answer(from: string, to: string | null, body: string, sid: string
           summary: String(input.summary ?? ''),
           preferredDate: String(input.preferred_date ?? ''),
           preferredTime: String(input.preferred_time ?? ''),
+          passOn: String(input.pass_on ?? ''),
         },
         today,
       )
@@ -120,8 +123,13 @@ async function answer(from: string, to: string | null, body: string, sid: string
     } catch (error) {
       // Nothing is lost if the AI is unavailable: the message goes to Leads for a person to answer
       console.error('receptionist: could not write a reply', error)
-      await save('callback', { summary: `Texted: ${body}` })
+      await save('callback', { summary: `Texted: ${body}`, pass_on: body })
       return
+    }
+    if (booked && !convo.told) {
+      // Everything sent since our last reply, so nothing is lost when several texts arrive together
+      const ours = convo.messages.map(m => m.role).lastIndexOf('assistant')
+      await forwardMessage(db, ctx, convo, booked, convo.messages.slice(ours + 1).map(m => m.text).join(' '))
     }
     if (!reply) return
     await db.rpc('receptionist_append_message', { p_id: convo.id, p_message: { role: 'assistant', text: reply, at: new Date().toISOString() } })

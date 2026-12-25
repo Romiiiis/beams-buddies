@@ -96,7 +96,7 @@ export const ANALYSIS_FIELDS = [
     type: 'enum',
     name: 'outcome',
     description:
-      'What should happen next. booked: a time was booked with book_appointment. booking_request: wants a visit but no time was booked. quote_request: wants a price or quote sent. urgent: urgent or unsafe. callback: asked for a person to call. enquiry: only asked questions. incomplete: hung up before saying what they need. wrong_number. spam: sales or robocall.',
+      'What should happen next. booked: a time was booked with book_appointment. booking_request: wants a visit but no time was booked. quote_request: wants a price or quote sent. urgent: urgent or unsafe. callback: asked for a person to call, wants to change or cancel a booking, left a message for someone, or was told the team would get back to them. enquiry: only asked questions. incomplete: hung up before saying what they need. wrong_number. spam: sales or robocall.',
     choices: [...OUTCOMES],
   },
   { type: 'string', name: 'customer_name', description: "Caller's name, or empty" },
@@ -107,6 +107,7 @@ export const ANALYSIS_FIELDS = [
   { type: 'string', name: 'issue_summary', description: 'What the caller needs, in one or two sentences' },
   { type: 'string', name: 'preferred_date', description: 'The day they want, as YYYY-MM-DD, or empty' },
   { type: 'string', name: 'preferred_time', description: 'The time they want in 24 hour HH:MM, or empty (morning 09:00, afternoon 13:00)' },
+  { type: 'string', name: 'pass_on', description: 'Only a message, special instruction, change or cancellation the team must hear that the other fields do not cover, in one or two sentences. Otherwise empty.' },
 ] as const
 
 // Used only when no business is known: our server could not be reached as the phone rang (the voice service then

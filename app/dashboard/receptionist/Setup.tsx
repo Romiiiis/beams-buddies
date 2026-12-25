@@ -70,7 +70,7 @@ export function Setup({ draft, change, business }: { draft: Draft; change: (patc
           <Field label="Your mobile" htmlFor="rc-mobile" hint={needsMobile ? <span style={{ color: '#B45309' }}>Add your mobile so it can reach you.</span> : 'Where alerts and urgent calls go.'}>
             <input id="rc-mobile" type="tel" inputMode="tel" autoComplete="tel" value={draft.owner_mobile} placeholder="0412 345 678" onChange={e => change({ owner_mobile: e.target.value })} style={FIELD} />
           </Field>
-          <Toggle label="Text me new enquiries" hint="Bookings, quotes wanted, call backs and urgent jobs." on={draft.sms_owner} onChange={() => change({ sms_owner: !draft.sms_owner })} />
+          <Toggle label="Text me new enquiries" hint="Bookings, quotes wanted, call backs, urgent jobs and messages to pass on." on={draft.sms_owner} onChange={() => change({ sms_owner: !draft.sms_owner })} />
           <Toggle label="Text callers a confirmation" hint="Sent to their mobile after the call." on={draft.sms_customer} onChange={() => change({ sms_customer: !draft.sms_customer })} />
           <div style={{ fontSize: 12, lineHeight: 1.5, color: TEXT3 }}>Every enquiry also appears in Leads, with a notification on your phone if you have them on.</div>
         </Card>

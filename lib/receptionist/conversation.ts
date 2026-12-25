@@ -75,6 +75,7 @@ export async function calendarTool(
   const made = await bookSlot(db, ctx.id, tz, ctx.settings, date, time, details)
   if (!made) return { result: { booked: false, note: 'That time has just gone. Use check_availability and offer another.' } }
   // Changed their mind during the conversation: the earlier booking is let go, never two
+  const moved = !!convo.visit_id
   if (convo.visit_id) await db.from('job_visits').update({ status: 'cancelled' }).eq('id', convo.visit_id).eq('business_id', ctx.id)
   convo.visit_id = made.visitId
   const when = spokenTime(made.startMs, tz)
@@ -88,7 +89,7 @@ export async function calendarTool(
     db,
     ctx,
     convo,
-    { outcome: 'booked', name: details.name, phone: details.phone, address: details.address, suburb: details.suburb, jobType: details.jobType, summary: details.job, preferredDate: date, preferredTime: time },
+    { outcome: 'booked', name: details.name, phone: details.phone, address: details.address, suburb: details.suburb, jobType: details.jobType, summary: details.job, preferredDate: date, preferredTime: time, moved },
     nowIn(tz).date,
     later,
   )

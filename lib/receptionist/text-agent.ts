@@ -28,6 +28,7 @@ export function textTools(autoBook: boolean) {
           description: 'booking_request: wants a visit. quote_request: wants a price. callback: wants a person. urgent: urgent or unsafe. enquiry: only asking.',
         },
         summary: str('What they need, in one or two sentences'),
+        pass_on: str('Only when the business needs to hear something new from them: a message for someone, a change or cancellation, or a question you could not answer. One or two sentences in their words. The business is told straight away. Leave it out otherwise, and do not repeat what was already passed on.'),
         name: str('Their name'),
         phone: str('A different number to call, only if they give one'),
         address: str('Street address'),

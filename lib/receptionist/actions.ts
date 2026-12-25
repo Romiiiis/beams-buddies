@@ -21,6 +21,10 @@ export type Enquiry = {
   preferredTime?: string
   /** The voice receptionist handed the caller to the owner’s phone */
   putThrough?: boolean
+  /** Something the business should hear now, however far along the enquiry already is */
+  passOn?: string
+  /** A time booked earlier in this conversation has just been changed */
+  moved?: boolean
 }
 
 export type Conversation = {
@@ -29,7 +33,12 @@ export type Conversation = {
   caller_number: string
   lead_id: string | null
   visit_id: string | null
+  /** Set once the business has been alerted while handling this request */
+  told?: boolean
 }
+
+/** What makes this alert different from a plain new enquiry */
+type Alert = { putThrough?: boolean; moved?: boolean; passOn?: string; followUp?: boolean }
 
 const JOB_TYPES = ['installation', 'service', 'repair', 'quote', 'site_visit']
 const UNKNOWN_NAME: Record<Conversation['channel'], string> = { call: 'Unknown caller', text: 'Text enquiry' }
@@ -84,28 +93,34 @@ function whenWords(lead: Record<string, unknown>) {
   return time ? `${day} ${time}` : day
 }
 
-export function ownerText(outcome: Outcome, lead: Record<string, unknown>, bookedFor: string | null, putThrough = false): string {
+const sentence = (text: string) => `${text}${/[.!?]$/.test(text) ? '' : '.'}`
+
+export function ownerText(outcome: Outcome, lead: Record<string, unknown>, bookedFor: string | null, how: Alert = {}): string {
   const who = [lead.customer_name, lead.phone_number].filter(Boolean).join(', ')
+  const link = `${APP_URL}/dashboard/leads?open=${lead.id}`
+  // Nothing has changed on the lead, they just need to hear it
+  if (how.followUp) return `Message from ${who}: ${sentence(how.passOn || '')} ${link}`
   const where = [lead.address, lead.suburb].filter(Boolean).join(', ')
   const what = plain(lead.issue_summary, 200)
   const wants = whenWords(lead)
   const head =
-    outcome === 'urgent' ? (putThrough ? 'Urgent call put through to you, ring back if you missed it' : 'URGENT, call back now') : outcome === 'booked' ? 'New booking' : outcome === 'quote_request' ? 'Quote needed' : outcome === 'booking_request' ? 'Booking request, please confirm' : 'Call back needed'
+    outcome === 'urgent' ? (how.putThrough ? 'Urgent call put through to you, ring back if you missed it' : 'URGENT, call back now') : how.moved ? 'Booking moved' : outcome === 'booked' ? 'New booking' : outcome === 'quote_request' ? 'Quote needed' : outcome === 'booking_request' ? 'Booking request, please confirm' : 'Call back needed'
   return [
     `${head}: ${who}.`,
-    bookedFor ? `Booked ${bookedFor}.` : wants ? `Wants ${wants}.` : '',
-    what ? `${what}${/[.!?]$/.test(what) ? '' : '.'}` : '',
+    bookedFor ? `${how.moved ? 'Now' : 'Booked'} ${bookedFor}.` : wants ? `Wants ${wants}.` : '',
+    what ? sentence(what) : '',
     where ? `${where}.` : '',
-    `${APP_URL}/dashboard/leads?open=${lead.id}`,
+    how.passOn && !what.includes(how.passOn) ? `They said: ${sentence(how.passOn)}` : '',
+    link,
   ]
     .filter(Boolean)
     .join(' ')
 }
 
-export function customerText(outcome: Outcome, business: string, name: string, bookedFor: string | null, wants: string): string {
+export function customerText(outcome: Outcome, business: string, name: string, bookedFor: string | null, wants: string, moved = false): string {
   const first = name && !Object.values(UNKNOWN_NAME).includes(name) ? name.split(/\s+/)[0] : 'there'
   const from = business || 'us'
-  if (outcome === 'booked' && bookedFor) return `Hi ${first}, you're booked with ${from} on ${bookedFor}. Need to change it? Just reply to this text.`
+  if (outcome === 'booked' && bookedFor) return `Hi ${first}, ${moved ? `your booking with ${from} is now` : `you're booked with ${from} on`} ${bookedFor}. Need to change it? Just reply to this text.`
   if (outcome === 'urgent') return `Hi ${first}, it's ${from}. We've marked this as urgent and will call you as soon as we can. If anyone is in danger, call 000.`
   if (outcome === 'quote_request') return `Hi ${first}, thanks for calling ${from}. We'll be in touch with your quote. Reply to this text if you want to add anything.`
   if (outcome === 'booking_request') return `Hi ${first}, thanks for calling ${from}. We've noted you'd like ${wants || 'a visit'} and will be in touch to confirm the time.`
@@ -123,7 +138,7 @@ export async function notifyBusiness(db: SupabaseClient, businessId: string, mes
   }
 }
 
-async function alert(db: SupabaseClient, ctx: BusinessContext, convo: Conversation, outcome: Outcome, lead: Record<string, unknown>, how: { inserted: boolean; putThrough?: boolean }) {
+async function alert(db: SupabaseClient, ctx: BusinessContext, convo: Conversation, outcome: Outcome, lead: Record<string, unknown>, how: Alert & { inserted: boolean }) {
   const s = ctx.settings
   const tz = ctx.business.timezone
   let bookedFor: string | null = null
@@ -134,19 +149,36 @@ async function alert(db: SupabaseClient, ctx: BusinessContext, convo: Conversati
 
   // A new "to call back" enquiry already sends a phone notification from the database itself
   if (!how.inserted || lead.status !== 'pending') {
-    const title = outcome === 'urgent' ? `Urgent: call ${lead.customer_name}` : outcome === 'booked' ? `${lead.customer_name} is booked in` : `New enquiry from ${lead.customer_name}`
-    await notifyBusiness(db, ctx.id, { title, body: bookedFor || plain(lead.issue_summary, 120) || 'Open Leads', url: `/dashboard/leads?open=${lead.id}`, tag: `lead:${lead.id}` })
+    const title = how.followUp ? `Message from ${lead.customer_name}` : outcome === 'urgent' ? `Urgent: call ${lead.customer_name}` : how.moved ? `${lead.customer_name} changed their booking` : outcome === 'booked' ? `${lead.customer_name} is booked in` : `New enquiry from ${lead.customer_name}`
+    const body = how.followUp ? how.passOn || 'Open Leads' : bookedFor || plain(lead.issue_summary, 120) || 'Open Leads'
+    // Each message gets its own notification; other alerts about a lead replace the one before
+    await notifyBusiness(db, ctx.id, { title, body, url: `/dashboard/leads?open=${lead.id}`, tag: how.followUp ? `message:${Date.now()}` : `lead:${lead.id}` })
   }
 
   const from = ctx.number || ''
-  if (s.sms_owner && s.owner_mobile && from) await sendSms(db, ctx.id, from, s.owner_mobile, ownerText(outcome, lead, bookedFor, how.putThrough))
+  if (s.sms_owner && s.owner_mobile && from) await sendSms(db, ctx.id, from, s.owner_mobile, ownerText(outcome, lead, bookedFor, how))
 
   // Someone texting already has their answer in the conversation
   const caller = toE164(convo.caller_number)
   const phone = toE164(lead.phone_number) ?? caller
-  if (convo.channel === 'call' && s.sms_customer && from && phone && isAuMobile(phone) && phone !== s.owner_mobile && phone !== from) {
-    await sendSms(db, ctx.id, from, phone, customerText(outcome, ctx.business.name, String(lead.customer_name || ''), bookedFor, whenWords(lead)))
+  if (!how.followUp && convo.channel === 'call' && s.sms_customer && from && phone && isAuMobile(phone) && phone !== s.owner_mobile && phone !== from) {
+    await sendSms(db, ctx.id, from, phone, customerText(outcome, ctx.business.name, String(lead.customer_name || ''), bookedFor, whenWords(lead), how.moved))
   }
+}
+
+/** The lead of someone who is booked in for a visit still to come (or one that started today), if there is one. */
+export async function bookedLead(db: SupabaseClient, ctx: BusinessContext, number: string): Promise<Record<string, unknown> | null> {
+  const { data: leads } = await db.from('leads').select('id, customer_name, phone_number, visit_id').eq('business_id', ctx.id).eq('phone_number', showPhone(number))
+  const booked = (leads || []).filter(l => l.visit_id)
+  if (!booked.length) return null
+  const { data: visits } = await db.from('job_visits').select('id').eq('business_id', ctx.id).in('id', booked.map(l => l.visit_id)).neq('status', 'cancelled').gte('start_at', new Date(Date.now() - 12 * 3600000).toISOString())
+  const next = visits?.[0]?.id
+  return next ? booked.find(l => l.visit_id === next) ?? null : null
+}
+
+/** What a booked-in customer writes goes to the business word for word: it may be a change or a cancellation. */
+export async function forwardMessage(db: SupabaseClient, ctx: BusinessContext, convo: Conversation, lead: Record<string, unknown>, message: string) {
+  await alert(db, ctx, convo, 'callback', lead, { inserted: false, followUp: true, passOn: plain(message, 300) })
 }
 
 /**
@@ -161,8 +193,10 @@ export async function recordEnquiry(
   today: string,
   later?: (task: () => Promise<void>) => void,
 ): Promise<string | null> {
-  const tell = async (outcome: Outcome, lead: Record<string, unknown>, inserted: boolean) => {
-    const task = () => alert(db, ctx, convo, outcome, lead, { inserted, putThrough: e.putThrough })
+  const passOn = plain(e.passOn, 300)
+  const tell = async (outcome: Outcome, lead: Record<string, unknown>, inserted: boolean, followUp = false) => {
+    convo.told = true
+    const task = () => alert(db, ctx, convo, outcome, lead, { inserted, followUp, passOn, putThrough: e.putThrough, moved: e.moved })
     if (later) later(task)
     else await task()
   }
@@ -178,7 +212,8 @@ export async function recordEnquiry(
   }
 
   const fields = fieldsOf(e, convo, today)
-  const outcome: Outcome = convo.visit_id ? 'booked' : e.outcome
+  // Something to pass on is something to act on, even from someone who was only asking
+  const outcome: Outcome = convo.visit_id ? 'booked' : passOn && !ACTIONABLE.includes(e.outcome) ? 'callback' : e.outcome
   const wantsStatus = statusFor(outcome)
   const urgent = e.outcome === 'urgent'
 
@@ -191,8 +226,9 @@ export async function recordEnquiry(
     const movedUp = RANK[status] >= RANK.pending && (RANK[existing.status as string] ?? 0) < RANK.pending
     const nowBooked = status === 'booked' && existing.status !== 'booked'
     const nowUrgent = urgent && !existing.urgent
-    if (movedUp || nowBooked || nowUrgent) {
-      await tell(nowUrgent ? 'urgent' : status === 'booked' ? 'booked' : outcome, lead, false)
+    const changed = movedUp || nowBooked || nowUrgent || !!e.moved
+    if (changed || passOn) {
+      await tell(nowUrgent ? 'urgent' : status === 'booked' ? 'booked' : outcome, lead, false, !changed)
     }
     return existing.id as string
   }
