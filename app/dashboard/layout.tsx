@@ -156,6 +156,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     <BusinessContext.Provider value={{ business, loading, refresh, plan, teamBand, entitlements, trialEndsAt, access }}>
       <TourProvider>
       <div style={{ display: 'flex', minHeight: '100vh', background: '#FAFAFA' }}>
+        <div className="app-top-edge" aria-hidden="true" />
         <Sidebar active={active} />
         <div className="jb-route">{ready && !access && <TrialBar />}{!access && planStatus === 'past_due' && <PaymentFailedBar payUrl={payUrl} />}{!ready || !allowed ? null : locked ? <AccountLocked trialOver={trialOver} payUrl={payUrl} /> : children}</div>
       </div>

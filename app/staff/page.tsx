@@ -111,6 +111,7 @@ function Staff() {
 
   return (
     <div style={{ fontFamily: FONT, minHeight: '100vh', background: '#FAFAFA', paddingBottom: 'calc(40px + env(safe-area-inset-bottom))' }}>
+      <div className="app-top-edge white" aria-hidden="true" />
       <header style={{ background: WHITE, borderBottom: `1px solid ${LINE}`, padding: 'calc(env(safe-area-inset-top) + 12px) 16px 12px' }}>
         <div style={{ maxWidth: 640, margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <JobulsLogo />

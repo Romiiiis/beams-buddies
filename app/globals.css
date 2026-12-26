@@ -402,3 +402,11 @@ input.jb-date:not(:valid)::-webkit-datetime-edit { color: #64748B; }
 @media (hover: none) and (pointer: coarse) {
   input.jb-date { font-size: 16px; }
 }
+
+/* In the Home Screen app, newer iPhones blur whatever sits just under the status bar.
+   A solid strip fixed to the top edge stops that. Keep it this tall: a hairline is ignored. */
+.app-top-edge { display: none; }
+@media screen and (display-mode: standalone) and (max-width: 767px) {
+  .app-top-edge { display: block; position: fixed; top: 0; left: 0; right: 0; height: 12px; background: #FAFAFA; z-index: 39; }
+  .app-top-edge.white { background: #FFFFFF; }
+}

@@ -20,7 +20,7 @@ export function AccountLocked({ trialOver, payUrl }: { trialOver: boolean; payUr
 
 export function PaymentFailedBar({ payUrl }: { payUrl: string | null }) {
   return (
-    <div role="alert" style={{ padding: '10px 20px', fontFamily: FONT, fontSize: 14, fontWeight: 700, color: '#B91C1C', borderBottom: `1px solid ${LINE}`, display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+    <div role="alert" style={{ zIndex: 40, padding: '10px 20px', fontFamily: FONT, fontSize: 14, fontWeight: 700, color: '#B91C1C', borderBottom: `1px solid ${LINE}`, display: 'flex', gap: 12, flexWrap: 'wrap' }}>
       <span>Your last payment did not go through.</span>
       {payUrl && <a href={payUrl} style={{ color: TEXT, fontWeight: 800 }}>Pay it now</a>}
     </div>
