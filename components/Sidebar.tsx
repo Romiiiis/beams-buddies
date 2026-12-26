@@ -40,6 +40,7 @@ const navMain = [
 const navFinance = [
   { label: 'Quotes', href: '/dashboard/quotes' },
   { label: 'Invoices', href: '/dashboard/invoices' },
+  { label: 'Price list', href: '/dashboard/price-list' },
 ]
 
 const navManage = [
@@ -64,6 +65,7 @@ const navWork = [
 const navMoney = [
   { label: 'Quotes', href: '/dashboard/quotes' },
   { label: 'Invoices', href: '/dashboard/invoices' },
+  { label: 'Price list', href: '/dashboard/price-list' },
   { label: 'Reports', href: '/dashboard/reports' },
 ]
 const MARKETING_NAV = { label: 'Marketing', href: '/dashboard/marketing' }
@@ -145,6 +147,7 @@ const icons: Record<string, React.ReactElement> = {
   '/dashboard/jobs': <JobsIcon />,
   '/dashboard/quotes': <QuotesIcon />,
   '/dashboard/invoices': <InvoicesIcon />,
+  '/dashboard/price-list': <AppIcon name="receipt" size={20} />,
   '/dashboard/schedule': <ScheduleIcon />,
   '/dashboard/assistant': <AppIcon name="mic" size={20} />,
   '/dashboard/receptionist': <AppIcon name="call" size={20} />,
@@ -262,6 +265,7 @@ export function Sidebar({ active }: { active: string }) {
       '/dashboard/receptionist',
       '/dashboard/quotes',
       '/dashboard/invoices',
+      '/dashboard/price-list',
       '/dashboard/schedule',
       '/dashboard/marketing',
       '/dashboard/promotions',

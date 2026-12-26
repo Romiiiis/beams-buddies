@@ -5,11 +5,11 @@ import { supabase } from '@/lib/supabase'
 import { money } from '@/lib/format'
 import { BTN, BTN_SM, LINE, RED, TEAL, TEAL_DARK, TEXT, TEXT2, TEXT3, WHITE } from '@/components/forms'
 import { type Expense, categoryLabel, exGst } from '@/lib/expenses'
-import { BILLED_STATUSES, jobCosting } from '@/lib/job-costing'
+import { BILLED_STATUSES, type TimeLike, jobCosting } from '@/lib/job-costing'
 import { JobCostModal } from './JobCostModal'
 
 type Inv = { id: string; invoice_number: string; status: string; subtotal: number; total: number }
-type VisitRow = { start_at: string; end_at: string; status: string; staff_id: string | null }
+type VisitRow = { id: string; start_at: string; end_at: string; status: string; staff_id: string | null }
 
 const COLUMNS = 'id, business_id, spent_on, description, supplier, category, amount, gst, job_id, created_at'
 const INV_COLUMNS = 'id, invoice_number, status, subtotal, total'
@@ -32,6 +32,7 @@ export function JobCosts({ job, isMobile, refresh = 0 }: { job: any; isMobile: b
   const [expenses, setExpenses] = useState<Expense[]>([])
   const [visits, setVisits] = useState<VisitRow[]>([])
   const [rates, setRates] = useState<Map<string, number>>(new Map())
+  const [time, setTime] = useState<TimeLike[]>([])
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState<Expense | null>(null)
   const [busy, setBusy] = useState(false)
@@ -43,10 +44,13 @@ export function JobCosts({ job, isMobile, refresh = 0 }: { job: any; isMobile: b
     Promise.all([
       supabase.from('invoices').select(INV_COLUMNS).eq('job_id', job.id).order('created_at'),
       supabase.from('expenses').select(COLUMNS).eq('job_id', job.id).order('spent_on', { ascending: false }),
-      supabase.from('job_visits').select('start_at, end_at, status, staff_id').eq('job_id', job.id).eq('status', 'completed'),
+      supabase.from('job_visits').select('id, start_at, end_at, status, staff_id').eq('job_id', job.id),
       supabase.from('staff_pay').select('staff_id, hourly_cost').eq('business_id', job.business_id),
-    ]).then(([inv, ex, vi, st]) => {
+    ]).then(async ([inv, ex, vi, st]) => {
+      const ids = ((vi.data as unknown as VisitRow[]) || []).map(v => v.id)
+      const clocked = ids.length ? await supabase.from('time_entries').select('visit_id, staff_id, started_at, ended_at').in('visit_id', ids) : null
       if (cancelled) return
+      setTime((clocked?.data as TimeLike[]) || [])
       if (inv.error || ex.error) setError('Some figures could not be loaded.')
       setInvoices((inv.data as unknown as Inv[]) || [])
       setExpenses((ex.data as unknown as Expense[]) || [])
@@ -59,7 +63,7 @@ export function JobCosts({ job, isMobile, refresh = 0 }: { job: any; isMobile: b
     }
   }, [job.id, job.business_id, refresh])
 
-  const result = useMemo(() => jobCosting({ invoices, expenses, visits, hourlyCost: rates }), [invoices, expenses, visits, rates])
+  const result = useMemo(() => jobCosting({ invoices, expenses, visits, time, hourlyCost: rates }), [invoices, expenses, visits, time, rates])
 
   function saved(e: Expense) {
     setExpenses(prev => {
@@ -74,7 +78,7 @@ export function JobCosts({ job, isMobile, refresh = 0 }: { job: any; isMobile: b
   // The whole price of the job: every invoice for it that has not been cancelled, drafts included, without GST
   const price = invoices.filter(i => i.status !== 'cancelled').reduce((sum, i) => sum + Number(i.subtotal || 0), 0)
   const notCounted = invoices.filter(i => !BILLED_STATUSES.includes(i.status) && i.status !== 'cancelled').length
-  const empty = invoices.length === 0 && expenses.length === 0 && visits.length === 0
+  const empty = invoices.length === 0 && expenses.length === 0 && result.hours === 0
 
   return (
     <div style={{ background: WHITE, border: `1px solid ${LINE}`, borderRadius: 14, overflow: 'hidden', padding: 16, flexShrink: 0 }}>
@@ -131,7 +135,7 @@ export function JobCosts({ job, isMobile, refresh = 0 }: { job: any; isMobile: b
               <span>{money(result.expenses)}</span>
             </div>
             <div style={{ ...rowStyle, color: TEXT2, paddingLeft: 10 }}>
-              <span>Labour{result.hours > 0 ? ` · ${result.hours} h on finished visits` : ''}</span>
+              <span>Labour{result.hours > 0 ? ` · ${result.hours} h clocked or booked` : ''}</span>
               <span>{money(result.labour)}</span>
             </div>
             {result.unvaluedHours > 0 && (

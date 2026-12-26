@@ -112,6 +112,11 @@ export function PublicDocument({ kind, token }: Props) {
   const paid = Number(document?.amount_paid || 0)
   const owing = Math.max(0, Number(document?.total || 0) - paid)
   const quoteCanRespond = kind === 'quote' && document?.status === 'sent'
+  const depositPercent = kind === 'quote' ? Number(document?.deposit_percent || 0) : 0
+  const depositAsked = Math.round(Number(document?.total || 0) * depositPercent) / 100
+  // The deposit's own invoice, once there is one to pay
+  const deposit = kind === 'quote' && document?.status === 'accepted' ? data?.deposit : null
+  const depositOwing = deposit ? Math.max(0, Number(deposit.total) - Number(deposit.amount_paid || 0)) : 0
   // The database stops taking acceptances after this date, so the button is not offered either
   const now = new Date()
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
@@ -192,6 +197,23 @@ export function PublicDocument({ kind, token }: Props) {
               </article>
             )}
 
+            {deposit && (
+              <article style={{ ...cardStyle, display: 'grid', gap: 12, borderColor: '#BFE7E3' }}>
+                {deposit.status === 'paid' || depositOwing <= 0 ? (
+                  <div role="status" style={{ fontSize: 15, fontWeight: 700, color: TEAL_DARK }}>Deposit of {money(deposit.total)} received. Thank you.</div>
+                ) : (
+                  <>
+                    <div>
+                      <div style={{ color: TEAL_DARK, fontSize: 12, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase' }}>Deposit to pay</div>
+                      <div style={{ fontSize: 34, fontWeight: 800, color: INK, letterSpacing: '-0.03em', margin: '4px 0 2px' }}>{money(depositOwing)}</div>
+                      <div style={{ color: MUTED, fontSize: 13, lineHeight: 1.5 }}>Your quote is accepted. Pay the deposit so {business.name || 'the business'} can go ahead.</div>
+                    </div>
+                    <a href={`/invoice/${deposit.token}`} style={{ display: 'block', textAlign: 'center', background: TEAL_DARK, color: '#FFFFFF', fontWeight: 800, fontSize: 16, borderRadius: 12, padding: '14px 16px', textDecoration: 'none' }}>Pay deposit</a>
+                  </>
+                )}
+              </article>
+            )}
+
             <article className="d-card d-card-border" style={cardStyle}>
               <div className="d-card-body" style={{ padding: 0, gap: 14 }}>
                 <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 14 }}>
@@ -230,6 +252,7 @@ export function PublicDocument({ kind, token }: Props) {
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Subtotal</span><strong>{money(document.subtotal)}</strong></div>
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>GST ({Number(document.tax_rate || 0)}%)</span><strong>{money(document.tax_amount)}</strong></div>
                   <div style={{ borderTop: `1px solid ${LINE}`, paddingTop: 8, display: 'flex', justifyContent: 'space-between', fontSize: 16, color: INK }}><strong>Total</strong><strong>{money(document.total)}</strong></div>
+                  {depositPercent > 0 && <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}><span>Deposit on acceptance ({depositPercent}%)</span><strong>{money(depositAsked)}</strong></div>}
                   {kind === 'invoice' && paid > 0 && <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>Paid</span><strong>{money(paid)}</strong></div>}
                   {kind === 'invoice' && owing > 0 && <div style={{ display: 'flex', justifyContent: 'space-between', color: TEAL_DARK }}><strong>Amount due</strong><strong>{money(owing)}</strong></div>}
                 </div>
@@ -262,6 +285,7 @@ export function PublicDocument({ kind, token }: Props) {
                   {expired && <div role="status" style={{ fontSize: 13, lineHeight: 1.5, color: TEXT }}>This quote was valid until {shortDate(document.valid_until)}. Ask {business.name || 'the business'} for an updated price below.</div>}
                   <label style={{ display: 'grid', gap: 5, color: MUTED, fontSize: 12, fontWeight: 700 }}>Your name<input style={fieldStyle} value={name} onChange={event => setName(event.target.value)} placeholder="Full name" /></label>
                   <label style={{ display: 'grid', gap: 5, color: MUTED, fontSize: 12, fontWeight: 700 }}>Message (optional)<textarea style={{ ...fieldStyle, resize: 'vertical' }} value={message} onChange={event => setMessage(event.target.value)} placeholder="Add a note for the business" rows={3} /></label>
+                  {!expired && depositPercent > 0 && <div style={{ fontSize: 13, lineHeight: 1.5, color: TEXT }}>Accepting this quote asks for a deposit of <strong style={{ color: INK }}>{money(depositAsked)}</strong>. You can pay it on the next screen.</div>}
                   {responded && <div role="status" style={{ color: TEAL_DARK, fontSize: 13 }}>{responded}</div>}
                   {error && <div role="alert" style={{ color: '#B42318', fontSize: 13 }}>{error}</div>}
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>

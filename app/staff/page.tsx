@@ -8,6 +8,7 @@ import { VISIT_STATUS, type VisitStatus } from '@/lib/schedule'
 import { AppIcon, type AppIconName } from '@/components/AppIcon'
 import { JobulsLogo } from '@/components/JobulsLogo'
 import { canOpen } from '@/lib/team-access'
+import { fmtDuration } from '@/lib/job-costing'
 import { BTN, FIELD, FONT, LINE, RED, TEXT, TEXT2, TEXT3, WHITE } from '@/components/forms'
 
 // What a staff member sees: their scheduled jobs, and everything about each one. They can move a job along,
@@ -24,6 +25,8 @@ type Job = Card & {
   checklists: { id: string; title: string; items: Item[]; signed: boolean }[]
 }
 type Photo = { id: string; url: string; thumb: string }
+type Clock = { since: string | null; minutes: number; elsewhere: string | null }
+type Running = { visit_id: string | null; since: string; title: string }
 
 const money = (n: number) => `$${Number(n).toLocaleString('en-AU', { minimumFractionDigits: 2 })}`
 const card: React.CSSProperties = { background: WHITE, border: `1px solid ${LINE}`, borderRadius: 14, padding: 16 }
@@ -37,6 +40,7 @@ function Staff() {
   const open = useSearchParams().get('job')
   const [me, setMe] = useState<Me | null | undefined>(undefined)
   const [jobs, setJobs] = useState<Card[] | null>(null)
+  const [running, setRunning] = useState<Running | null>(null)
   const [error, setError] = useState('')
   // The first dashboard screen this person has been given, if any
   const [office, setOffice] = useState('')
@@ -58,6 +62,7 @@ function Staff() {
       const access = (data as { access: string[] }[] | null)?.[0]?.access
       setOffice(access ? ['/dashboard', '/dashboard/calendar', '/dashboard/customers'].find(href => canOpen(href, access)) || '' : '')
     })
+    supabase.rpc('staff_clocked').then(({ data }) => setRunning((data as Running) || null))
     const list = await supabase.rpc('staff_jobs')
     if (list.error) return setError('Could not load your jobs. Check your connection and try again.')
     setError('')
@@ -126,6 +131,12 @@ function Staff() {
               <h1 style={{ fontSize: 22, fontWeight: 900, color: TEXT, margin: 0, letterSpacing: '-0.03em' }}>My jobs</h1>
               <div style={{ fontSize: 14, color: TEXT3, marginTop: 2 }}>{me.name} · {me.business_name}</div>
             </div>
+            {running && (
+              <button type="button" disabled={!running.visit_id} onClick={() => router.push(`/staff?job=${running.visit_id}`)} style={{ ...card, textAlign: 'left', cursor: 'pointer', fontFamily: FONT, borderColor: '#2AA198', background: '#E8F7F5' }}>
+                <span style={{ display: 'block', fontSize: 15, fontWeight: 800, color: '#1F857C' }}>Clocked on since {time(running.since)}</span>
+                <span style={{ display: 'block', fontSize: 14, color: TEXT, marginTop: 2 }}>{running.title}</span>
+              </button>
+            )}
             {jobs === null && !error && <div style={{ color: TEXT3 }}>Loading...</div>}
             {jobs && upcoming.length === 0 && <div style={card}>Nothing scheduled for you yet.</div>}
             {list(upcoming)}
@@ -139,6 +150,8 @@ function Staff() {
 
 function JobView({ id, me, day, time, onBack, onChanged }: { id: string; me: Me; day: (s: string) => string; time: (s: string) => string; onBack: () => void; onChanged: () => void }) {
   const [job, setJob] = useState<Job | null | undefined>(undefined)
+  const [timing, setTiming] = useState<Clock | null>(null)
+  const [now, setNow] = useState(() => Date.now())
   const [photos, setPhotos] = useState<Photo[]>([])
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState('')
@@ -147,6 +160,9 @@ function JobView({ id, me, day, time, onBack, onChanged }: { id: string; me: Me;
   const load = useCallback(async () => {
     const { data, error: err } = await supabase.rpc('staff_job', { p_visit: id })
     if (err) return setError('Could not load this job. Check your connection.')
+    const clocked = await supabase.rpc('staff_time', { p_visit: id })
+    setTiming((clocked.data as Clock) || null)
+    setNow(Date.now())
     setJob((data as Job) || null)
   }, [id])
   const loadPhotos = useCallback(async () => {
@@ -154,6 +170,15 @@ function JobView({ id, me, day, time, onBack, onChanged }: { id: string; me: Me;
     if (res?.ok) setPhotos((await res.json()).photos)
   }, [id])
   useEffect(() => { load(); loadPhotos() }, [load, loadPhotos])
+  // Keeps the running time on screen moving
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 30000)
+    return () => clearInterval(timer)
+  }, [])
+
+  async function clockTo(on: boolean) {
+    if (await call('clock', 'staff_clock', { p_visit: id, p_on: on })) onChanged()
+  }
 
   async function call(label: string, fn: string, args: Record<string, unknown>) {
     setBusy(label); setError('')
@@ -166,7 +191,11 @@ function JobView({ id, me, day, time, onBack, onChanged }: { id: string; me: Me;
   const [told, setTold] = useState('')
   async function move(status: VisitStatus) {
     if (status !== 'on_the_way') {
-      if (await call('status', 'staff_set_status', { p_visit: id, p_status: status })) onChanged()
+      if (await call('status', 'staff_set_status', { p_visit: id, p_status: status })) {
+        // Starting the job starts the clock; completing it stops it (the database does that)
+        if (status === 'in_progress') await call('clock', 'staff_clock', { p_visit: id, p_on: true })
+        onChanged()
+      }
       return
     }
     setBusy('status'); setError(''); setTold('')
@@ -249,6 +278,20 @@ function JobView({ id, me, day, time, onBack, onChanged }: { id: string; me: Me;
           </div>
         )}
       </div>
+
+      {timing && job.status !== 'cancelled' && (
+        <div style={{ ...card, display: 'grid', gap: 10 }}>
+          <h2 style={{ ...heading, margin: 0 }}>Time on this job</h2>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
+            <span style={{ fontSize: 24, fontWeight: 900, color: TEXT }}>{fmtDuration(timing.minutes + (timing.since ? Math.max(0, now - new Date(timing.since).getTime()) / 60000 : 0))}</span>
+            <span style={{ fontSize: 14, fontWeight: 700, color: timing.since ? '#1F857C' : TEXT3 }}>{timing.since ? `Clocked on since ${time(timing.since)}` : 'Clock is off'}</span>
+          </div>
+          {timing.elsewhere && <div style={{ fontSize: 13.5, color: TEXT2 }}>You are still clocked on to {timing.elsewhere}. Clocking on here stops that one.</div>}
+          {(timing.since || job.status !== 'completed') && (
+            <button type="button" disabled={busy === 'clock'} onClick={() => clockTo(!timing.since)} style={{ ...(timing.since ? BTN.secondary : BTN.primary), ...wide }}>{timing.since ? 'Clock off' : 'Clock on'}</button>
+          )}
+        </div>
+      )}
 
       {job.amount != null && (
         <div style={{ ...card, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>

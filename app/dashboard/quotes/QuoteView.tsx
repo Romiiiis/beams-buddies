@@ -4,6 +4,7 @@ import React from 'react'
 import { BTN, BTN_SM, LINE, Modal, TEAL, TEXT, TEXT2, TEXT3, WHITE } from '@/components/forms'
 import { money } from '@/lib/format'
 import { printElement } from '@/lib/print'
+import { QuoteDeposit } from './QuoteDeposit'
 
 type Item = { description: string; qty: number; unit_price: number }
 
@@ -15,6 +16,8 @@ export type QuoteForView = {
   tax_rate: number
   tax_amount: number
   total: number
+  /** Share of the total asked for when the customer accepts */
+  deposit_percent?: number | null
   notes: string | null
   valid_until: string | null
   created_at: string
@@ -85,6 +88,7 @@ export function QuoteView({ quote, business, isMobile, statusControl, onClose, o
           <div style={{ fontSize: 14, color: TEXT2, lineHeight: 1.6, marginTop: 4, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{quote.response_message}</div>
         </div>
       )}
+      <QuoteDeposit quote={quote} canInvoice={!!onInvoice} margin={isMobile ? '16px 16px 0' : '24px 36px 0'} />
       <div style={{ padding: isMobile ? '20px 16px' : '32px 36px' }} id="quote-print">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: isMobile ? 24 : 36, gap: isMobile ? 16 : 24, flexWrap: 'wrap' }}>
           <div>
@@ -155,6 +159,12 @@ export function QuoteView({ quote, business, isMobile, statusControl, onClose, o
               <span style={{ fontSize: 15, fontWeight: 700, color: WHITE }}>Total</span>
               <span style={{ fontSize: 15, fontWeight: 800, color: WHITE }}>{money(quote.total)}</span>
             </div>
+            {!!quote.deposit_percent && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, padding: '8px 2px 0', fontSize: 13, color: TEXT2 }}>
+                <span>Deposit on acceptance ({quote.deposit_percent}%)</span>
+                <span style={{ fontWeight: 700, color: TEXT }}>{money(Math.round(quote.total * quote.deposit_percent) / 100)}</span>
+              </div>
+            )}
           </div>
         </div>
 

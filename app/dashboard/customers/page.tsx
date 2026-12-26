@@ -12,6 +12,7 @@ import { SERVICE_LABEL, worstBucket, soonestJob, nextServiceDate, formatDate, ti
 import { StatStrip } from '@/components/StatStrip'
 import { monthlyTrend } from '@/lib/trend'
 import { HeaderToolbar } from '@/components/HeaderToolbar'
+import { ImportCustomers } from './ImportCustomers'
 import { AppIcon } from '@/components/AppIcon'
 import { DataList, PersonCell, TitleCell, TextCell, StatusPill } from '@/components/DataList'
 import { BTN, FIELD, LABEL, Modal, RED } from '@/components/forms'
@@ -112,6 +113,9 @@ export default function CustomersPage() {
   const [tagFilter, setTagFilter] = useState('all')
   const [businessId, setBusinessId] = useState<string | null>(null)
   const [showAddCustomer, setShowAddCustomer] = useState(false)
+  const [showImport, setShowImport] = useState(false)
+  // Bumped after an import, so the list is read again straight away
+  const [round, setRound] = useState(0)
   const [addForm, setAddForm] = useState({ firstName: '', lastName: '', phone: '', email: '' })
   const [addSaving, setAddSaving] = useState(false)
   const [addError, setAddError] = useState('')
@@ -224,7 +228,7 @@ export default function CustomersPage() {
     }
 
     load()
-  }, [router, live])
+  }, [router, live, round])
 
   function statusPill(jobs: any[]) {
     if (!jobs?.length) return { label: 'No jobs' }
@@ -431,6 +435,7 @@ export default function CustomersPage() {
             isMobile={isMobile}
             search={{ value: search, onChange: setSearch, placeholder: 'Search...' }}
             items={[
+              { label: 'Import', icon: <AppIcon name="upload" size={15} />, onClick: () => setShowImport(true), disabled: !businessId },
               { label: 'New customer', icon: <AppIcon name="add" size={15} />, tone: 'primary', onClick: () => setShowAddCustomer(true) },
             ]}
           />
@@ -587,6 +592,8 @@ export default function CustomersPage() {
         onClose={() => setContactCustomer(null)}
         isMobile={isMobile}
       />
+
+      {showImport && businessId && <ImportCustomers businessId={businessId} onClose={() => setShowImport(false)} onImported={() => setRound(r => r + 1)} />}
 
       {showAddCustomer && (
         <Modal

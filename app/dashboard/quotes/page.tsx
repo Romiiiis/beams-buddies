@@ -20,6 +20,7 @@ import { Select } from '@/components/Select'
 import { money, moneyWhole, typedNumber } from '@/lib/format'
 import { BTN, ConfirmDialog, FIELD, FIELD_LINE, LABEL, Modal, Toast } from '@/components/forms'
 import { CustomerPicker } from '@/components/CustomerPicker'
+import { PriceListPicker, withPicked } from '@/components/PriceListPicker'
 import { QuoteView } from './QuoteView'
 import { randomQuoteNumber } from '@/lib/quote-number'
 import { toYMD } from '@/lib/service'
@@ -111,6 +112,7 @@ type Quote = {
   tax_amount: number
   notes: string
   valid_until: string
+  deposit_percent?: number | null
   created_at: string
   line_items: LineItem[]
   customers: {
@@ -175,12 +177,14 @@ export default function QuotesPage() {
   const [viewingId, setViewingId] = useState<string | null>(null)
   const [businessInfo, setBusinessInfo] = useState<any>(null)
   const [notice, setNotice] = useState('')
+  const [done, setDone] = useState('')
 
   const [form, setForm] = useState({
     customer_id: '',
     valid_until: '',
     notes: '',
     tax_rate: '10',
+    deposit_percent: '',
     line_items: [{ description: '', qty: 1, unit_price: 0 }] as LineItem[],
   })
 
@@ -285,7 +289,7 @@ export default function QuotesPage() {
   function closeForm() {
     setShowForm(false)
     setEditing(null)
-    setForm({ customer_id: '', valid_until: '', notes: '', tax_rate: '10', line_items: [{ description: '', qty: 1, unit_price: 0 }] })
+    setForm({ customer_id: '', valid_until: '', notes: '', tax_rate: '10', deposit_percent: '', line_items: [{ description: '', qty: 1, unit_price: 0 }] })
   }
 
   function openEdit(q: Quote) {
@@ -295,6 +299,7 @@ export default function QuotesPage() {
       valid_until: q.valid_until ? String(q.valid_until).slice(0, 10) : '',
       notes: q.notes || '',
       tax_rate: String(q.tax_rate ?? 10),
+      deposit_percent: q.deposit_percent ? String(Number(q.deposit_percent)) : '',
       line_items: q.line_items?.length ? q.line_items.map(l => ({ ...l, qty: Number(l.qty) || 0, unit_price: Number(l.unit_price) || 0 })) : [{ description: '', qty: 1, unit_price: 0 }],
     })
     setViewingId(null)
@@ -327,6 +332,13 @@ export default function QuotesPage() {
   async function handleSave() {
     if (!form.customer_id) return
 
+    const deposit = form.deposit_percent.trim() === '' ? 0 : typedNumber(form.deposit_percent, -1)
+    if (editing?.status !== 'accepted' && !(deposit >= 0 && deposit <= 100)) {
+      setNotice('Enter a deposit between 1 and 100 per cent, or leave it empty.')
+      return
+    }
+    const deposit_percent = deposit || null
+
     setSaving(true)
     const taxRate = typedNumber(form.tax_rate, 10)
     const { subtotal, tax_amount, total } = calcTotals(form.line_items, taxRate)
@@ -344,6 +356,7 @@ export default function QuotesPage() {
             total,
             notes: form.notes,
             valid_until: form.valid_until || null,
+            deposit_percent,
             ...(editing.status === 'draft' ? { customer_id: form.customer_id } : {}),
           }
       const res = await supabase.from('quotes').update(payload).eq('id', editing.id).select(QUOTE_SELECT).single()
@@ -380,6 +393,7 @@ export default function QuotesPage() {
           total,
           notes: form.notes,
           valid_until: form.valid_until || null,
+          deposit_percent,
         })
         .select(QUOTE_SELECT)
         .single()
@@ -408,6 +422,12 @@ export default function QuotesPage() {
     if (error) {
       setNotice('The status could not be changed. Please try again.')
       return
+    }
+    // Accepted by hand (a phone call, say): the deposit invoice is made as a draft, ready to check and send
+    if (status === 'accepted' && quotes.find(q => q.id === id)?.deposit_percent && can(access, 'invoices')) {
+      const { data, error: depositError } = await supabase.rpc('create_deposit_invoice', { p_quote: id })
+      if (depositError) setNotice('Accepted, but the deposit invoice could not be made. Open the quote to try again.')
+      else if (data) setDone(`Deposit invoice ${(data as { invoice_number: string }).invoice_number} made as a draft. Send it from Invoices.`)
     }
     setQuotes(prev => prev.map(q => (q.id === id ? { ...q, status } : q)))
   }
@@ -778,6 +798,17 @@ export default function QuotesPage() {
                 </div>
               </div>
 
+              <div>
+                <label style={lbl}>Deposit when accepted (%)</label>
+                <input type="number" inputMode="decimal" min="0" max="100" style={inp} disabled={editing?.status === 'accepted'} value={form.deposit_percent} onChange={e => setForm(f => ({ ...f, deposit_percent: e.target.value }))} placeholder="No deposit" />
+                <div style={{ fontSize: 12, color: TEXT3, marginTop: 4, lineHeight: 1.5 }}>
+                  {typedNumber(form.deposit_percent, 0) > 0 && typedNumber(form.deposit_percent, 0) <= 100
+                    ? `The customer is asked for ${money(Math.round(calcTotals(form.line_items, typedNumber(form.tax_rate, 10)).total * typedNumber(form.deposit_percent, 0)) / 100)} when they accept. `
+                    : ''}
+                  Some states limit deposits on home building work (10% in NSW).
+                </div>
+              </div>
+
               <fieldset disabled={editing?.status === 'accepted'} style={{ border: 'none', padding: 0, margin: 0, minWidth: 0, opacity: editing?.status === 'accepted' ? 0.55 : 1 }}>
                 <label style={lbl}>Line items</label>
 
@@ -874,6 +905,7 @@ export default function QuotesPage() {
                     >
                       + Add line
                     </button>
+                    <PriceListPicker onPick={line => setForm(f => ({ ...f, line_items: withPicked(f.line_items, line) }))} />
                   </div>
                 </div>
               </fieldset>
@@ -964,6 +996,7 @@ export default function QuotesPage() {
       )}
 
       {notice && <Toast message={notice} tone="error" onClose={() => setNotice('')} />}
+      {done && <Toast message={done} onClose={() => setDone('')} />}
     </div>
   )
 }

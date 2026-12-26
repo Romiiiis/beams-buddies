@@ -11,6 +11,7 @@ import { monthlyTrend } from '@/lib/trend'
 import { HeaderToolbar } from '@/components/HeaderToolbar'
 import { ContactDrawer } from '@/components/ContactDrawer'
 import { CustomerPicker } from '@/components/CustomerPicker'
+import { PriceListPicker, withPicked } from '@/components/PriceListPicker'
 import { SendInvoiceModal } from './SendInvoiceModal'
 import { AppIcon } from '@/components/AppIcon'
 import { DataList, PersonCell, TextCell, StatusSelect } from '@/components/DataList'
@@ -316,21 +317,24 @@ export default function InvoicesPage() {
     if (!quoteId) return
     let cancelled = false
     ;(async () => {
-      const [existing, quote] = await Promise.all([
-        supabase.from('invoices').select('*, customers(id, first_name, last_name, suburb, phone, email, address)').eq('quote_id', quoteId).neq('status', 'cancelled').limit(1),
+      const [existing, quote, deposit] = await Promise.all([
+        supabase.from('invoices').select('*, customers(id, first_name, last_name, suburb, phone, email, address)').eq('quote_id', quoteId).eq('is_deposit', false).neq('status', 'cancelled').limit(1),
         supabase.from('quotes').select('*').eq('id', quoteId).maybeSingle(),
+        supabase.from('invoices').select('invoice_number, subtotal').eq('quote_id', quoteId).eq('is_deposit', true).neq('status', 'cancelled').maybeSingle(),
       ])
       if (cancelled) return
       router.replace('/dashboard/invoices', { scroll: false })
       // A quote that has been invoiced opens that invoice, so the same work is not billed twice
       if (existing.data?.length) { setViewingInvoice(existing.data[0] as Invoice); return }
       const q = quote.data
-      if (!q) { setErrorNotice('That quote could not be opened. Please try again.'); return }
+      if (!q || existing.error || deposit.error) { setErrorNotice('That quote could not be opened. Please try again.'); return }
       // Optional extras are only billed if the customer ticked them
       const ticked: number[] = Array.isArray(q.accepted_optional) ? q.accepted_optional : []
       const lines = (Array.isArray(q.line_items) ? q.line_items : [])
         .filter((l: any, i: number) => !l.optional || ticked.includes(i))
         .map((l: any) => ({ description: String(l.description || ''), qty: Number(l.qty) || 0, unit_price: Number(l.unit_price) || 0 }))
+      // The deposit has its own invoice, so it comes off this one
+      if (deposit.data && lines.length) lines.push({ description: `Less deposit on invoice ${deposit.data.invoice_number}`, qty: 1, unit_price: -Number(deposit.data.subtotal) })
       fromQuote.current = { id: quoteId, customerId: q.customer_id }
       setForm({ customer_id: q.customer_id, job_id: q.job_id || '', due_date: '', notes: q.notes || '', tax_rate: String(q.tax_rate ?? 10), line_items: lines.length ? lines : [{ description: '', qty: 1, unit_price: 0 }] })
       setShowForm(true)
@@ -897,6 +901,7 @@ export default function InvoicesPage() {
                     <button onClick={addLine} style={{ background: 'none', border: 'none', cursor: 'pointer', color: TEAL, fontSize: '13px', fontFamily: FONT, fontWeight: 700 }}>
                       + Add line
                     </button>
+                    <PriceListPicker onPick={line => setForm(f => ({ ...f, line_items: withPicked(f.line_items, line) }))} />
                   </div>
                 </div>
               </fieldset>

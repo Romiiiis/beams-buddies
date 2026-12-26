@@ -13,6 +13,7 @@ import { DataList, PersonCell, TextCell } from '@/components/DataList'
 import { moneyWhole } from '@/lib/format'
 import type { Bucket, Window } from '@/lib/report-data'
 import { crewFigures, crewSeries, crewStrip, fmtHours, type CInvoice, type CStaff, type CVisit, type CrewRow, type TypeRow } from '@/lib/crew-report'
+import type { TimeLike } from '@/lib/job-costing'
 
 const TEAL = '#2AA198'
 const TEAL_DARK = '#1F857C'
@@ -41,7 +42,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 export function CrewReportView({ bizId, win, buckets, words, isMobile, now }: { bizId: string; win: Window; buckets: Bucket[]; words: string; isMobile: boolean; now: Date }) {
   const live = useLiveTick(['job_visits', 'invoices', 'staff_members'])
-  const [base, setBase] = useState<{ visits: CVisit[]; staff: CStaff[] } | null>(null)
+  const [base, setBase] = useState<{ visits: CVisit[]; staff: CStaff[]; time: TimeLike[] } | null>(null)
   const [inv, setInv] = useState<{ key: string; rows: CInvoice[] } | null>(null)
   const [failed, setFailed] = useState(false)
 
@@ -58,15 +59,18 @@ export function CrewReportView({ bizId, win, buckets, words, isMobile, now }: { 
       ),
       supabase.from('staff_members').select('id, name, active').eq('business_id', bizId),
       supabase.from('staff_pay').select('staff_id, hourly_cost').eq('business_id', bizId),
-    ]).then(([visits, staff, pay]) => {
+      readAll<TimeLike>((a, b) =>
+        supabase.from('time_entries').select('visit_id, staff_id, started_at, ended_at').eq('business_id', bizId).order('started_at').order('id').range(a, b),
+      ),
+    ]).then(([visits, staff, pay, time]) => {
       if (cancelled) return
-      if (!visits || staff.error || pay.error) {
+      if (!visits || !time || staff.error || pay.error) {
         setFailed(true)
         return
       }
       setFailed(false)
       const rates = new Map(((pay.data || []) as { staff_id: string; hourly_cost: number | null }[]).map(p => [p.staff_id, p.hourly_cost]))
-      setBase({ visits, staff: ((staff.data || []) as CStaff[]).map(s => ({ ...s, hourly_cost: rates.get(s.id) ?? null })) })
+      setBase({ visits, time, staff: ((staff.data || []) as CStaff[]).map(s => ({ ...s, hourly_cost: rates.get(s.id) ?? null })) })
     })
     return () => {
       cancelled = true
@@ -100,10 +104,10 @@ export function CrewReportView({ bizId, win, buckets, words, isMobile, now }: { 
   }, [bizId, live, start, end])
 
   const figures = useMemo(
-    () => (base && inv && inv.key === key ? crewFigures({ visits: base.visits, staff: base.staff, invoices: inv.rows, win, now }) : null),
+    () => (base && inv && inv.key === key ? crewFigures({ visits: base.visits, staff: base.staff, time: base.time, invoices: inv.rows, win, now }) : null),
     [base, inv, key, win, now],
   )
-  const series = useMemo(() => (base ? crewSeries(base.visits, buckets) : []), [base, buckets])
+  const series = useMemo(() => (base ? crewSeries(base.visits, buckets, base.time) : []), [base, buckets])
   const maxVal = Math.max(...series.map(p => p.total), 1)
 
   const stripItems = figures
@@ -112,7 +116,7 @@ export function CrewReportView({ bizId, win, buckets, words, isMobile, now }: { 
 
   const notes: React.ReactNode[] = []
   if (figures) {
-    notes.push('Visits and hours count visits marked completed, on the day of the visit. Billed is what was invoiced in this period, without GST, shared between the people who worked on each job by their hours.')
+    notes.push('Visits and hours count visits marked completed, on the day of the visit. Hours are the clocked time, or the booked time where nobody clocked on. Billed is what was invoiced in this period, without GST, shared between the people who worked on each job by their hours.')
     if (figures.unattributed.invoices > 0) {
       notes.push(`${moneyWhole(figures.unattributed.amount)} from ${plural(figures.unattributed.invoices, 'invoice')} is not shown against anyone, because the invoice is not linked to a job or the job has no completed visit yet.`)
     }

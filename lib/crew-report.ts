@@ -3,12 +3,13 @@
 //
 // How the figures are counted:
 // - Only visits marked completed count as work done. Visits and hours are counted on the day of the visit.
+// - Hours are the clocked time where anyone clocked on to the visit, otherwise its booked time.
 // - Billed money is counted on the day the invoice was made, without GST (sent, paid and overdue invoices only).
 //   An invoice is shared between the completed visits on its job, by how long each visit took. An invoice with no
 //   job, or whose job has no completed visit yet, cannot be tied to anyone, so it is shown apart.
 // - Labour cost is hours times each person's cost per hour (set in Team). Someone with no cost set is not valued.
 
-import { BILLED_STATUSES, hoursBetween } from './job-costing'
+import { BILLED_STATUSES, type TimeLike, timeByVisit, visitWork } from './job-costing'
 import { VISIT_KINDS } from './schedule'
 import { pctChange, round2, sumInto, toTime, type Bucket, type Cell, type SeriesPoint, type Window } from './report-data'
 
@@ -77,7 +78,16 @@ export function fmtHours(h: number) {
   return `${n} h`
 }
 
-function tally(visits: CVisit[], s: Date | null, e: Date | null, now: Date) {
+type Worked = (v: CVisit) => { staff_id: string | null; hours: number }[]
+
+const workedWith = (time?: TimeLike[]): Worked => {
+  const clocked = timeByVisit(time)
+  return v => visitWork(v, clocked.get(v.id))
+}
+
+const hoursOf = (work: { hours: number }[]) => work.reduce((a, w) => a + w.hours, 0)
+
+function tally(visits: CVisit[], s: Date | null, e: Date | null, now: Date, worked: Worked) {
   let completed = 0
   let cancelled = 0
   let open = 0
@@ -86,7 +96,7 @@ function tally(visits: CVisit[], s: Date | null, e: Date | null, now: Date) {
     if (!inRange(v.start_at, s, e)) continue
     if (v.status === 'completed') {
       completed += 1
-      hours += hoursBetween(v.start_at, v.end_at)
+      hours += hoursOf(worked(v))
     } else if (v.status === 'cancelled') {
       cancelled += 1
     } else if (OPEN_STATUSES.includes(v.status) && (toTime(v.start_at) as number) <= now.getTime()) {
@@ -97,11 +107,11 @@ function tally(visits: CVisit[], s: Date | null, e: Date | null, now: Date) {
 }
 
 /** Shares each billed invoice of the period between the completed visits on its job, by hours. */
-function allocate(visits: CVisit[], invoices: CInvoice[], s: Date, e: Date) {
+function allocate(visits: CVisit[], invoices: CInvoice[], s: Date, e: Date, worked: Worked) {
   const byJob = new Map<string, { id: string; h: number }[]>()
   for (const v of visits) {
     if (v.status !== 'completed' || !v.job_id) continue
-    const h = hoursBetween(v.start_at, v.end_at)
+    const h = hoursOf(worked(v))
     if (h <= 0) continue
     const list = byJob.get(v.job_id)
     if (list) list.push({ id: v.id, h })
@@ -127,14 +137,15 @@ function allocate(visits: CVisit[], invoices: CInvoice[], s: Date, e: Date) {
   return { billedByVisit, unattributed: { amount: round2(amount), invoices: count } }
 }
 
-export function crewFigures(opts: { visits: CVisit[]; staff: CStaff[]; invoices: CInvoice[]; win: Window; now: Date }): CrewFigures {
+export function crewFigures(opts: { visits: CVisit[]; staff: CStaff[]; invoices: CInvoice[]; win: Window; now: Date; time?: TimeLike[] }): CrewFigures {
   const { visits, staff, invoices, win, now } = opts
   const staffById = new Map(staff.map(s => [s.id, s]))
   const nameOf = (id: string | null) => (id === null ? 'Not assigned' : staffById.get(id)?.name || 'Former team member')
 
-  const t = tally(visits, win.start, win.end, now)
-  const prev = win.prevStart && win.prevEnd ? tally(visits, win.prevStart, win.prevEnd, now) : null
-  const { billedByVisit, unattributed } = allocate(visits, invoices, win.start, win.end)
+  const worked = workedWith(opts.time)
+  const t = tally(visits, win.start, win.end, now, worked)
+  const prev = win.prevStart && win.prevEnd ? tally(visits, win.prevStart, win.prevEnd, now, worked) : null
+  const { billedByVisit, unattributed } = allocate(visits, invoices, win.start, win.end, worked)
 
   type Acc = { visits: number; hours: number; jobs: Set<string>; billed: number }
   const byStaff = new Map<string, Acc>()
@@ -154,22 +165,27 @@ export function crewFigures(opts: { visits: CVisit[]; staff: CStaff[]; invoices:
 
   for (const v of visits) {
     if (v.status !== 'completed') continue
+    // Each person on the visit, with the hours they put in
+    const people = new Map<string | null, number>()
+    for (const w of worked(v)) people.set(w.staff_id, (people.get(w.staff_id) || 0) + w.hours)
+    const total = [...people.values()].reduce((a, h) => a + h, 0)
     const share = billedByVisit.get(v.id) || 0
     if (share) {
-      staffAcc(v.staff_id).billed += share
+      for (const [id, h] of people) staffAcc(id).billed += total > 0 ? (share * h) / total : share / people.size
       kindAcc(kindOf(v)).billed += share
     }
     if (!inRange(v.start_at, win.start, win.end)) continue
-    const h = hoursBetween(v.start_at, v.end_at)
-    const s = staffAcc(v.staff_id)
-    s.visits += 1
-    s.hours += h
-    if (v.job_id) s.jobs.add(v.job_id)
     const k = kindAcc(kindOf(v))
     k.visits += 1
-    k.hours += h
-    const key = v.staff_id ?? ''
-    k.crewHours.set(key, (k.crewHours.get(key) || 0) + h)
+    k.hours += total
+    for (const [id, h] of people) {
+      const s = staffAcc(id)
+      s.visits += 1
+      s.hours += h
+      if (v.job_id) s.jobs.add(v.job_id)
+      const key = id ?? ''
+      k.crewHours.set(key, (k.crewHours.get(key) || 0) + h)
+    }
   }
 
   let labour = 0
@@ -245,11 +261,12 @@ export function crewStrip(f: CrewFigures, words: string): Cell[] {
 }
 
 /** Hours worked per point on the chart. */
-export function crewSeries(visits: CVisit[], buckets: Bucket[]): SeriesPoint[] {
+export function crewSeries(visits: CVisit[], buckets: Bucket[], time?: TimeLike[]): SeriesPoint[] {
+  const worked = workedWith(time)
   return sumInto(
     visits.filter(v => v.status === 'completed'),
     buckets,
     v => v.start_at,
-    v => hoursBetween(v.start_at, v.end_at),
+    v => hoursOf(worked(v)),
   )
 }

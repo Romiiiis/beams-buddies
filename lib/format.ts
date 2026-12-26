@@ -2,12 +2,15 @@
 //   money(1254)      -> $1,254.00   exact amounts: invoice and quote totals, line items, a customer's balance
 //   moneyWhole(1254) -> $1,254      overview numbers: stat strips, charts
 
+// A credit (such as a deposit taken off) reads -$600.00, not $-600.00
 export function money(n: unknown) {
-  return '$' + (Number(n) || 0).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  const v = Number(n) || 0
+  return (v <= -0.005 ? '-$' : '$') + Math.abs(v).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
 export function moneyWhole(n: unknown) {
-  return '$' + Math.round(Number(n) || 0).toLocaleString('en-AU')
+  const v = Math.round(Number(n) || 0)
+  return (v < 0 ? '-$' : '$') + Math.abs(v).toLocaleString('en-AU')
 }
 
 // A typed number, where 0 is a real answer (no GST, due on receipt) and only an empty or unreadable box takes the default

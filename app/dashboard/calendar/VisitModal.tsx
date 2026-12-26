@@ -37,6 +37,7 @@ import { FindTime } from './FindTime'
 import { VisitChecklists } from './VisitChecklists'
 import { VisitPhotos } from './VisitPhotos'
 import { VisitTeam } from './VisitTeam'
+import { VisitTime } from './VisitTime'
 import { parseAmount } from '@/lib/expenses'
 import { usePhotos } from './usePhotos'
 import { removeFilesForVisits } from '@/lib/photo-client'
@@ -770,6 +771,7 @@ export function VisitModal({ businessId, visit, defaults, prefill, customers, jo
             </div>
           )}
           {visit && <VisitTeam businessId={businessId} visitId={visit.id} staff={staff} assignedId={staffId} />}
+          {visit && <VisitTime businessId={businessId} visit={visit} staff={staff} assignedId={staffId} />}
 
           {visit && (customerEmail || lastReminder) && (
             <div style={{ border: '1px solid #E8EDF2', borderRadius: 12, padding: '12px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
