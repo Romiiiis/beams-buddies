@@ -2,6 +2,8 @@
 
 import { PushToggle } from '@/components/PushToggle'
 import { useLiveTick } from '@/lib/use-live'
+import { useBusinessData } from '@/lib/business-context'
+import { canOpen } from '@/lib/team-access'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
@@ -78,6 +80,7 @@ async function loadItems(): Promise<Item[]> {
 
 export function NotificationBell() {
   const router = useRouter()
+  const { access } = useBusinessData()
   const [items, setItems] = useState<Item[]>([])
   const [open, setOpen] = useState(false)
   const [seen, setSeen] = useState(0)
@@ -173,7 +176,7 @@ export function NotificationBell() {
     return () => { window.removeEventListener('scroll', onScroll); document.removeEventListener('mousedown', onDown); document.removeEventListener('touchstart', onDown); document.removeEventListener('keydown', onKey) }
   }, [open, close])
 
-  const shown = items.filter(i => !gone.includes(i.id))
+  const shown = items.filter(i => !gone.includes(i.id) && canOpen(i.href, access))
   useEffect(() => {
     if (open) { setMounted(true); return }
     const t = setTimeout(() => setMounted(false), 190)

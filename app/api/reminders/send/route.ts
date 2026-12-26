@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { checkFeature, lockedMessage } from '@/lib/entitlements'
+import { businessFor } from '@/lib/team-server'
 import { NextResponse } from 'next/server'
 import { renderAutomation, senderFrom, serviceContent } from '@/lib/automation-email'
 import { bookingUrl } from '@/lib/booking-token'
@@ -49,9 +50,8 @@ export async function POST(request: Request) {
   const { data: authData, error: authError } = await supabase.auth.getUser(token)
   if (authError || !authData.user) return json({ error: 'unauthorized', message: 'Please sign in again.' }, 401)
 
-  const { data: userRow } = await supabase.from('users').select('business_id').eq('id', authData.user.id).single()
-  if (!userRow?.business_id) return json({ error: 'forbidden', message: 'No business found for this account.' }, 403)
-  const businessId = userRow.business_id as string
+  const businessId = await businessFor(supabase, authData.user.id, ['customers'])
+  if (!businessId) return json({ error: 'forbidden', message: 'Your login does not include this. Ask the business owner.' }, 403)
   { const feature = 'service_reminders' as const; if (!(await checkFeature(supabase, businessId, feature))) return json({ error: 'feature_locked', message: lockedMessage(feature) }, 403) }
 
   // Business-scoped rules mean this only finds jobs belonging to the caller's business

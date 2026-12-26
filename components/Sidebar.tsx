@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase'
 import { trialState } from '@/lib/trial'
 import { clearPageCache } from '@/lib/page-cache'
 import { useBusinessData } from '@/lib/business-context'
+import { canOpen } from '@/lib/team-access'
 import { SetupRing } from '@/components/SetupRing'
 import { useSetupProgress } from '@/lib/setup-progress'
 import { AppIcon } from '@/components/AppIcon'
@@ -70,6 +71,8 @@ const DASHBOARD_NAV = { label: 'Dashboard', href: '/dashboard' }
 const ASSISTANT_NAV = { label: 'Assistant', href: '/dashboard/assistant' }
 const RECEPTIONIST_NAV = { label: 'Receptionist', href: '/dashboard/receptionist' }
 const SETTINGS_NAV = { label: 'Settings', href: '/dashboard/settings' }
+// A team member's own jobs
+const MY_JOBS_NAV = { label: 'My jobs', href: '/staff' }
 const GET_STARTED_NAV = { label: 'Get started', href: '/dashboard/get-started' }
 const PLANS_NAV = { label: 'Plans', href: '/dashboard/plans' }
 
@@ -136,6 +139,7 @@ function AppsIcon() {
 
 const icons: Record<string, React.ReactElement> = {
   '/dashboard': <DashboardIcon />,
+  '/staff': <JobsIcon />,
   '/dashboard/customers': <CustomersIcon />,
   '/dashboard/leads': <LeadsIcon />,
   '/dashboard/jobs': <JobsIcon />,
@@ -172,7 +176,7 @@ function CloseIcon() {
 
 export function Sidebar({ active }: { active: string }) {
   const router = useRouter()
-  const { business, loading, entitlements, trialEndsAt } = useBusinessData()
+  const { business, loading, entitlements, trialEndsAt, access } = useBusinessData()
   const [isMobile, setIsMobile] = useState(false)
   const [isCollapsed, setIsCollapsed] = useState(false)
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
@@ -190,7 +194,7 @@ export function Sidebar({ active }: { active: string }) {
   const hasMarketing = entitlements.has('marketing_emails') || entitlements.has('service_reminders') || entitlements.has('overdue_reminders') || entitlements.has('review_requests')
   // Get started and Plans are part of the demo: their own small area below Settings while someone is on their free trial (and after it ends)
   const trialNow = trialState(trialEndsAt)
-  const setupItems = trialNow.onTrial || trialNow.ended ? [GET_STARTED_NAV, PLANS_NAV] : []
+  const setupItems = !access && (trialNow.onTrial || trialNow.ended) ? [GET_STARTED_NAV, PLANS_NAV] : []
   const setup = useSetupProgress(setupItems.length > 0)
   const growItems = [
     ...(hasMarketing ? [MARKETING_NAV] : []),
@@ -203,6 +207,13 @@ export function Sidebar({ active }: { active: string }) {
     { label: 'Money', items: navMoney },
     ...(growItems.length ? [{ label: 'Grow', items: growItems }] : []),
   ]
+    .map(group => ({ ...group, items: [...(access && !group.label ? [MY_JOBS_NAV] : []), ...group.items.filter(item => canOpen(item.href, access))] }))
+    .filter(group => group.items.length > 0)
+  // Settings is the owner's
+  const settingsItems = access ? [] : [SETTINGS_NAV]
+  const tabs = access
+    ? [{ label: 'My jobs', href: '/staff' }, canOpen('/dashboard/calendar', access) ? { label: 'Calendar', href: '/dashboard/calendar' } : { label: 'Quotes', href: '/dashboard/quotes' }, mobilePrimaryTabs[2], mobilePrimaryTabs[3], canOpen('/dashboard', access) ? mobilePrimaryTabs[0] : { label: 'Jobs', href: '/dashboard/jobs' }].filter(tab => tab.href === 'menu' || canOpen(tab.href, access))
+    : mobilePrimaryTabs
 
   // Browser tab and history show which page you are on, e.g. "Invoices · Jobuls"
   useEffect(() => {
@@ -603,7 +614,7 @@ export function Sidebar({ active }: { active: string }) {
                 padding: '6px 0',
               }}
             >
-              {[...menuGroups, { label: undefined as string | undefined, items: showAdmin ? [ADMIN_NAV, SETTINGS_NAV] : [SETTINGS_NAV], divider: false }, ...(setupItems.length ? [{ label: undefined as string | undefined, items: setupItems, divider: true }] : [])].map((group, gi) => (
+              {[...menuGroups, { label: undefined as string | undefined, items: showAdmin ? [ADMIN_NAV, ...settingsItems] : settingsItems, divider: false }, ...(setupItems.length ? [{ label: undefined as string | undefined, items: setupItems, divider: true }] : [])].map((group, gi) => (
                 <React.Fragment key={group.label || `main-${gi}`}>
                   {(group as { divider?: boolean }).divider && <div aria-hidden="true" style={{ height: 1, background: BORDER, margin: '8px 12px 4px', flexShrink: 0 }} />}
                   {group.label && (
@@ -753,7 +764,7 @@ export function Sidebar({ active }: { active: string }) {
               borderBottom: 'none',
               borderRadius: 0,
               display: 'grid',
-              gridTemplateColumns: 'repeat(5, 1fr)',
+              gridTemplateColumns: `repeat(${tabs.length}, 1fr)`,
               alignItems: 'center',
               padding: '6px 12px var(--tabbar-bottom)',
               boxShadow: 'none',
@@ -764,7 +775,7 @@ export function Sidebar({ active }: { active: string }) {
               WebkitTransform: 'translateZ(0)',
             }}
           >
-            {mobilePrimaryTabs.map(tab => {
+            {tabs.map(tab => {
               const isMenuTab = tab.href === 'menu'
               const isActive = isMenuTab ? isMobileMenuOpen : tab.href === active
 
@@ -961,7 +972,7 @@ export function Sidebar({ active }: { active: string }) {
             <div style={{ flex: 1 }} />
 
             {showAdmin && renderNavItem(ADMIN_NAV)}
-            {renderNavItem(SETTINGS_NAV)}
+            {settingsItems.map(renderNavItem)}
             {setupItems.length > 0 && (
               <div style={{ marginTop: 8, paddingTop: 8, borderTop: `1px solid ${BORDER}` }}>
                 {setupItems.map(renderNavItem)}

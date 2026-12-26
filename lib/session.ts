@@ -6,7 +6,8 @@ import { supabase } from './supabase'
 // and refreshed quietly in the background. (Row-level security still decides what data is visible,
 // so a stale value can never expose another business's data.)
 
-export type UserRow = { business_id: string; full_name: string | null; role_title: string | null }
+/** access is set only for a team member who has been given more than their own jobs. */
+export type UserRow = { business_id: string; full_name: string | null; role_title: string | null; access?: string[] }
 
 const memory = new Map<string, Promise<{ data: UserRow | null }>>()
 const key = (id: string) => `jobuls_user_${id}`
@@ -20,15 +21,26 @@ function readCache(id: string): UserRow | null {
   }
 }
 
-function fetchFresh(id: string): Promise<{ data: UserRow | null }> {
-  return Promise.resolve(supabase.from('users').select('business_id, full_name, role_title').eq('id', id).single()).then(({ data }) => {
-    if (data) {
+async function fetchFresh(id: string): Promise<{ data: UserRow | null }> {
+  const own = await supabase.from('users').select('business_id, full_name, role_title').eq('id', id).maybeSingle()
+  let data = (own.data as UserRow | null) ?? null
+  if (!data && !own.error) {
+    // A team member with something ticked on the Team page
+    const team = await supabase.rpc('my_access')
+    const mine = (team.data as { business_id: string; name: string; access: string[] }[] | null)?.[0]
+    if (mine) data = { business_id: mine.business_id, full_name: mine.name, role_title: null, access: mine.access }
+    else if (!team.error) {
       try {
-        localStorage.setItem(key(id), JSON.stringify(data))
+        localStorage.removeItem(key(id))
       } catch {}
     }
-    return { data: (data as UserRow | null) ?? null }
-  })
+  }
+  if (data) {
+    try {
+      localStorage.setItem(key(id), JSON.stringify(data))
+    } catch {}
+  }
+  return { data }
 }
 
 export function getUserRow(userId: string): Promise<{ data: UserRow | null }> {

@@ -21,7 +21,8 @@ export function emailAllowed(who: { email: string; onTrial?: boolean }): boolean
   return who.email === EMAIL_TESTER || who.onTrial === true
 }
 
-export async function whoIs(request: Request): Promise<{ userId: string; businessId: string; email: string; onTrial: boolean } | null> {
+/** team: also let in a team member who was given "Marketing and customer emails". Connecting a mailbox leaves it off. */
+export async function whoIs(request: Request, { team = false } = {}): Promise<{ userId: string; businessId: string; email: string; onTrial: boolean } | null> {
   const token = request.headers.get('authorization')?.replace(/^Bearer\s+/i, '')
   if (!token) return null
   const anon = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL ?? '', process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? '', {
@@ -30,12 +31,13 @@ export async function whoIs(request: Request): Promise<{ userId: string; busines
   })
   const { data, error } = await anon.auth.getUser(token)
   if (error || !data.user) return null
-  const { data: row } = await anon.from('users').select('business_id').eq('id', data.user.id).single()
-  if (!row?.business_id) return null
+  const { data: row } = await anon.from('users').select('business_id').eq('id', data.user.id).maybeSingle()
+  const businessId = (row?.business_id as string | undefined) || (team ? ((await anon.rpc('team_business', { p_any: ['messaging'] })).data as string | null) : null)
+  if (!businessId) return null
   // Email is open to the test account and to any business on its free trial
-  const { data: biz } = await anon.from('businesses').select('trial_ends_at').eq('id', row.business_id).maybeSingle()
+  const { data: biz } = await anon.from('businesses').select('trial_ends_at').eq('id', businessId).maybeSingle()
   const trialEnds = (biz as { trial_ends_at?: string | null } | null)?.trial_ends_at
-  return { userId: data.user.id, businessId: row.business_id as string, email: String(data.user.email || '').trim().toLowerCase(), onTrial: !!trialEnds && new Date(trialEnds).getTime() > Date.now() }
+  return { userId: data.user.id, businessId, email: String(data.user.email || '').trim().toLowerCase(), onTrial: !!trialEnds && new Date(trialEnds).getTime() > Date.now() }
 }
 
 export type Account = { id: string; business_id: string; provider: Provider; email: string }

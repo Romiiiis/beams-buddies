@@ -56,15 +56,17 @@ export function CrewReportView({ bizId, win, buckets, words, isMobile, now }: { 
       readAll<CVisit>((a, b) =>
         supabase.from('job_visits').select('id, job_id, staff_id, kind, status, start_at, end_at').eq('business_id', bizId).order('start_at', { ascending: false }).order('id').range(a, b),
       ),
-      supabase.from('staff_members').select('id, name, active, hourly_cost').eq('business_id', bizId),
-    ]).then(([visits, staff]) => {
+      supabase.from('staff_members').select('id, name, active').eq('business_id', bizId),
+      supabase.from('staff_pay').select('staff_id, hourly_cost').eq('business_id', bizId),
+    ]).then(([visits, staff, pay]) => {
       if (cancelled) return
-      if (!visits || staff.error) {
+      if (!visits || staff.error || pay.error) {
         setFailed(true)
         return
       }
       setFailed(false)
-      setBase({ visits, staff: (staff.data || []) as CStaff[] })
+      const rates = new Map(((pay.data || []) as { staff_id: string; hourly_cost: number | null }[]).map(p => [p.staff_id, p.hourly_cost]))
+      setBase({ visits, staff: ((staff.data || []) as CStaff[]).map(s => ({ ...s, hourly_cost: rates.get(s.id) ?? null })) })
     })
     return () => {
       cancelled = true

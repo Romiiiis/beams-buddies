@@ -1,6 +1,8 @@
 'use client'
 
 import React from 'react'
+import { useBusinessData } from '@/lib/business-context'
+import { can } from '@/lib/team-access'
 import { useRouter } from 'next/navigation'
 import { BTN, BTN_SM, LINE, TEXT, TEXT3, WHITE } from '@/components/forms'
 import { Status, type StatusTone } from '@/components/Status'
@@ -71,6 +73,7 @@ function Section({ title, count, action, summary, rows, empty, open }: { title: 
 /** Everything on file for one customer, laid out in full: quotes, invoices and visits. Each line opens that record. */
 export function CustomerHistory({ customerId, jobs, visits, invoices, quotes }: { customerId: string; jobs: HistoryJob[]; visits: HistoryVisit[]; invoices: HistoryInvoice[]; quotes: HistoryQuote[] }) {
   const router = useRouter()
+  const { access } = useBusinessData()
   const now = new Date()
   const jobById = new Map(jobs.map(j => [j.id, j]))
 
@@ -118,9 +121,9 @@ export function CustomerHistory({ customerId, jobs, visits, invoices, quotes }: 
 
   return (
     <div id="customer-history" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <Section title="Quotes" count={quotes.length} action={{ label: 'New quote', onClick: () => go(`/dashboard/quotes?new=1&customer_id=${customerId}`) }} rows={quoteRows} empty="No quotes yet." open={go} />
-      <Section title="Invoices" count={invoices.length} action={{ label: 'New invoice', onClick: () => go(`/dashboard/invoices?new=1&customer_id=${customerId}`) }} summary={invoiceSummary} rows={invoiceRows} empty="No invoices yet." open={go} />
-      <Section title="Visits" count={visits.length} action={{ label: 'Open calendar', onClick: () => go('/dashboard/calendar') }} rows={visitRows} empty="No visits yet." open={go} />
+      {can(access, 'quotes') && <Section title="Quotes" count={quotes.length} action={{ label: 'New quote', onClick: () => go(`/dashboard/quotes?new=1&customer_id=${customerId}`) }} rows={quoteRows} empty="No quotes yet." open={go} />}
+      {can(access, 'invoices') && <Section title="Invoices" count={invoices.length} action={{ label: 'New invoice', onClick: () => go(`/dashboard/invoices?new=1&customer_id=${customerId}`) }} summary={invoiceSummary} rows={invoiceRows} empty="No invoices yet." open={go} />}
+      <Section title="Visits" count={visits.length} action={can(access, 'schedule') ? { label: 'Open calendar', onClick: () => go('/dashboard/calendar') } : undefined} rows={visitRows} empty="No visits yet." open={go} />
     </div>
   )
 }

@@ -11,6 +11,7 @@ import { TourProvider } from '@/components/Tour'
 import { TrialBar } from '@/components/TrialBar'
 import { AccountLocked, PaymentFailedBar } from '@/components/AccountLocked'
 import { trialState } from '@/lib/trial'
+import { canOpen, homeFor } from '@/lib/team-access'
 
 const CACHE_KEY = 'jobuls_business'
 
@@ -37,6 +38,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [planStatus, setPlanStatus] = useState('active')
   const [owner, setOwner] = useState(false)
   const [payUrl, setPayUrl] = useState<string | null>(null)
+  // null = the owner. ready turns on once we know which of the two is signed in.
+  const [access, setAccess] = useState<string[] | null>(null)
+  const [ready, setReady] = useState(false)
 
   // Stays the same between draws, so the checkout page does not confirm a payment twice
   const refresh = useCallback(() => setTick(t => t + 1), [])
@@ -61,7 +65,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   useEffect(() => {
     async function load() {
       const { data: { session } } = await supabase.auth.getSession()
-      if (!session) { setLoading(false); return }
+      if (!session) { setLoading(false); setReady(true); return }
 
       const userId = session.user.id
       const userCacheKey = `${CACHE_KEY}_${userId}`
@@ -82,8 +86,18 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         // A staff login has its own screens
         const { data: staffAccount } = await supabase.rpc('is_staff_account')
         if (staffAccount === true) return router.replace('/staff')
-        setLoading(false); return
+        setLoading(false); setReady(true); return
       }
+
+      // A team member: ask again every visit, so a tick taken away counts straight away
+      let member: string[] | null = null
+      if (userData.access) {
+        const { data: team, error: teamError } = await supabase.rpc('my_access')
+        member = (team as { access: string[] }[] | null)?.[0]?.access ?? (teamError ? userData.access : null)
+        if (!member) return router.replace('/staff')
+      }
+      setAccess(member)
+      setReady(true)
 
       const { data: bizData } = await supabase
         .from('businesses')
@@ -104,7 +118,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
       // A sign-up that never finished the setup pages has a business with no name, phone or logo yet (and the
       // placeholder trade). Send that person back to answer the three setup pages, including their trade.
-      if (bizData && !String(bizData.name ?? '').trim() && !bizData.phone && !bizData.logo_url) {
+      if (!member && bizData && !String(bizData.name ?? '').trim() && !bizData.phone && !bizData.logo_url) {
         router.replace('/auth/welcome')
         return
       }
@@ -132,12 +146,18 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const trialOver = trialState(trialEndsAt).ended
   const locked = !owner && (planStatus === 'cancelled' || trialOver) && active !== '/dashboard/plans' && active !== '/dashboard/checkout'
 
+  // A team member only gets the screens they were given
+  const allowed = canOpen(pathname, access)
+  useEffect(() => {
+    if (access && !allowed) router.replace(homeFor(access))
+  }, [access, allowed, router])
+
   return (
-    <BusinessContext.Provider value={{ business, loading, refresh, plan, teamBand, entitlements, trialEndsAt }}>
+    <BusinessContext.Provider value={{ business, loading, refresh, plan, teamBand, entitlements, trialEndsAt, access }}>
       <TourProvider>
       <div style={{ display: 'flex', minHeight: '100vh', background: '#FAFAFA' }}>
         <Sidebar active={active} />
-        <div className="jb-route"><TrialBar />{planStatus === 'past_due' && <PaymentFailedBar payUrl={payUrl} />}{locked ? <AccountLocked trialOver={trialOver} payUrl={payUrl} /> : children}</div>
+        <div className="jb-route">{ready && !access && <TrialBar />}{!access && planStatus === 'past_due' && <PaymentFailedBar payUrl={payUrl} />}{!ready || !allowed ? null : locked ? <AccountLocked trialOver={trialOver} payUrl={payUrl} /> : children}</div>
       </div>
       </TourProvider>
     </BusinessContext.Provider>

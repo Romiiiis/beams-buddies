@@ -44,14 +44,14 @@ export function JobCosts({ job, isMobile, refresh = 0 }: { job: any; isMobile: b
       supabase.from('invoices').select(INV_COLUMNS).eq('job_id', job.id).order('created_at'),
       supabase.from('expenses').select(COLUMNS).eq('job_id', job.id).order('spent_on', { ascending: false }),
       supabase.from('job_visits').select('start_at, end_at, status, staff_id').eq('job_id', job.id).eq('status', 'completed'),
-      supabase.from('staff_members').select('id, hourly_cost').eq('business_id', job.business_id),
+      supabase.from('staff_pay').select('staff_id, hourly_cost').eq('business_id', job.business_id),
     ]).then(([inv, ex, vi, st]) => {
       if (cancelled) return
       if (inv.error || ex.error) setError('Some figures could not be loaded.')
       setInvoices((inv.data as unknown as Inv[]) || [])
       setExpenses((ex.data as unknown as Expense[]) || [])
       setVisits((vi.data as unknown as VisitRow[]) || [])
-      setRates(new Map(((st.data as { id: string; hourly_cost: number | null }[]) || []).filter(s => Number(s.hourly_cost) > 0).map(s => [s.id, Number(s.hourly_cost)])))
+      setRates(new Map(((st.data as { staff_id: string; hourly_cost: number | null }[]) || []).filter(s => Number(s.hourly_cost) > 0).map(s => [s.staff_id, Number(s.hourly_cost)])))
       setLoading(false)
     })
     return () => {

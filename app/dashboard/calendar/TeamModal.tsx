@@ -23,7 +23,7 @@ type FormState = { id: string | null; name: string; phone: string; email: string
 const EMPTY = (colour: string): FormState => ({ id: null, name: '', phone: '', email: '', colour, active: true, workDays: [1, 2, 3, 4, 5], workStart: '07:00', workEnd: '16:00', hourlyCost: '' })
 
 function formFor(s: StaffMember): FormState {
-  return { id: s.id, name: s.name, phone: s.phone || '', email: s.email || '', colour: s.colour, active: s.active, workDays: s.work_days || [1, 2, 3, 4, 5], workStart: String(s.work_start || '07:00').slice(0, 5), workEnd: String(s.work_end || '16:00').slice(0, 5), hourlyCost: s.hourly_cost != null ? String(s.hourly_cost) : '' }
+  return { id: s.id, name: s.name, phone: s.phone || '', email: s.email || '', colour: s.colour, active: s.active, workDays: s.work_days || [1, 2, 3, 4, 5], workStart: String(s.work_start || '07:00').slice(0, 5), workEnd: String(s.work_end || '16:00').slice(0, 5), hourlyCost: '' }
 }
 
 function feedUrl(token: string) {
@@ -41,6 +41,28 @@ export function TeamModal({ businessId, staff, onClose, onChanged, startWith }: 
   const [copied, setCopied] = useState('')
   const [timeOff, setTimeOff] = useState<TimeOff[]>([])
   const [off, setOff] = useState({ start: '', end: '', note: '' })
+
+  // Pay rates are kept apart from the team list, so fetch this person's
+  const [payLoaded, setPayLoaded] = useState(false)
+  useEffect(() => {
+    setPayLoaded(!form?.id)
+    if (!form?.id) return
+    let cancelled = false
+    supabase
+      .from('staff_pay')
+      .select('hourly_cost')
+      .eq('staff_id', form.id)
+      .maybeSingle()
+      .then(({ data, error: err }) => {
+        if (cancelled || err) return
+        const rate = (data as { hourly_cost: number | null } | null)?.hourly_cost
+        setForm(f => (f && f.id === form.id && f.hourlyCost === '' ? { ...f, hourlyCost: rate != null ? String(rate) : '' } : f))
+        setPayLoaded(true)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [form?.id])
 
   // Days off for the person being edited
   useEffect(() => {
@@ -128,14 +150,24 @@ export function TeamModal({ businessId, staff, onClose, onChanged, startWith }: 
       work_days: [...form.workDays].sort((a, b) => a - b),
       work_start: form.workStart,
       work_end: form.workEnd,
-      hourly_cost: cost,
     }
-    const { error: err } = form.id
-      ? await supabase.from('staff_members').update(payload).eq('id', form.id)
-      : await supabase.from('staff_members').insert({ ...payload, business_id: businessId })
+    const { data: saved, error: err } = form.id
+      ? await supabase.from('staff_members').update(payload).eq('id', form.id).select('id').single()
+      : await supabase.from('staff_members').insert({ ...payload, business_id: businessId }).select('id').single()
+    // Never overwrite a rate that has not loaded yet with an empty box
+    const payError = !err && saved && (payLoaded || cost !== null)
+      ? (await supabase.from('staff_pay').upsert({ staff_id: saved.id, business_id: businessId, hourly_cost: cost })).error
+      : null
     setSaving(false)
     if (err) {
       setError(err.message)
+      return
+    }
+    if (payError) {
+      // The person is saved; keep the form on them so saving again does not add them twice
+      setForm(f => (f ? { ...f, id: saved!.id } : f))
+      setError('Saved, but the cost per hour was not. Please try again.')
+      onChanged()
       return
     }
     onChanged()

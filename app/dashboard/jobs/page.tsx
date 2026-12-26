@@ -16,6 +16,7 @@ import { DataList, PersonCell, TitleCell, TextCell, StatusPill } from '@/compone
 import { Status, type StatusTone } from '@/components/Status'
 import { DrawerHeader } from '@/components/DrawerHeader'
 import { useBusinessData } from '@/lib/business-context'
+import { can } from '@/lib/team-access'
 import { intervalOptions } from '@/lib/industry-automation'
 import { getIndustry, getEquipmentLabel, formatCapacity } from '@/lib/industry-config'
 import { daysUntilService, nextServiceDate, serviceBucket, formatDate, timingText, SERVICE_LABEL } from '@/lib/service'
@@ -89,7 +90,7 @@ function JobDrawer({
   onSaved: (updatedJob: any) => void
 }) {
   const router = useRouter()
-  const { business } = useBusinessData()
+  const { business, access } = useBusinessData()
   const industryConfig = getIndustry(business?.industry)
   const customer = job.customers
   const name = customer ? `${customer.first_name} ${customer.last_name}`.trim() : 'Unknown'
@@ -336,9 +337,9 @@ function JobDrawer({
                 </div>
               </div>
 
-              <JobInvoices job={job} isMobile={isMobile} onChanged={() => setInvoiceTick(t => t + 1)} />
+              {can(access, 'invoices') && <JobInvoices job={job} isMobile={isMobile} onChanged={() => setInvoiceTick(t => t + 1)} />}
 
-              <JobCosts job={job} isMobile={isMobile} refresh={invoiceTick} />
+              {can(access, 'reports') && <JobCosts job={job} isMobile={isMobile} refresh={invoiceTick} />}
 
               <div style={fieldBox}>
                 <div style={{ ...TYPE.label, marginBottom: '10px' }}>Notes</div>

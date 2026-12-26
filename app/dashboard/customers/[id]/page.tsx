@@ -13,6 +13,7 @@ import { HeaderToolbar } from '@/components/HeaderToolbar'
 import { ContactDrawer } from '@/components/ContactDrawer'
 import { CustomerEmails } from '@/components/CustomerEmails'
 import { useBusinessData } from '@/lib/business-context'
+import { can } from '@/lib/team-access'
 import { intervalOptions } from '@/lib/industry-automation'
 import { getIndustry, getEquipmentLabel, formatCapacity } from '@/lib/industry-config'
 import { AppIcon } from '@/components/AppIcon'
@@ -133,10 +134,10 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
   const { id } = use(params)
   const router = useRouter()
   const isMobile = useIsMobile()
-  const { business, trialEndsAt } = useBusinessData()
+  const { business, trialEndsAt, access } = useBusinessData()
   const [isTester, setIsTester] = useState(false)
   useEffect(() => { supabase.auth.getSession().then(({ data }) => setIsTester(String(data.session?.user?.email || '').trim().toLowerCase() === 'ramizarib@hotmail.com')) }, [])
-  const canEmail = isTester || (!!trialEndsAt && new Date(trialEndsAt).getTime() > Date.now())
+  const canEmail = (isTester || (!!trialEndsAt && new Date(trialEndsAt).getTime() > Date.now())) && can(access, 'messaging')
   const industryConfig = getIndustry(business?.industry)
 
   const [customer, setCustomer] = useState<any>(null)
@@ -554,7 +555,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
                     { label: 'Contact', icon: <IconPhone size={15} />, onClick: () => setShowContact(true) },
                     ...(canEmail && customer.email ? [{ label: 'Email', icon: <IconMail size={15} />, onClick: () => router.push(`/dashboard/inbox?new=${customer.id}`) }] : []),
                     { label: 'Edit customer', icon: <IconEdit size={15} />, onClick: () => setEditingCustomer(true) },
-                    { label: 'Delete', icon: <IconTrash size={15} />, tone: 'danger' as const, onClick: () => setShowDeleteConfirm(true) },
+                    ...(access ? [] : [{ label: 'Delete', icon: <IconTrash size={15} />, tone: 'danger' as const, onClick: () => setShowDeleteConfirm(true) }]),
                   ]
                 : []),
               { label: 'Add job', icon: <IconPlus size={15} />, tone: 'primary' as const, onClick: () => router.push(`/dashboard/jobs/add?customer_id=${customer.id}`) },
@@ -576,9 +577,11 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
             <button onClick={() => setEditingCustomer(true)} style={{ ...btnOutline, flex: 1 }}>
               <IconEdit size={12} /> Edit
             </button>
-            <button onClick={() => setShowDeleteConfirm(true)} style={{ ...btnOutline, flex: 1, color: RED }}>
-              <IconTrash size={12} /> Delete
-            </button>
+            {!access && (
+              <button onClick={() => setShowDeleteConfirm(true)} style={{ ...btnOutline, flex: 1, color: RED }}>
+                <IconTrash size={12} /> Delete
+              </button>
+            )}
           </div>
         )}
 
@@ -1191,7 +1194,7 @@ export default function CustomerDetailPage({ params }: { params: Promise<{ id: s
             <CustomerHistory customerId={id} jobs={jobs} visits={history.visits} invoices={history.invoices} quotes={history.quotes} />
 
             {/* Review activity card */}
-            <CustomerEmails customer={customer} isMobile={isMobile} />
+            {can(access, 'messaging') && <CustomerEmails customer={customer} isMobile={isMobile} />}
 
             {reviewClicks.length > 0 && (
               <div id="customer-reviews" style={card}>

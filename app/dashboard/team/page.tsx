@@ -10,6 +10,7 @@ import { BTN, BTN_SM, LINE, TEAL_DARK, TEXT, TEXT2, TEXT3, WHITE, useIsPhone } f
 import { type StaffMember, workSummary } from '@/lib/schedule'
 import { StaffLogin } from '../calendar/StaffLogin'
 import { TeamModal } from '../calendar/TeamModal'
+import { AccessPicker } from './AccessPicker'
 
 // Everyone who does the work, their details and their Jobuls logins, in one place.
 
@@ -67,7 +68,7 @@ export default function TeamPage() {
       {staff && staff.length === 0 && (
         <div style={{ background: WHITE, border: `1px solid ${LINE}`, borderRadius: 14, padding: '32px 24px', textAlign: 'center' }}>
           <div style={{ fontSize: 15, fontWeight: 800, color: TEXT, marginBottom: 6 }}>No team members yet</div>
-          <div style={{ fontSize: 13, color: TEXT3, lineHeight: 1.6 }}>Add your technicians, then invite each one to their own login to see their jobs.</div>
+          <div style={{ fontSize: 13, color: TEXT3, lineHeight: 1.6 }}>Add your technicians, then invite each one to their own login. You choose what each person can use.</div>
         </div>
       )}
 
@@ -85,6 +86,7 @@ export default function TeamPage() {
               <button type="button" onClick={() => setOpen(s.id)} style={{ ...BTN.secondary, ...BTN_SM, color: TEAL_DARK }}>Edit</button>
             </div>
             <StaffLogin key={`${s.id}-${round}`} staffId={s.id} name={s.name} email={s.email || ''} bare left={!s.active} />
+            {s.active && <AccessPicker key={`access-${s.id}-${round}`} staffId={s.id} name={s.name} saved={s.access || []} />}
           </div>
         ))}
       </div>

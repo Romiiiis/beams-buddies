@@ -7,6 +7,7 @@ import { compressPhoto } from '@/lib/photo-client'
 import { VISIT_STATUS, type VisitStatus } from '@/lib/schedule'
 import { AppIcon, type AppIconName } from '@/components/AppIcon'
 import { JobulsLogo } from '@/components/JobulsLogo'
+import { canOpen } from '@/lib/team-access'
 import { BTN, FIELD, FONT, LINE, RED, TEXT, TEXT2, TEXT3, WHITE } from '@/components/forms'
 
 // What a staff member sees: their scheduled jobs, and everything about each one. They can move a job along,
@@ -37,6 +38,8 @@ function Staff() {
   const [me, setMe] = useState<Me | null | undefined>(undefined)
   const [jobs, setJobs] = useState<Card[] | null>(null)
   const [error, setError] = useState('')
+  // The first dashboard screen this person has been given, if any
+  const [office, setOffice] = useState('')
 
   const load = useCallback(async () => {
     const { data: { session } } = await supabase.auth.getSession()
@@ -51,6 +54,10 @@ function Staff() {
     }
     setMe(mine)
     if (!mine) return
+    supabase.rpc('my_access').then(({ data }) => {
+      const access = (data as { access: string[] }[] | null)?.[0]?.access
+      setOffice(access ? ['/dashboard', '/dashboard/calendar', '/dashboard/customers'].find(href => canOpen(href, access)) || '' : '')
+    })
     const list = await supabase.rpc('staff_jobs')
     if (list.error) return setError('Could not load your jobs. Check your connection and try again.')
     setError('')
@@ -102,7 +109,10 @@ function Staff() {
       <header style={{ background: WHITE, borderBottom: `1px solid ${LINE}`, padding: 'calc(env(safe-area-inset-top) + 12px) 16px 12px' }}>
         <div style={{ maxWidth: 640, margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <JobulsLogo />
-          <button type="button" onClick={signOut} style={BTN.secondary}>Log out</button>
+          <div style={{ display: 'flex', gap: 8 }}>
+            {office && <button type="button" onClick={() => router.push(office)} style={BTN.secondary}>Office</button>}
+            <button type="button" onClick={signOut} style={BTN.secondary}>Log out</button>
+          </div>
         </div>
       </header>
       <main style={{ maxWidth: 640, margin: '0 auto', padding: 14, display: 'grid', gap: 12 }}>

@@ -18,6 +18,8 @@ export type StaffMember = {
   work_end: string
   /** What an hour of their time costs the business (private; used for job costing) */
   hourly_cost?: number | null
+  /** What they may use besides their own jobs (see lib/team-access.ts). */
+  access?: string[]
 }
 
 /** An extra address a customer has (a rental, a second home...). The customer's own address is the main property. */

@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { checkFeature, lockedMessage, type FeatureKey } from '@/lib/entitlements'
+import { businessFor } from '@/lib/team-server'
 import { NextResponse } from 'next/server'
 import { bookingUrl } from '@/lib/booking-token'
 import { unsubscribeApiUrl, unsubscribePageUrl, unsubscribeToken } from '@/lib/unsubscribe-token'
@@ -68,9 +69,8 @@ export async function POST(request: Request) {
   }
   const subject = typeof subjectInput === 'string' ? subjectInput.replace(/[\r\n]+/g, ' ').trim() : ''
 
-  const { data: userRow } = await supabase.from('users').select('business_id').eq('id', authData.user.id).single()
-  if (!userRow?.business_id) return json({ error: 'forbidden', message: 'No business found for this account.' }, 403)
-  const businessId = userRow.business_id as string
+  const businessId = await businessFor(supabase, authData.user.id, template === 'promo' ? ['messaging'] : ['customers'])
+  if (!businessId) return json({ error: 'forbidden', message: 'Your login does not include this. Ask the business owner.' }, 403)
   const gated: Partial<Record<string, FeatureKey>> = { service_reminder: 'service_reminders', outstanding: 'overdue_reminders', review: 'review_requests', promo: 'marketing_emails' }
   const needs = gated[template as string]
   if (needs && !(await checkFeature(supabase, businessId, needs))) return json({ error: 'feature_locked', message: lockedMessage(needs) }, 403)

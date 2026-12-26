@@ -6,7 +6,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export const maxDuration = 30
 
 export async function POST(request: Request) {
-  const who = await whoIs(request)
+  const who = await whoIs(request, { team: true })
   if (!who) return json({ error: 'unauthorized', message: 'Please sign in again.' }, 401)
   if (!emailAllowed(who)) return json({ error: 'forbidden', message: 'Email is not switched on for this account yet.' }, 403)
   const db = adminDb()

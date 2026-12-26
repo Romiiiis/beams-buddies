@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import dynamic from 'next/dynamic'
 import { supabase } from '@/lib/supabase'
 import { getUserRow } from '@/lib/session'
+import { useBusinessData } from '@/lib/business-context'
 import { daysUntilService, toYMD } from '@/lib/service'
 import { PageSkeleton } from '@/components/Skeleton'
 import { StatStrip } from '@/components/StatStrip'
@@ -37,6 +38,8 @@ const VISIT_SELECT = '*, customers(first_name, last_name, phone, email, address,
 
 export default function CalendarPage() {
   const router = useRouter()
+  // Managing the team itself is the owner's
+  const { access } = useBusinessData()
   const isMobile = useIsMobile()
   const [loading, setLoading] = useState(true)
   const [businessId, setBusinessId] = useState('')
@@ -114,7 +117,7 @@ export default function CalendarPage() {
       // Automatic emails word times in the business's own time zone, so keep it the same as this device's
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
       const { data: biz } = await supabase.from('businesses').select('timezone').eq('id', u.business_id).single()
-      if (biz && tz && biz.timezone !== tz) await supabase.from('businesses').update({ timezone: tz }).eq('id', u.business_id)
+      if (biz && tz && !u.access && biz.timezone !== tz) await supabase.from('businesses').update({ timezone: tz }).eq('id', u.business_id)
     }
     init()
   }, [router])
@@ -421,7 +424,7 @@ export default function CalendarPage() {
           <HeaderToolbar
             isMobile={isMobile}
             items={[
-              { label: 'Team', onClick: () => setShowTeam(true) },
+              ...(access ? [] : [{ label: 'Team', onClick: () => setShowTeam(true) }]),
               { label: 'Checklists', onClick: () => setShowChecklists(true) },
               { label: 'New visit', tone: 'primary', onClick: () => startVisit(anchor, filterStaff) },
             ]}
@@ -434,7 +437,7 @@ export default function CalendarPage() {
         >
           <StatStrip isMobile={isMobile} items={strip} />
 
-          {staff.length === 0 && (
+          {!access && staff.length === 0 && (
             <div style={{ ...card, padding: '16px 18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, flexWrap: 'wrap' }}>
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontSize: 15, fontWeight: 800, color: TEXT }}>Add your technicians</div>

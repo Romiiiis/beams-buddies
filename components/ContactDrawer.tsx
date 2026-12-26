@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { AppIcon } from '@/components/AppIcon'
 import { Select } from '@/components/Select'
 import { useBusinessData } from '@/lib/business-context'
+import { getUserRow } from '@/lib/session'
 import { CONTACT_EMAIL_TEMPLATES, contactEmailBody, type ContactEmailTemplateId } from '@/lib/contact-email'
 import { senderFrom } from '@/lib/automation-email'
 import { hasPromoOfferPlaceholder, SAMPLE_PROMO_EMAIL, sanitizePromoEmailContent, type PromoEmailContent, type PromoEmailSection } from '@/lib/promo-email'
@@ -85,7 +86,7 @@ export function ContactDrawer({ customer, jobType, isOpen, onClose, isMobile, pr
       setPromoSaved(false)
       supabase.auth.getSession().then(async ({ data: { session } }) => {
         if (!session) return
-        const { data } = await supabase.from('users').select('business_id').eq('id', session.user.id).maybeSingle()
+        const { data } = await getUserRow(session.user.id)
         if (data?.business_id) setPromoBusinessId(data.business_id)
       }).catch(() => {})
     }

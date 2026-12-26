@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
 import { renderEmail, renderText, type EmailContent } from '@/lib/email-theme'
+import { businessFor } from '@/lib/team-server'
 import { EMAIL_STYLE, emailLogoUrl, formatPhone } from '@/lib/automation-email'
 import { customerName, durationLabel, mapsUrl, minutesBetween, visitAddress, VISIT_KINDS } from '@/lib/schedule'
 import { SEND_DOMAIN } from '@/lib/brand'
@@ -54,9 +55,8 @@ export async function POST(request: Request) {
   const { data: authData, error: authError } = await supabase.auth.getUser(token)
   if (authError || !authData.user) return json({ error: 'unauthorized', message: 'Please sign in again.' }, 401)
 
-  const { data: userRow } = await supabase.from('users').select('business_id').eq('id', authData.user.id).single()
-  if (!userRow?.business_id) return json({ error: 'forbidden', message: 'No business found for this account.' }, 403)
-  const businessId = userRow.business_id as string
+  const businessId = await businessFor(supabase, authData.user.id, ['schedule'])
+  if (!businessId) return json({ error: 'forbidden', message: 'Your login does not include this. Ask the business owner.' }, 403)
 
   const [{ data: visit }, { data: business }] = await Promise.all([
     supabase

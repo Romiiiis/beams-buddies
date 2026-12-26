@@ -40,7 +40,7 @@ export function StaffLogin({ staffId, name, email, bare, left }: { staffId: stri
     <div style={bare ? { borderTop: `1px solid ${LINE}`, paddingTop: 12 } : { border: `1px solid ${LINE}`, borderRadius: 12, padding: 14 }}>
       <div style={{ ...LABEL, marginBottom: 8 }}>Jobuls login</div>
       <div style={{ fontSize: 13, color: TEXT3, lineHeight: 1.5, marginBottom: 10 }}>
-        {active ? `${first} signs in with ${login!.email} and sees only the jobs they are on.`
+        {active ? `${first} signs in with ${login!.email}.`
           : login ? `Invited at ${login.email}. Waiting for them to choose a password.`
           : left ? 'They have left, so they cannot be invited.'
           : email ? `${first} gets their own login to see their jobs, add photos and leave notes. Save any email change first.`

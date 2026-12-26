@@ -11,6 +11,7 @@ import { StatStrip } from '@/components/StatStrip'
 import { monthlyTrend } from '@/lib/trend'
 import { HeaderToolbar } from '@/components/HeaderToolbar'
 import { useBusinessData } from '@/lib/business-context'
+import { can } from '@/lib/team-access'
 import { getLineItemPlaceholder } from '@/lib/industry-config'
 import { AppIcon } from '@/components/AppIcon'
 import { DataList, PersonCell, TextCell, StatusSelect } from '@/components/DataList'
@@ -156,7 +157,7 @@ function pctChange(current: number, previous: number) {
 
 export default function QuotesPage() {
   const router = useRouter()
-  const { business } = useBusinessData()
+  const { business, access } = useBusinessData()
   const isMobile = useIsMobile()
   const lineItemPlaceholder = getLineItemPlaceholder(business?.industry)
   const [quotes, setQuotes] = useState<Quote[]>([])
@@ -665,7 +666,7 @@ export default function QuotesPage() {
               rowActions={row => [
                 { label: 'Open quote', onClick: q => setViewingId(q.id) },
                 { label: 'Edit quote', onClick: q => openEdit(q) },
-                ...(row.status === 'declined' ? [] : [{ label: 'Create invoice', onClick: (q: Quote) => router.push(`/dashboard/invoices?quote_id=${q.id}`) }]),
+                ...(row.status === 'declined' || !can(access, 'invoices') ? [] : [{ label: 'Create invoice', onClick: (q: Quote) => router.push(`/dashboard/invoices?quote_id=${q.id}`) }]),
                 { label: 'Delete quote', danger: true, onClick: q => setDeleteTarget(q) },
               ]}
               tabs={quoteTabs}
@@ -947,7 +948,7 @@ export default function QuotesPage() {
           onClose={() => setViewingId(null)}
           onDelete={() => setDeleteTarget(viewing)}
           onEdit={() => openEdit(viewing)}
-          onInvoice={viewing.status === 'declined' ? undefined : () => router.push(`/dashboard/invoices?quote_id=${viewing.id}`)}
+          onInvoice={viewing.status === 'declined' || !can(access, 'invoices') ? undefined : () => router.push(`/dashboard/invoices?quote_id=${viewing.id}`)}
         />
       )}
 

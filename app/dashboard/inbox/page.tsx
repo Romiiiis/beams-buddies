@@ -1,6 +1,8 @@
 'use client'
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import { getUserRow } from '@/lib/session'
+import { useBusinessData } from '@/lib/business-context'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { PageSkeleton } from '@/components/Skeleton'
@@ -31,6 +33,8 @@ const whenFull = (iso: string) => new Date(iso).toLocaleString('en-AU', { day: '
 
 export default function InboxPage() {
   const router = useRouter()
+  // Connecting a mailbox is the owner's job
+  const { access } = useBusinessData()
   const isMobile = useIsPhone()
   const [loading, setLoading] = useState(true)
   const [msgs, setMsgs] = useState<Msg[]>([])
@@ -95,7 +99,7 @@ export default function InboxPage() {
       if (!session) { router.push('/login'); return }
       if (String(session.user.email || '').trim().toLowerCase() !== 'ramizarib@hotmail.com') {
         // Everyone else gets the inbox while on their free trial
-        const { data: u } = await supabase.from('users').select('business_id').eq('id', session.user.id).maybeSingle()
+        const { data: u } = await getUserRow(session.user.id)
         const { data: b } = u ? await supabase.from('businesses').select('trial_ends_at').eq('id', u.business_id).maybeSingle() : { data: null }
         const ends = (b as { trial_ends_at?: string | null } | null)?.trial_ends_at
         if (!ends || new Date(ends).getTime() <= Date.now()) { router.replace('/dashboard'); return }
@@ -275,8 +279,8 @@ export default function InboxPage() {
             {accounts === 0 && (
               <div style={{ background: WHITE, border: `1px solid ${LINE}`, borderRadius: 16, padding: isMobile ? '24px 18px' : '32px 28px', textAlign: 'center', display: 'grid', gap: 14, justifyItems: 'center' }}>
                 <div style={{ fontSize: 19, fontWeight: 900, color: TEXT, letterSpacing: '-0.03em' }}>Connect your Google account or email</div>
-                <div style={{ fontSize: 14, color: TEXT3, lineHeight: 1.6, maxWidth: 440 }}>Link Gmail or Outlook to see your customer emails here and reply without leaving Jobuls. Only mail to or from your saved customers is shown.</div>
-                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center', width: '100%' }}>
+                <div style={{ fontSize: 14, color: TEXT3, lineHeight: 1.6, maxWidth: 440 }}>{access ? 'No mailbox is connected yet. The business owner can connect one.' : 'Link Gmail or Outlook to see your customer emails here and reply without leaving Jobuls. Only mail to or from your saved customers is shown.'}</div>
+                <div style={{ display: access ? 'none' : 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center', width: '100%' }}>
                   <button type="button" disabled={!!connecting} onClick={() => connectMailbox('google')} style={{ ...BTN.primary, minWidth: 190, height: 46 }}>{connecting === 'google' ? 'Opening Google...' : 'Connect Google / Gmail'}</button>
                   <button type="button" disabled={!!connecting} onClick={() => connectMailbox('microsoft')} style={{ ...BTN.secondary, minWidth: 190, height: 46 }}>{connecting === 'microsoft' ? 'Opening Microsoft...' : 'Connect Outlook'}</button>
                 </div>
