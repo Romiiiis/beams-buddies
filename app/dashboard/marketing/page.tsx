@@ -19,7 +19,8 @@ import { Select } from '@/components/Select'
 import { applyCopy, COPY_LIMITS, type EmailCopy } from '@/lib/email-copy'
 import { FIELD, FIELD_TEXTAREA } from '@/components/forms'
 import { useIsMobile } from '@/lib/use-is-mobile'
-import { CustomPanel, CustomSwitch, EMPTY_CUSTOM, customKey, rowToDraft, useCustomAutomations, type CustomDraft } from '@/components/CustomAutomations'
+import { Switch } from '@/components/Switch'
+import { CustomPanel, EMPTY_CUSTOM, customKey, rowToDraft, useCustomAutomations, type CustomDraft } from '@/components/CustomAutomations'
 import { customWhen } from '@/lib/custom-automation'
 
 const TEAL = '#2AA198'
@@ -59,21 +60,6 @@ const cardTitle: React.CSSProperties = { fontSize: 17, fontWeight: 900, color: T
 function Pill({ children, tone }: { children: React.ReactNode; tone: 'live' | 'soon' | 'chan' }) {
   const t = tone === 'live' ? { bg: TEAL_LIGHT, fg: TEAL_DARK } : tone === 'soon' ? { bg: '#F1F5F9', fg: '#64748B' } : { bg: '#F3F4F6', fg: TEXT2 }
   return <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 8px', borderRadius: 8, background: t.bg, color: t.fg, whiteSpace: 'nowrap' }}>{children}</span>
-}
-
-function Switch({ on, label, onChange, locked }: { on: boolean; label: string; onChange: () => void; locked?: boolean }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={on}
-      aria-label={label}
-      onClick={e => { e.stopPropagation(); onChange() }}
-      style={{ width: 44, height: 26, borderRadius: 13, border: 'none', padding: 3, background: on && !locked ? TEAL : '#CBD5E1', opacity: locked ? 0.55 : 1, cursor: locked ? 'not-allowed' : 'pointer', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: on ? 'flex-end' : 'flex-start' }}
-    >
-      <span style={{ width: 20, height: 20, borderRadius: 10, background: WHITE, display: 'block' }} />
-    </button>
-  )
 }
 
 function fmtDate(iso: string) {
@@ -488,7 +474,7 @@ export default function MarketingPage() {
                         <div style={{ fontSize: 15, fontWeight: 800, color: TEXT, letterSpacing: '-0.01em', overflowWrap: 'anywhere' }}>{r.name}</div>
                         <div style={{ fontSize: 12, color: TEXT3, marginTop: 2, lineHeight: 1.4 }}>{r.enabled ? 'On · ' : 'Off · '}{customWhen(r.trigger, r.days)}</div>
                       </div>
-                      <CustomSwitch on={r.enabled} onChange={() => custom.toggle(r)} label={`${r.name} on or off`} disabled={!customAllowed} />
+                      <Switch on={r.enabled} onChange={() => custom.toggle(r)} label={`${r.name} on or off`} disabled={!customAllowed} />
                     </div>
                     {isMobile && mobileOpen === key && <div style={{ padding: '2px 14px 18px', background: '#F7FCFB' }}>{customPanel(key)}</div>}
                   </div>

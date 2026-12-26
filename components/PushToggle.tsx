@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react'
 import { BTN, BTN_SM, TEXT, TEXT3 } from '@/components/forms'
+import { Switch } from '@/components/Switch'
 import { disablePush, enablePush, pushState, testPush, type PushState } from '@/lib/push-client'
 
 const WORDS: Record<PushState, string> = {
@@ -51,20 +52,13 @@ export function PushToggle() {
         <div style={{ fontSize: 12, color: TEXT3, marginTop: 2, lineHeight: 1.45 }}>{note || WORDS[state]}</div>
       </div>
       {(state === 'on' || state === 'off') && (
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
           {state === 'on' && (
             <button type="button" disabled={busy} style={{ ...BTN.secondary, ...BTN_SM, ...busyStyle }} onClick={() => run(testPush, 'Test sent. It should appear in a few seconds.')}>
               Send test
             </button>
           )}
-          <button
-            type="button"
-            disabled={busy}
-            style={{ ...(state === 'on' ? BTN.secondary : BTN.primary), ...BTN_SM, ...busyStyle }}
-            onClick={() => run(state === 'on' ? async () => { await disablePush(); return 'off' } : enablePush)}
-          >
-            {state === 'on' ? 'Turn off' : 'Turn on'}
-          </button>
+          <Switch on={state === 'on'} disabled={busy} label="Phone notifications" onChange={() => run(state === 'on' ? async () => { await disablePush(); return 'off' } : enablePush)} />
         </div>
       )}
     </div>

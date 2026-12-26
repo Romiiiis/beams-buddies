@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { PageSkeleton } from '@/components/Skeleton'
 import { getIndustry } from '@/lib/industry-config'
+import { Switch } from '@/components/Switch'
 import { ReceptionistNumber, ReceptionistPlatform, useReceptionistNumbers } from './Receptionist'
 
 // Jobuls owner only. Change a customer's plan and add-ons, and see exactly what that gives them.
@@ -132,21 +133,6 @@ function Segmented<T extends string>({ value, options, onChange, label }: { valu
         )
       })}
     </div>
-  )
-}
-
-function Switch({ on, label, onChange }: { on: boolean; label: string; onChange: () => void }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={on}
-      aria-label={label}
-      onClick={onChange}
-      style={{ width: 44, height: 26, borderRadius: 13, border: 'none', padding: 3, background: on ? TEAL : '#CBD5E1', cursor: 'pointer', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: on ? 'flex-end' : 'flex-start' }}
-    >
-      <span style={{ width: 20, height: 20, borderRadius: 10, background: WHITE, display: 'block' }} />
-    </button>
   )
 }
 

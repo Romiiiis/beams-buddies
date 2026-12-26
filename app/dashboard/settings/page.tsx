@@ -1,6 +1,7 @@
 'use client'
 
 import { PushToggle } from '@/components/PushToggle'
+import { Switch } from '@/components/Switch'
 import React, { useEffect, useState } from 'react'
 import { EmailAccountsCard } from '@/components/EmailAccountsCard'
 import { useRouter } from 'next/navigation'
@@ -749,10 +750,12 @@ export default function SettingsPage() {
                 </div>
 
                 {fid?.supported && (
-                  <div style={{ marginTop: '18px' }}>
-                    <label style={label}>{faceIdLabel() === 'Face ID' ? 'Face ID' : 'Fingerprint or face unlock'} on this phone</label>
-                    <button type="button" disabled={fidBusy} onClick={toggleFid} style={{ ...BTN.secondary, ...(fidBusy ? BTN.disabled : {}) }}>{fid.on ? 'Turn off' : 'Turn on'}</button>
-                    <p style={hint}>{fid.on ? 'On. Opening Jobuls on this phone asks for it first. It only applies to this phone.' : 'Off. Turn it on so opening Jobuls on this phone asks for it first.'}</p>
+                  <div style={{ marginTop: '18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: 13, fontWeight: 800, color: TEXT }}>{faceIdLabel() === 'Face ID' ? 'Face ID' : 'Fingerprint or face unlock'} on this phone</div>
+                      <div style={{ fontSize: 12, color: TEXT3, marginTop: 2, lineHeight: 1.45 }}>{fid.on ? 'On. Opening Jobuls on this phone asks for it first. It only applies to this phone.' : 'Off. Turn it on so opening Jobuls on this phone asks for it first.'}</div>
+                    </div>
+                    <Switch on={fid.on} disabled={fidBusy} label={`${faceIdLabel() === 'Face ID' ? 'Face ID' : 'Fingerprint or face unlock'} on this phone`} onChange={toggleFid} />
                   </div>
                 )}
 

@@ -61,16 +61,6 @@ export function useCustomAutomations(bizId: string) {
   return { rows, saving, error, save, toggle, remove, setError }
 }
 
-export function CustomSwitch({ on, onChange, label, disabled }: { on: boolean; onChange: () => void; label: string; disabled?: boolean }) {
-  return (
-    <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled}
-      onClick={e => { e.stopPropagation(); onChange() }}
-      style={{ width: 44, height: 26, borderRadius: 13, border: 'none', padding: 3, background: on ? TEAL : '#CBD5E1', cursor: disabled ? 'not-allowed' : 'pointer', display: 'flex', justifyContent: on ? 'flex-end' : 'flex-start', flexShrink: 0 }}>
-      <span style={{ width: 20, height: 20, borderRadius: 10, background: WHITE, display: 'block' }} />
-    </button>
-  )
-}
-
 /** The form for one custom automation (new or existing), with a live preview of the email. */
 export function CustomPanel({ draft, setDraft, onSave, onDelete, onCancel, saving, error, sender, isMobile, allowed }: {
   draft: CustomDraft; setDraft: (d: CustomDraft) => void; onSave: () => void; onDelete?: () => void; onCancel: () => void

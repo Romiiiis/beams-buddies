@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
 import { getUserRow } from '@/lib/session'
 import { useBusinessData } from '@/lib/business-context'
-import { CustomSwitch } from '@/components/CustomAutomations'
+import { Switch } from '@/components/Switch'
 import { LockedCard } from '@/components/LockedCard'
 import { PageSkeleton } from '@/components/Skeleton'
 import { BTN, BTN_SM, ConfirmDialog, LINE, TEXT, TEXT3, Toast, WHITE, useIsPhone } from '@/components/forms'
@@ -143,7 +143,7 @@ export default function ReceptionistPage() {
               <div style={{ marginTop: 6, fontSize: 12, lineHeight: 1.55, color: TEXT3, maxWidth: 560 }}>Jobuls gives your business its own number. You can set everything up and try it before then.</div>
             )}
           </div>
-          <CustomSwitch on={draft.enabled} disabled={busy} label="Receptionist on or off" onChange={() => (draft.enabled && number ? setConfirmOff(true) : setEnabled(!draft.enabled))} />
+          <Switch on={draft.enabled} disabled={busy} label="Receptionist on or off" onChange={() => (draft.enabled && number ? setConfirmOff(true) : setEnabled(!draft.enabled))} />
         </section>
 
         <div className="jb-chips" role="group" aria-label="Section" style={{ alignSelf: isPhone ? 'stretch' : 'flex-start', flexShrink: 0 }}>

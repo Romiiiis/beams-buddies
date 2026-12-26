@@ -2,7 +2,7 @@
 
 // The card and row shapes shared by the sections of the Receptionist page.
 import React from 'react'
-import { CustomSwitch } from '@/components/CustomAutomations'
+import { Switch } from '@/components/Switch'
 import { LABEL, LINE, TEXT, TEXT3, WHITE } from '@/components/forms'
 
 export function Card({ title, hint, children, action }: { title: string; hint?: React.ReactNode; children: React.ReactNode; action?: React.ReactNode }) {
@@ -37,7 +37,7 @@ export function Toggle({ label, hint, on, onChange, disabled }: { label: string;
         <div style={{ fontSize: 14, fontWeight: 700, color: TEXT, lineHeight: 1.35 }}>{label}</div>
         {hint && <div style={{ marginTop: 2, fontSize: 12, lineHeight: 1.5, color: TEXT3 }}>{hint}</div>}
       </div>
-      <CustomSwitch on={on} onChange={onChange} label={label} disabled={disabled} />
+      <Switch on={on} onChange={onChange} label={label} disabled={disabled} />
     </div>
   )
 }

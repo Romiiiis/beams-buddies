@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
 import { useBusinessData } from '@/lib/business-context'
 import { LockedCard } from '@/components/LockedCard'
+import { Switch } from '@/components/Switch'
 import { BTN, FONT, LINE, TEAL, TEXT, TEXT2, TEXT3, WHITE } from '@/components/forms'
 import { useIsMobile } from '@/lib/use-is-mobile'
 import type { AssistantAction } from '@/lib/assistant-tools'
@@ -213,9 +214,10 @@ export default function AssistantPage() {
         <div style={{ borderBottom: `1px solid ${LINE}`, padding: isPhone ? '14px 14px 12px' : '16px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
           <h1 style={{ fontSize: isPhone ? 20 : 22, fontWeight: 900, color: TEXT, letterSpacing: '-0.04em', margin: 0 }}>Assistant</h1>
           {canSpeak && (
-            <button type="button" role="switch" aria-checked={readAloud} onClick={toggleAloud} style={{ ...linkBtn, color: readAloud ? '#1F857C' : TEXT3 }}>
-              {readAloud ? 'Reading replies aloud' : 'Read replies aloud'}
-            </button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <span style={{ fontSize: 13, fontWeight: 700, color: TEXT3 }}>Read replies aloud</span>
+              <Switch on={readAloud} label="Read replies aloud" onChange={toggleAloud} />
+            </div>
           )}
         </div>
 
