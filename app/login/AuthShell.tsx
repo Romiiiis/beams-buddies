@@ -34,10 +34,10 @@ const css = `
   .auth-brand { display: flex; align-items: center; justify-content: center; margin-bottom: 24px; }
   .auth-brand-large img { height: 80px; width: auto; }
   .auth-mascot { display: block; width: 168px; height: auto; margin: 4px auto 22px; }
-  /* The log in page: a coloured band behind the brand on phones, a dark side panel on computers */
+  /* The log in page: brand and helmet on plain white on phones, a dark side panel on computers */
   .auth-page.hero { background: #FFFFFF; padding-top: 0; }
   .hero .auth-main { justify-content: flex-start; }
-  .auth-band { background: #E6F4F2; margin: 0 -20px 26px; padding: calc(env(safe-area-inset-top) + 26px) 20px 18px; border-radius: 0 0 28px 28px; }
+  .auth-band { margin-bottom: 26px; padding-top: calc(env(safe-area-inset-top) + 26px); }
   .auth-band .auth-brand { margin-bottom: 8px; }
   .auth-band .auth-mascot { margin: 0 auto; }
   .auth-side { display: none; }
@@ -45,7 +45,7 @@ const css = `
     .auth-split { display: grid; grid-template-columns: 1fr 1fr; min-height: 100vh; }
     .auth-page.hero { padding-top: 32px; }
     .hero .auth-main { justify-content: center; }
-    .auth-band { background: none; margin: 0; padding: 0; }
+    .auth-band { margin: 0; padding: 0; }
     .auth-band .auth-brand { margin-bottom: 28px; }
     .auth-band .auth-mascot { display: none; }
     .auth-side { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; background: #0B1220; color: #FFFFFF; padding: 40px; font-family: var(--font-auth), var(--font-sans), sans-serif; }
